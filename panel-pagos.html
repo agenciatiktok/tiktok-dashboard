@@ -132,6 +132,11 @@
   .okBox{background:#12331f; border:2px solid var(--green); color:#a3f2c4; padding:12px; border-radius:8px; margin:10px 0;}
   .loading{color:var(--gray); font-style:italic;}
   .smallNote{font-size:13px; color:var(--gray);}
+  /* [REDISENO 2026-12] montos duales + aviso sin datos */
+  .mxn{color:#c8c8c8; font-weight:normal; white-space:nowrap;}
+  .negativo{color:var(--pink) !important;}
+  .sinDatosBadge{display:inline-block; margin-top:6px; font-size:12px; color:#ffcc00; border:1px solid #ffcc00; border-radius:6px; padding:1px 6px;}
+  .contractCard.sinDatos{opacity:0.55;}
 </style>
 </head>
 <body>
@@ -176,7 +181,7 @@
         </div>
         <div>
           <label class="smallNote">Periodo:</label>
-          <select id="periodoSelect" onchange="cargarPeriodo(this.value)"></select>
+          <select id="periodoSelect" onchange="cambiarPeriodoUsuario(this.value)"></select>
         </div>
       </div>
       <div id="tablaWrap" class="loading">Cargando...</div>
@@ -212,8 +217,20 @@ let ESTADO = {
   contratoAbierto: null,
   contratoPropio: null,      // contrato del manager logueado, para "volver a mi contrato"
   subordinadosActuales: [],  // contratos que reportan al contrato abierto ahora
-  periodoActual: null
+  periodoActual: null,
+  mesActual: null            // [REDISENO 2026-12] YYYY-MM elegido por el usuario; cambiar de contrato NO lo cambia
 };
+
+// [REDISENO 2026-12] tipo de cambio: se lee de config_global (clave tipo_cambio_mxn).
+// Nunca hardcodeado. Si no se puede leer, se muestra solo USD.
+let TIPO_CAMBIO_MXN = null;
+async function cargarTipoCambio(){
+  try{
+    const { data, error } = await sb.from('config_global').select('valor').eq('clave','tipo_cambio_mxn').maybeSingle();
+    const v = (!error && data) ? Number(data.valor) : NaN;
+    TIPO_CAMBIO_MXN = (isFinite(v) && v > 0) ? v : null;
+  }catch(e){ TIPO_CAMBIO_MXN = null; }
+}
 
 // ================================================================
 // UTILIDADES
@@ -236,9 +253,18 @@ function fmtFecha(f){
     return dt.toLocaleDateString('es-MX', {year:'numeric', month:'short', day:'numeric'});
   }catch(e){ return f; }
 }
+function fmtNum2(n){
+  return Math.abs(n).toLocaleString('es-MX', {minimumFractionDigits:2, maximumFractionDigits:2});
+}
+// [REDISENO 2026-12] "$12.50 USD · $212.50 MXN" -- la BD sigue en USD, MXN solo al mostrar
 function fmtMoney(v){
-  if(v===null||v===undefined) return '$0.00';
-  return '$' + Number(v).toLocaleString('es-MX', {minimumFractionDigits:2, maximumFractionDigits:2});
+  const n = (v===null || v===undefined || !isFinite(Number(v))) ? 0 : Number(v);
+  const signo = n < 0 ? '−' : '';
+  let s = signo + '$' + fmtNum2(n) + ' USD';
+  if(TIPO_CAMBIO_MXN){
+    s += '<span class="mxn"> · ' + signo + '$' + fmtNum2(n * TIPO_CAMBIO_MXN) + ' MXN</span>';
+  }
+  return s;
 }
 function esSerieB(codigo){
   return /^B/i.test(String(codigo||''));
@@ -327,7 +353,7 @@ async function intentarLogin(){
 function cerrarSesion(){
   ESTADO = { token:null, tipo:null, contrato:null, nombreDisplay:null,
     contratosTodos:[], paresSet:new Set(), equivMap:{}, seccionActiva:'pares',
-    contratoAbierto:null, contratoPropio:null, subordinadosActuales:[], periodoActual:null };
+    contratoAbierto:null, contratoPropio:null, subordinadosActuales:[], periodoActual:null, mesActual:null };
   document.getElementById('app').classList.add('hidden');
   document.getElementById('gate').classList.remove('hidden');
   document.getElementById('tokenInput').value = '';
@@ -339,6 +365,7 @@ function cerrarSesion(){
 // ================================================================
 async function iniciarApp(){
   limpiarErrorGlobal();
+  await cargarTipoCambio();
 
   if(ESTADO.tipo === 'admin'){
     document.getElementById('seccionesWrap').classList.remove('hidden');
@@ -528,13 +555,46 @@ async function abrirContrato(codigo){
     return;
   }
 
-  select.innerHTML = periodos.map(p =>
+  // [REDISENO 2026-12] el periodo es del USUARIO, no del contrato:
+  // - primera vez: arranca en el ultimo corte real (mes mas reciente con datos)
+  // - despues: se conserva el MES elegido; se usa el ultimo corte de este
+  //   contrato dentro de ese mes (A y B cortan en fechas distintas)
+  // - si este contrato no tiene datos en ese mes: aviso, NO se salta a otro mes
+  if(!ESTADO.mesActual) ESTADO.mesActual = periodos[0].slice(0, 7);
+  const periodoDelMes = periodos.find(p => p.slice(0, 7) === ESTADO.mesActual) || null;
+
+  let opciones = periodos.map(p =>
     `<option value="${p}">${fmtFecha(p)}${esPeriodoMarcable(p) ? '' : ' (histórico)'}</option>`
   ).join('');
+  if(!periodoDelMes){
+    opciones = `<option value="" disabled>${nombreMes(ESTADO.mesActual)} — sin datos</option>` + opciones;
+  }
+  select.innerHTML = opciones;
 
-  // default: el más reciente (primero de la lista, ya viene desc)
-  select.value = periodos[0];
-  await cargarPeriodo(periodos[0]);
+  if(periodoDelMes){
+    select.value = periodoDelMes;
+    await cargarPeriodo(periodoDelMes);
+  } else {
+    select.value = '';
+    ESTADO.periodoActual = null;
+    document.getElementById('tablaWrap').innerHTML =
+      `<div class="errBox" style="border-color:#ffcc00; color:#ffcc00;">⚠️ <b>${codigo}</b> no tiene datos en el corte de <b>${nombreMes(ESTADO.mesActual)}</b>. Elige otro periodo arriba si quieres ver otro mes.</div>`
+      + renderSeccionEquipo();
+  }
+}
+
+// [REDISENO 2026-12] cambio de periodo hecho por el usuario (unico lugar que cambia el mes)
+async function cambiarPeriodoUsuario(periodo){
+  if(!periodo) return;
+  ESTADO.mesActual = String(periodo).slice(0, 7);
+  await cargarPeriodo(periodo);
+}
+
+function nombreMes(mesKey){
+  if(!mesKey) return '—';
+  const [y, m] = String(mesKey).split('-').map(Number);
+  const dt = new Date(y, m - 1, 1);
+  return dt.toLocaleDateString('es-MX', {year:'numeric', month:'long'});
 }
 
 // Vertex sube varias veces al mes -- nos quedamos solo con el ULTIMO corte
@@ -808,6 +868,7 @@ function renderTablaUsuarios(rows, periodo, resumenContrato, fallbackUsuarios, i
             <span>= Total final</span><span style="color:var(--cyan);">${fmtMoney(totalFinal)}</span>
           </div>
         </div>
+        ${renderDesgloseVertex(resumenContrato)}
         <div style="display:flex; gap:24px; margin-top:12px; flex-wrap:wrap; font-size:14px; color:var(--gray);">
           <div>🎁 Total Coins: <b style="color:var(--white);">${totalCoins.toLocaleString('es-MX')}</b></div>
           <div>👥 Usuarios que cumplen: <b style="color:var(--white);">${usuariosValidos ?? '—'}</b></div>
@@ -836,6 +897,31 @@ function renderTablaUsuarios(rows, periodo, resumenContrato, fallbackUsuarios, i
   `;
 }
 
+// [REDISENO 2026-12] Desglose que CALCULA Y SUBE VERTEX (resumen_contratos).
+// Nexus no calcula nada: solo muestra. null = corte viejo sin desglose -> "—".
+function renderDesgloseVertex(rc){
+  if(!rc || !esSerieB(rc.contrato || ESTADO.contratoAbierto)) return '';
+  const v = (x) => (x === null || x === undefined) ? null : Number(x);
+  const bruta = v(rc.ganancia_bruta), regalos = v(rc.inversion_regalos), neta = v(rc.ganancia_neta);
+  const celda = (x) => x === null ? '<span>—</span>' : `<span class="${x < 0 ? 'negativo' : ''}">${fmtMoney(x)}</span>`;
+  const coins = Number(rc.total_coins || 0);
+  return `
+    <div style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border); font-size:14px;">
+      <div class="smallNote" style="margin-bottom:4px;">📊 GANANCIA DEL CONTRATO (calculado por Vertex)</div>
+      <div style="display:flex; justify-content:space-between; max-width:520px; padding:3px 0;">
+        <span class="smallNote">Ganancia bruta</span>${celda(bruta)}
+      </div>
+      <div style="display:flex; justify-content:space-between; max-width:520px; padding:3px 0;">
+        <span class="smallNote">− Inversión en regalos (PayPal)</span>${celda(regalos)}
+      </div>
+      <div style="display:flex; justify-content:space-between; max-width:520px; padding:3px 0; border-top:1px solid var(--border); margin-top:4px; font-weight:bold;">
+        <span>= Ganancia neta</span>${celda(neta)}
+      </div>
+      ${coins > 0 ? `<div class="smallNote" style="margin-top:4px;">+ ${coins.toLocaleString('es-MX')} monedas en regalos (aparte, no se convierten)</div>` : ''}
+      ${neta === null ? '<div class="smallNote" style="margin-top:4px;">Este corte no trae desglose.</div>' : ''}
+    </div>`;
+}
+
 // Tarjetas de contratos subordinados (jerarquia_contratos.reporta_a = este contrato)
 // -- permite a un manager ver tambien los contratos/jugadores de su equipo
 function renderSeccionEquipo(){
@@ -843,9 +929,10 @@ function renderSeccionEquipo(){
   if(subs.length === 0) return '';
 
   const tarjetas = subs.map(s => `
-    <div class="contractCard" onclick="abrirContrato('${s.contrato}')">
+    <div class="contractCard" data-sub="${s.contrato}" onclick="abrirContrato('${s.contrato}')">
       <div class="code">${s.contrato}</div>
       <div class="name">${s.notas || 'Subordinado'}</div>
+      <div class="badgeSlot"></div>
     </div>
   `).join('');
 
@@ -881,7 +968,7 @@ async function cargarResumenEquipo(){
   // Usar el MISMO MES que esta seleccionado arriba (no siempre el mas reciente
   // de cada contrato -- Nexus y Vertex cierran en fechas distintas aunque sea
   // "el mismo mes", por eso se compara por mes, no por fecha exacta)
-  const mesObjetivo = (ESTADO.periodoActual || "").slice(0, 7);
+  const mesObjetivo = ESTADO.mesActual || (ESTADO.periodoActual || "").slice(0, 7);
 
   const filas = [];
   let totalPaypalGeneral = 0;
@@ -894,6 +981,15 @@ async function cargarResumenEquipo(){
     try{
       const periodos = await obtenerPeriodosDeContrato(c);
       const periodoDelMes = periodos.find(p => p.slice(0, 7) === mesObjetivo);
+      // [REDISENO 2026-12] marcar la tarjeta del subordinado sin datos en este mes
+      if(!periodoDelMes && c !== codigoBase){
+        const card = document.querySelector(`.contractCard[data-sub="${c}"]`);
+        if(card){
+          card.classList.add('sinDatos');
+          const slot = card.querySelector('.badgeSlot');
+          if(slot) slot.innerHTML = '<span class="sinDatosBadge">sin datos en este corte</span>';
+        }
+      }
       if(periodoDelMes){
         const { data } = await sb
           .from('resumen_contratos')
@@ -1416,6 +1512,7 @@ async function seleccionarDeBusqueda(sel){
   document.getElementById('searchResults').classList.add('hidden');
   document.getElementById('searchInput').value = '';
 
+  ESTADO.mesActual = sel.periodo ? String(sel.periodo).slice(0, 7) : ESTADO.mesActual; // [REDISENO 2026-12]
   if(ESTADO.tipo === 'admin'){
     await abrirContrato(sel.contrato);
     // seleccionar el periodo donde efectivamente se encontró (puede no ser el más reciente)
@@ -1425,6 +1522,8 @@ async function seleccionarDeBusqueda(sel){
       await cargarPeriodo(sel.periodo);
     }
   } else {
+    const select = document.getElementById('periodoSelect');
+    if(select && [...select.options].some(o => o.value === sel.periodo)) select.value = sel.periodo;
     await cargarPeriodo(sel.periodo);
   }
 

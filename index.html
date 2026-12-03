@@ -175,6 +175,8 @@
             padding: 9px 14px; border-radius: 20px; cursor: pointer; white-space: nowrap;
         }
         .ver-todos-btn:hover { border-color: var(--cyan); color: var(--text); }
+        /* [REDISENO 2026-12] montos duales */
+        .mxn { color: var(--muted); font-weight: 400; font-size: 0.85em; white-space: nowrap; }
     </style>
 </head>
 <body>
@@ -273,6 +275,26 @@ let nivel1Tabla3 = false;
 let periodosDisponibles = []; // v1.5.0: guardamos para el selector de mes
 let precargaPromise = null; // v1.5.6: fix race condition Sin Datos
 
+// [REDISENO 2026-12] tipo de cambio desde config_global (clave tipo_cambio_mxn).
+// Nunca hardcodeado. Si no se puede leer, se muestra solo USD.
+let TIPO_CAMBIO_MXN = null;
+async function cargarTipoCambio() {
+    try {
+        const { data, error } = await sb.from('config_global').select('valor').eq('clave','tipo_cambio_mxn').maybeSingle();
+        const v = (!error && data) ? Number(data.valor) : NaN;
+        TIPO_CAMBIO_MXN = (isFinite(v) && v > 0) ? v : null;
+    } catch (e) { TIPO_CAMBIO_MXN = null; }
+}
+function fmtNum2(n) { return Math.abs(n).toLocaleString('es-MX', {minimumFractionDigits:2, maximumFractionDigits:2}); }
+// "$12.50 USD · $212.50 MXN" -- la BD sigue en USD, MXN solo al mostrar
+function fmtMoney(v) {
+    const n = (v === null || v === undefined || !isFinite(Number(v))) ? 0 : Number(v);
+    const signo = n < 0 ? '−' : '';
+    let s = signo + '$' + fmtNum2(n) + ' USD';
+    if (TIPO_CAMBIO_MXN) s += '<span class="mxn"> · ' + signo + '$' + fmtNum2(n * TIPO_CAMBIO_MXN) + ' MXN</span>';
+    return s;
+}
+
 window.onload = async function() {
     const token = new URLSearchParams(window.location.search).get('token');
     if (token) await validarYEntrar(token);
@@ -322,6 +344,7 @@ async function precargarDatos() {
         contratoEquiv = eq.nexus_codigo === contrato ? eq.vertex_codigo : eq.nexus_codigo;
     }
     columnasOcultas = await obtenerColumnasOcultas();
+    await cargarTipoCambio(); // [REDISENO 2026-12]
     periodosDisponibles = await obtenerPeriodos();
 }
 
@@ -607,11 +630,11 @@ function renderVistas() {
         if (!ocDiamantes && r.diamantes != null)
             extras += `<div class="card-item" style="grid-column:1/-1"><div class="card-item-label">💎 Diamantes</div><div class="card-item-val">${Number(r.diamantes).toLocaleString('es-MX')}</div></div>`;
         if (!ocPaypal && r.paypal_bruto > 0 && r.contrato && r.contrato.startsWith('B'))
-            extras += `<div class="card-item"><div class="card-item-label">PayPal</div><div class="card-item-val">$${Number(r.paypal_bruto).toFixed(2)}</div></div>`;
+            extras += `<div class="card-item"><div class="card-item-label">PayPal</div><div class="card-item-val">${fmtMoney(r.paypal_bruto)}</div></div>`;
         if (!ocCoins && r.coins_bruto > 0 && r.contrato && r.contrato.startsWith('B'))
             extras += `<div class="card-item"><div class="card-item-label">Coins</div><div class="card-item-val">${Number(r.coins_bruto).toLocaleString('es-MX')}</div></div>`;
         if (!ocPaypalInc && r.paypal_incentivo > 0)
-            extras += `<div class="card-item"><div class="card-item-label">Regalo $</div><div class="card-item-val" style="color:var(--cyan)">$${Number(r.paypal_incentivo).toFixed(2)}</div></div>`;
+            extras += `<div class="card-item"><div class="card-item-label">Regalo $</div><div class="card-item-val" style="color:var(--cyan)">${fmtMoney(r.paypal_incentivo)}</div></div>`;
         if (!ocCoinsInc && r.coins_incentivo > 0)
             extras += `<div class="card-item"><div class="card-item-label">Regalo 🪙</div><div class="card-item-val" style="color:var(--cyan)">${Number(r.coins_incentivo).toLocaleString('es-MX')}</div></div>`;
 
@@ -645,9 +668,9 @@ function renderVistas() {
         const tieneRegalo = r.paypal_incentivo > 0 || r.coins_incentivo > 0;
         let tds = `<td>${esc(r.usuario||'—')}</td><td>${r.dias??'—'}</td><td>${r.duracion||'—'}</td>`;
         if (!ocDiamantes) tds += `<td>${r.diamantes!=null?Number(r.diamantes).toLocaleString('es-MX'):'—'}</td>`;
-        if (!ocPaypal)    tds += `<td>${(r.contrato&&r.contrato.startsWith('B')&&r.paypal_bruto>0)?'$'+Number(r.paypal_bruto).toFixed(2):'—'}</td>`;
+        if (!ocPaypal)    tds += `<td>${(r.contrato&&r.contrato.startsWith('B')&&r.paypal_bruto>0)?fmtMoney(r.paypal_bruto):'—'}</td>`;
         if (!ocCoins)     tds += `<td>${(r.contrato&&r.contrato.startsWith('B')&&r.coins_bruto>0)?Number(r.coins_bruto).toLocaleString('es-MX'):'—'}</td>`;
-        if (!ocPaypalInc) tds += `<td style="${r.paypal_incentivo>0?'color:var(--cyan);font-weight:600':''}">${r.paypal_incentivo>0?'$'+Number(r.paypal_incentivo).toFixed(2):'—'}</td>`;
+        if (!ocPaypalInc) tds += `<td style="${r.paypal_incentivo>0?'color:var(--cyan);font-weight:600':''}">${r.paypal_incentivo>0?fmtMoney(r.paypal_incentivo):'—'}</td>`;
         if (!ocCoinsInc)  tds += `<td style="${r.coins_incentivo>0?'color:var(--cyan);font-weight:600':''}">${r.coins_incentivo>0?Number(r.coins_incentivo).toLocaleString('es-MX'):'—'}</td>`;
         if (!ocCumple) tds += `<td style="font-size:16px">${c?'✅':'❌'}</td>`; // v1.5.7: A002/B003 ocultar_todo
         tabla += `<tr class="${tieneRegalo?'tiene-regalo':''}">${tds}</tr>`;

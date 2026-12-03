@@ -168,6 +168,12 @@
         table.incentivos { width: 100%; border-collapse: collapse; font-size: 12px; }
         table.incentivos th { color: var(--muted); font-weight: 500; text-align: center; padding: 6px 4px; font-size: 10px; text-transform: uppercase; border-bottom: 1px solid var(--border); }
         table.incentivos td { text-align: center; padding: 6px 4px; border-bottom: 1px solid var(--border); }
+        /* [REDISENO 2026-12] montos duales + escalera TikTok */
+        .mxn { color: var(--muted); font-weight: 400; font-size: 0.85em; white-space: nowrap; }
+        .esc-chips { display: flex; gap: 6px; margin-top: 8px; }
+        .esc-chip { flex: 1; text-align: center; font-size: 11px; padding: 5px 2px; border-radius: 6px; border: 1px solid var(--border); color: var(--muted); }
+        .esc-chip.activo { border: 2px solid var(--cyan); color: var(--text); font-weight: 700; background: var(--green); }
+        table.incentivos tr.esc-activo td { color: var(--text); font-weight: 700; background: var(--green); }
         table.incentivos th.col-activa, table.incentivos td.col-activa { background: rgba(0,242,234,0.08); color: var(--cyan); font-weight: 600; }
 
         .center-msg { text-align: center; padding: 50px 20px; color: var(--muted); }
@@ -313,6 +319,72 @@ const MESES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto'
 let UMBRALES_VERTEX = {};
 let VERTEX_TABLA_PROPIA = [];
 let VERTEX_SIN_REGALO = [];
+// [REDISENO 2026-12] escalera TikTok: niveles los calcula y sube Vertex
+// (usuarios_tiktok.nivel + tabla escalera_tiktok). Aqui solo se muestran.
+let VERTEX_ESCALERA = [];      // contratos con tipo_pago = 'escalera_tiktok'
+let ESCALERA_NIVELES = [];     // filas de escalera_tiktok ordenadas por nivel
+let CONTRATO_ACTUAL_MP = null;
+
+// [REDISENO 2026-12] tipo de cambio desde config_global (clave tipo_cambio_mxn).
+// Nunca hardcodeado. Si no se puede leer, se muestra solo USD.
+let TIPO_CAMBIO_MXN = null;
+async function cargarTipoCambio() {
+    try {
+        const { data, error } = await sb.from('config_global').select('valor').eq('clave', 'tipo_cambio_mxn').maybeSingle();
+        const v = (!error && data) ? Number(data.valor) : NaN;
+        TIPO_CAMBIO_MXN = (isFinite(v) && v > 0) ? v : null;
+    } catch (e) { TIPO_CAMBIO_MXN = null; }
+}
+function fmtNum2(n) { return Math.abs(n).toLocaleString('es-MX', {minimumFractionDigits: 2, maximumFractionDigits: 2}); }
+function fmtMoney(v) {
+    const n = (v === null || v === undefined || !isFinite(Number(v))) ? 0 : Number(v);
+    const signo = n < 0 ? '−' : '';
+    let s = signo + '$' + fmtNum2(n) + ' USD';
+    if (TIPO_CAMBIO_MXN) s += '<span class="mxn"> · ' + signo + '$' + fmtNum2(n * TIPO_CAMBIO_MXN) + ' MXN</span>';
+    return s;
+}
+
+async function cargarEscalera() {
+    try {
+        const { data, error } = await sb.from('escalera_tiktok').select('*').order('nivel');
+        ESCALERA_NIVELES = (!error && data) ? data : [];
+    } catch (e) { ESCALERA_NIVELES = []; }
+}
+function esContratoEscalera(codigoUpper) {
+    return VERTEX_ESCALERA.includes(codigoUpper) && ESCALERA_NIVELES.length > 0;
+}
+function txtPagoEscalera(n) {
+    return n.moneda === 'coins' ? `${Number(n.regalo_pct)}% en monedas` : `${Number(n.regalo_pct)}% PayPal`;
+}
+// Nota de la escalera en la tarjeta del mes: nivel (de Vertex) + cuanto falta para el siguiente
+function notaEscalera(f, horasDecimal, esCierre) {
+    const nivel = Number(f.nivel) || 0;
+    const chips = ESCALERA_NIVELES.map(n =>
+        `<div class="esc-chip${Number(n.nivel) === nivel ? ' activo' : ''}">N${n.nivel}${Number(n.nivel) === nivel ? ' ◀ tú' : ''}<br>${txtPagoEscalera(n)}</div>`
+    ).join('');
+    const sig = ESCALERA_NIVELES.find(n => Number(n.nivel) === nivel + 1) || null;
+    let txt;
+    if (!sig) {
+        txt = `🏆 ${esCierre ? 'Cerraste' : 'Vas'} en el <b>nivel máximo (N${nivel})</b>.`;
+    } else {
+        const fd = Math.max(0, Number(sig.dias_min) - (f.dias || 0));
+        const fh = Math.max(0, Number(sig.horas_min) - horasDecimal);
+        const fdi = Math.max(0, Number(sig.diamantes_min) - (f.diamantes || 0));
+        const partes = [];
+        if (fd > 0) partes.push(`${fd} día${fd === 1 ? '' : 's'}`);
+        if (fh > 0) partes.push(`${fh.toFixed(1)} h`);
+        if (fdi > 0) partes.push(`${fdi.toLocaleString('es-MX')} 💎`);
+        const actual = nivel > 0 ? `Vas en <b>N${nivel}</b>.` : 'Aún no llegas al <b>N1</b>.';
+        if (esCierre) {
+            txt = nivel > 0 ? `Cerraste el mes en <b>N${nivel}</b>.` : `❌ No alcanzaste el <b>N1</b> este mes.`;
+        } else {
+            txt = partes.length
+                ? `${actual} Para <b>N${sig.nivel}</b> (${txtPagoEscalera(sig)}) te faltan: ${partes.join(', ')}.`
+                : `${actual} Ya cubres lo de <b>N${sig.nivel}</b> — se confirma en el siguiente corte.`;
+        }
+    }
+    return `<div style="margin-top:8px;font-size:11px;color:var(--text);line-height:1.5;">🪜 ${txt}<div class="esc-chips">${chips}</div></div>`;
+}
 
 // Capricho (excepcion individual de calculo) del jugador, si existe.
 // Tabla compartida Nexus+Vertex, clave por id_tiktok. Mientras no tenga fila,
@@ -344,9 +416,10 @@ async function cargarUmbralesVertex() {
         const { data } = await sb.from('incentivos_custom_vertex').select('*');
         if (data) {
             data.forEach(row => {
+                if (row.tipo_pago === 'escalera_tiktok') { VERTEX_ESCALERA.push(String(row.codigo).toUpperCase()); return; } // [REDISENO 2026-12]
                 if (row.sin_regalo) { VERTEX_SIN_REGALO.push(row.codigo); return; }
                 if (row.usa_tabla_propia) { VERTEX_TABLA_PROPIA.push(row.codigo); return; }
-                UMBRALES_VERTEX[row.codigo] = { dias: row.dias_min, horas: row.horas_min, diasBonus: row.dias_bonus ?? null, horasBonus: row.horas_bonus ?? null, pctBonus: row.regalo_pct_bonus ?? null }; // [VERTEX CUMPLE]
+                UMBRALES_VERTEX[row.codigo] = { dias: row.dias_min, horas: row.horas_min, diamantes: Number(row.diamantes_min) || 0, diasBonus: row.dias_bonus ?? null, horasBonus: row.horas_bonus ?? null, pctBonus: row.regalo_pct_bonus ?? null }; // [VERTEX CUMPLE]
             });
         }
     } catch (e) {
@@ -407,6 +480,8 @@ async function validarYEntrar(token) {
 
 async function precargarTodo() {
     await cargarUmbralesVertex();
+    await cargarEscalera();      // [REDISENO 2026-12]
+    await cargarTipoCambio();    // [REDISENO 2026-12]
     await cargarCapricho();
 
     let todas = [];
@@ -458,6 +533,7 @@ async function precargarTodo() {
 
     if (historialCompleto.length) {
         const contratoActual = historialCompleto[historialCompleto.length - 1].contrato;
+        CONTRATO_ACTUAL_MP = contratoActual ? String(contratoActual).toUpperCase() : null; // [REDISENO 2026-12]
 
         // Misma regla que index.html v1.5.7: A002/B003 ocultan el bloque de soporte (telefono compromete)
         if (contratoActual === 'A002' || contratoActual === 'B003') {
@@ -708,7 +784,10 @@ function renderCards() {
         let notaMinimo = '';
 
         if (esVertexRow) {
-            if (VERTEX_SIN_REGALO.includes(contratoUpper) || VERTEX_TABLA_PROPIA.includes(contratoUpper)) {
+            if (esContratoEscalera(contratoUpper)) {
+                // [REDISENO 2026-12] escalera TikTok: nivel viene de Vertex, aqui solo se muestra
+                notaMinimo = notaEscalera(f, horasDecimal, esCierre);
+            } else if (VERTEX_SIN_REGALO.includes(contratoUpper) || VERTEX_TABLA_PROPIA.includes(contratoUpper)) {
                 // B001 no paga regalo; B011/B018/B020 usan tabla de tramos propia -- no se adivina, no se muestra
                 notaMinimo = '';
             } else {
@@ -717,14 +796,23 @@ function renderCards() {
                 const umbral = UMBRALES_VERTEX[contratoUpper] || null;
                 const cumpleVertex = (f.cumple === true || f.cumple === 'true' || f.cumple === 'SI');
                 if (!cumpleVertex) {
+                    // [REDISENO 2026-12] diamantes_min (B046/B047/B049/B050/B054...): solo para el texto; el veredicto sigue siendo cumple
+                    const diamMin = umbral ? (umbral.diamantes || 0) : 0;
+                    const diamTxt = diamMin > 0 ? ` / ${diamMin.toLocaleString('es-MX')} 💎` : '';
                     if (esCierre) {
                         notaMinimo = umbral
-                            ? `<div style="margin-top:8px;font-size:11px;color:var(--red-t);">❌ No alcanzó el mínimo de ${umbral.dias} días / ${umbral.horas} horas este mes.</div>`
+                            ? `<div style="margin-top:8px;font-size:11px;color:var(--red-t);">❌ No alcanzó el mínimo de ${umbral.dias} días / ${umbral.horas} horas${diamTxt} este mes.</div>`
                             : `<div style="margin-top:8px;font-size:11px;color:var(--red-t);">❌ No alcanzó el mínimo de su contrato este mes.</div>`;
                     } else if (umbral) {
                         const diasFaltan = Math.max(0, umbral.dias - (f.dias || 0));
                         const horasFaltan = Math.max(0, umbral.horas - horasDecimal);
-                        notaMinimo = `<div style="margin-top:8px;font-size:11px;color:#ffcc00;">⏳ Aún no alcanzas el mínimo — faltan ${diasFaltan} día${diasFaltan===1?'':'s'} y/o ${horasFaltan.toFixed(1)}h para calificar.</div>`;
+                        const diamFaltan = Math.max(0, diamMin - diamantes);
+                        if (diasFaltan === 0 && horasFaltan <= 0 && diamFaltan > 0) {
+                            notaMinimo = `<div style="margin-top:8px;font-size:11px;color:var(--cyan);">💎 Cumples días/horas — te faltan ${diamFaltan.toLocaleString('es-MX')} diamantes para calificar.</div>`;
+                        } else {
+                            const extraDiam = diamFaltan > 0 ? ` y ${diamFaltan.toLocaleString('es-MX')} 💎` : '';
+                            notaMinimo = `<div style="margin-top:8px;font-size:11px;color:#ffcc00;">⏳ Aún no alcanzas el mínimo — faltan ${diasFaltan} día${diasFaltan===1?'':'s'} y/o ${horasFaltan.toFixed(1)}h${extraDiam} para calificar.</div>`;
+                        }
                     }
                 } else if (umbral && umbral.diasBonus != null && umbral.horasBonus != null && !esCierre) {
                     const diasFB = Math.max(0, umbral.diasBonus - (f.dias || 0));
@@ -778,7 +866,7 @@ function renderCards() {
         if (f.paypal_incentivo > 0 || f.coins_incentivo > 0) {
             regaloHtml = `<div class="month-extra-row" style="margin-top:6px;">`;
             if (f.paypal_incentivo > 0) {
-                regaloHtml += `<div class="month-item"><div class="month-item-label">Regalo $</div><div class="month-item-val regalo">$${Number(f.paypal_incentivo).toFixed(2)}</div></div>`;
+                regaloHtml += `<div class="month-item"><div class="month-item-label">Regalo $</div><div class="month-item-val regalo">${fmtMoney(f.paypal_incentivo)}</div></div>`;
             }
             if (f.coins_incentivo > 0) {
                 regaloHtml += `<div class="month-item"><div class="month-item-label">Regalo 🪙</div><div class="month-item-val regalo">${Number(f.coins_incentivo).toLocaleString('es-MX')}</div></div>`;
@@ -816,6 +904,11 @@ function renderCards() {
 }
 
 async function renderTablaIncentivos() {
+    // [REDISENO 2026-12] contrato actual con escalera TikTok -> se muestra la escalera
+    if (CONTRATO_ACTUAL_MP && esContratoEscalera(CONTRATO_ACTUAL_MP)) {
+        renderTablaEscalera();
+        return;
+    }
     if (!aplicaTablaHorizontal) {
         return; // % o Vertex -- esta tabla no le aplica, se omite por completo
     }
@@ -841,9 +934,9 @@ async function renderTablaIncentivos() {
     data.forEach(row => {
         tabla += `<tr>
             <td>${Number(row.acumulado).toLocaleString('es-MX')}</td>
-            <td class="${colClass(1)}">$${Number(row.nivel_1_paypal).toFixed(2)}</td>
-            <td class="${colClass(2)}">$${Number(row.nivel_2_paypal).toFixed(2)}</td>
-            <td class="${colClass(3)}">$${Number(row.nivel_3_paypal).toFixed(2)}</td>
+            <td class="${colClass(1)}">${fmtMoney(row.nivel_1_paypal)}</td>
+            <td class="${colClass(2)}">${fmtMoney(row.nivel_2_paypal)}</td>
+            <td class="${colClass(3)}">${fmtMoney(row.nivel_3_paypal)}</td>
         </tr>`;
     });
     tabla += '</tbody></table>';
@@ -851,12 +944,41 @@ async function renderTablaIncentivos() {
     document.getElementById('incentivos-toggle-wrap').style.display = 'block';
 }
 
+// [REDISENO 2026-12] tabla de la escalera TikTok (abierta por default)
+function renderTablaEscalera() {
+    const ultima = historialCompleto[historialCompleto.length - 1] || {};
+    const nivel = Number(ultima.nivel) || 0;
+    document.querySelector('#tabla-incentivos-card .chart-title').textContent = '🪜 Escalera TikTok — tu nivel del mes';
+    const reqDiv = document.getElementById('txt-umbral-n1');
+    if (reqDiv && reqDiv.parentElement) reqDiv.parentElement.style.display = 'none';
+    document.getElementById('tabla-incentivos-nota').innerHTML = nivel > 0
+        ? `Según el último corte vas en <b>Nivel ${nivel}</b>. Si pasas 100,000 💎 pero no llegas a los días/horas del N3, te quedas en N2.`
+        : 'Según el último corte todavía no llegas al <b>Nivel 1</b>.';
+    let tabla = `<table class="incentivos"><thead><tr><th>Nivel</th><th>Días / horas</th><th>Diamantes</th><th>Regalo</th></tr></thead><tbody>`;
+    ESCALERA_NIVELES.forEach(n => {
+        const act = Number(n.nivel) === nivel;
+        tabla += `<tr class="${act ? 'esc-activo' : ''}">
+            <td>N${n.nivel}${act ? ' ◀ tú' : ''}</td>
+            <td>${n.dias_min} d / ${n.horas_min} h</td>
+            <td>${Number(n.diamantes_min).toLocaleString('es-MX')}+</td>
+            <td>${txtPagoEscalera(n)}</td>
+        </tr>`;
+    });
+    tabla += '</tbody></table>';
+    document.getElementById('tabla-incentivos-wrap').innerHTML = tabla;
+    document.getElementById('incentivos-toggle-wrap').style.display = 'block';
+    document.getElementById('tabla-incentivos-card').style.display = 'block';
+    document.getElementById('btn-toggle-incentivos').textContent = '🪜 Ocultar escalera';
+}
+
 function toggleTablaIncentivos() {
     const card = document.getElementById('tabla-incentivos-card');
     const btn = document.getElementById('btn-toggle-incentivos');
     const visible = card.style.display === 'block';
     card.style.display = visible ? 'none' : 'block';
-    btn.textContent = visible ? '🏆 Ver tabla de incentivos' : '🏆 Ocultar tabla de incentivos';
+    const esEsc = CONTRATO_ACTUAL_MP && esContratoEscalera(CONTRATO_ACTUAL_MP);
+    btn.textContent = esEsc ? (visible ? '🪜 Ver escalera' : '🪜 Ocultar escalera')
+                            : (visible ? '🏆 Ver tabla de incentivos' : '🏆 Ocultar tabla de incentivos');
 }
 
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
