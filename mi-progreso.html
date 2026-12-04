@@ -210,7 +210,11 @@
             font-size: 15px; padding: 14px; border-radius: var(--radius);
             cursor: pointer; margin-top: 20px;
         }
-    </style>
+    /* [MONEDA 2026-12-04] */
+.m-mxn{display:none;} body.moneda-mxn .m-mxn{display:inline;} body.moneda-mxn .m-usd{display:none;}
+#btnMoneda{position:fixed; right:16px; bottom:16px; z-index:9999; padding:10px 18px; border-radius:999px; border:2px solid #00f2ea; background:#000; color:#fff; font-size:16px; font-weight:600; cursor:pointer; box-shadow:0 2px 12px rgba(0,0,0,.6);}
+#btnMoneda b{color:#00f2ea;} #btnMoneda span{color:#9a9a9a; font-weight:400;}
+</style>
 </head>
 <body>
 <div id="token-screen">
@@ -337,12 +341,33 @@ async function cargarTipoCambio() {
     } catch (e) { TIPO_CAMBIO_MXN = null; }
 }
 function fmtNum2(n) { return Math.abs(n).toLocaleString('es-MX', {minimumFractionDigits: 2, maximumFractionDigits: 2}); }
-function fmtMoney(v) {
+// [MONEDA 2026-12-04] boton global USD | MXN: una sola moneda a la vez, cambia al instante, recuerda la eleccion
+function monedaGuardada(){ try{ return localStorage.getItem('moneda_vista') === 'MXN' ? 'MXN' : 'USD'; }catch(e){ return 'USD'; } }
+function aplicarMoneda(m){
+    document.body.classList.toggle('moneda-mxn', m === 'MXN');
+    const b = document.getElementById('btnMoneda');
+    if (b) b.innerHTML = m === 'MXN' ? '<span>USD</span> | <b>MXN</b>' : '<b>USD</b> | <span>MXN</span>';
+}
+function initMoneda(){
+    if (!TIPO_CAMBIO_MXN) return; // sin tipo de cambio: solo USD y sin boton
+    if (!document.getElementById('btnMoneda')) {
+        const b = document.createElement('button');
+        b.id = 'btnMoneda'; b.type = 'button'; b.title = 'Cambiar moneda';
+        b.onclick = () => {
+            const m = document.body.classList.contains('moneda-mxn') ? 'USD' : 'MXN';
+            try { localStorage.setItem('moneda_vista', m); } catch(e) {}
+            aplicarMoneda(m);
+        };
+        document.body.appendChild(b);
+    }
+    aplicarMoneda(monedaGuardada());
+}
+function fmtMoney(v){
     const n = (v === null || v === undefined || !isFinite(Number(v))) ? 0 : Number(v);
     const signo = n < 0 ? '−' : '';
-    let s = signo + '$' + fmtNum2(n) + ' USD';
-    if (TIPO_CAMBIO_MXN) s += '<span class="mxn"> · ' + signo + '$' + fmtNum2(n * TIPO_CAMBIO_MXN) + ' MXN</span>';
-    return s;
+    const usd = signo + '$' + fmtNum2(n) + ' USD';
+    if (!TIPO_CAMBIO_MXN) return usd;
+    return '<span class="m-usd">' + usd + '</span><span class="m-mxn">' + signo + '$' + fmtNum2(n * TIPO_CAMBIO_MXN) + ' MXN</span>';
 }
 
 async function cargarEscalera() {
@@ -486,6 +511,7 @@ async function precargarTodo() {
     await cargarUmbralesVertex();
     await cargarEscalera();      // [REDISENO 2026-12]
     await cargarTipoCambio();    // [REDISENO 2026-12]
+    initMoneda();                // [MONEDA 2026-12-04]
     await cargarCapricho();
 
     let todas = [];
