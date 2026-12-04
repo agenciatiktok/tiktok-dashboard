@@ -312,7 +312,9 @@ async function entrarConToken() {
 document.getElementById('token-input').addEventListener('keydown', e => { if(e.key==='Enter') entrarConToken(); });
 
 async function validarYEntrar(token) {
-    const { data } = await sb.from('contratos_tokens').select('*').eq('token',token).eq('activo',true).eq('tipo','contrato').maybeSingle();
+    // [SEGURIDAD 2026-12] validacion en servidor (RPC); contratos_tokens ya no es legible con anon
+    const { data: filas } = await sb.rpc('validar_token', { p_token: token });
+    const data = (filas || []).find(f => f.tipo === 'contrato') || null;
     if (!data) { document.getElementById('token-error').textContent = 'Token inválido o inactivo.'; return; }
     contrato = data.contrato;
     nombreContrato = data.nombre_display || data.nombre || contrato;

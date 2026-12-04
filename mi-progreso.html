@@ -465,7 +465,9 @@ async function entrarConToken() {
 document.getElementById('token-input').addEventListener('keydown', e => { if(e.key==='Enter') entrarConToken(); });
 
 async function validarYEntrar(token) {
-    const { data } = await sb.from('tokens_jugadores').select('*').eq('token', token).eq('activo', true).maybeSingle();
+    // [SEGURIDAD 2026-12] validacion en servidor (RPC); tokens_jugadores ya no es legible con anon
+    const { data: filas } = await sb.rpc('validar_token_jugador', { p_token: token });
+    const data = (filas || [])[0] || null;
     if (!data) {
         document.getElementById('token-error').textContent = 'Token inválido o inactivo.';
         return;

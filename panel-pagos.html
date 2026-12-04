@@ -320,11 +320,9 @@ async function intentarLogin(){
   }
 
   try{
-    const { data, error } = await sb
-      .from('contratos_tokens')
-      .select('*')
-      .eq('token', token)
-      .eq('activo', true);
+    // [SEGURIDAD 2026-12] el token se valida en el servidor (RPC security definer);
+    // contratos_tokens ya no es legible con la anon key
+    const { data, error } = await sb.rpc('validar_token', { p_token: token });
 
     if(error){
       errBox.textContent = 'Error consultando contratos_tokens: ' + error.message;
@@ -631,13 +629,10 @@ async function abrirContrato(codigo){
   // Nombre del contrato: contratos_tokens cubre Nexus Y Vertex (a diferencia
   // de la tabla 'contratos', que parece ser solo Nexus)
   try{
-    const { data, error } = await sb
-      .from('contratos_tokens')
-      .select('nombre_display')
-      .eq('contrato', codigo)
-      .limit(1);
-    if(!error && data && data.length && data[0].nombre_display){
-      document.getElementById('contractTitle').textContent = `${codigo} — ${data[0].nombre_display}`;
+    // [SEGURIDAD 2026-12] RPC: solo regresa el nombre, nunca tokens
+    const { data, error } = await sb.rpc('nombre_contrato', { p_contrato: codigo });
+    if(!error && data){
+      document.getElementById('contractTitle').textContent = `${codigo} — ${data}`;
     }
   }catch(e){ /* silencioso, se queda solo el codigo si falla */ }
 
