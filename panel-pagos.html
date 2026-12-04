@@ -445,9 +445,11 @@ function renderSecciones(){
     <div class="sectionTab ${ESTADO.seccionActiva==='pares'?'active':''}" onclick="cambiarSeccion('pares')">🔗 Pares</div>
     <div class="sectionTab ${ESTADO.seccionActiva==='nexus'?'active':''}" onclick="cambiarSeccion('nexus')">🅰️ Solo Nexus</div>
     <div class="sectionTab ${ESTADO.seccionActiva==='vertex'?'active':''}" onclick="cambiarSeccion('vertex')">🅱️ Solo Vertex</div>
+    <div class="sectionTab ${ESTADO.seccionActiva==='validacion'?'active':''}" onclick="cambiarSeccion('validacion')">🔗 Validación de pares</div>
   `;
 
   const grid = document.getElementById('contractGrid');
+  if(ESTADO.seccionActiva === 'validacion'){ renderValidacionPares(); return; } // [VALIDACION 2026-12-04]
   const todos = ESTADO.contratosTodos;
   let lista = [];
 
@@ -478,6 +480,124 @@ function renderSecciones(){
       <div class="name">${esSerieB(c) ? 'Vertex' : 'Nexus'}${ESTADO.equivMap[c] ? ' · pareja: ' + ESTADO.equivMap[c] : ''}</div>
     </div>
   `).join('');
+}
+
+// ================================================================
+// [VALIDACION 2026-12-04] Validación de pares A/B (solo admin, SOLO LECTURA)
+// Nexus no calcula nada de Vertex: solo lee resumen_contratos y lo compara.
+// Regla de Vertex: en B, el total_final del líder YA incluye transfers y
+// sueldos de sus agentes que pasan por él; agentes de "un solo pago" vienen
+// en 0. Por eso "a pagar a la persona" = total_final A + total_final B
+// (solo los líderes); el equipo es informativo y NO se suma.
+// ================================================================
+let VAL_CACHE = null;
+
+async function cargarDatosValidacion(){
+  if(VAL_CACHE) return VAL_CACHE;
+  const [resumen, jer, eq] = await Promise.all([
+    fetchAllPaged('resumen_contratos', 'contrato, periodo, total_final, observaciones'),
+    fetchAllPaged('jerarquia_contratos', 'contrato, reporta_a, notas'),
+    fetchAllPaged('contratos_equivalencias', 'nexus_codigo, vertex_codigo'),
+  ]);
+  // ultimo corte por contrato y mes
+  const ultimo = {}; // `${contrato}|${YYYY-MM}` -> fila
+  const meses = new Set();
+  (resumen || []).forEach(r => {
+    if(!r.contrato || !r.periodo) return;
+    const mes = String(r.periodo).slice(0, 7);
+    meses.add(mes);
+    const k = `${r.contrato}|${mes}`;
+    if(!ultimo[k] || String(r.periodo) > String(ultimo[k].periodo)) ultimo[k] = r;
+  });
+  // equipo y lideres por contrato
+  const equipoDe = {}, lideresDe = {};
+  (jer || []).forEach(j => {
+    if(!j.contrato || !j.reporta_a) return;
+    (equipoDe[j.reporta_a] = equipoDe[j.reporta_a] || []).push(j);
+    (lideresDe[j.contrato] = lideresDe[j.contrato] || new Set()).add(j.reporta_a);
+  });
+  const duplicados = Object.keys(lideresDe).filter(c => lideresDe[c].size > 1);
+  const pares = (eq || []).filter(e => e.nexus_codigo && e.vertex_codigo)
+    .sort((a, b) => String(a.nexus_codigo).localeCompare(String(b.nexus_codigo)));
+  VAL_CACHE = { ultimo, meses: [...meses].sort().reverse(), equipoDe, lideresDe, duplicados, pares };
+  return VAL_CACHE;
+}
+
+function valRojo(txt){ return `<span class="negativo" style="font-weight:bold;">❌ ${txt}</span>`; }
+
+async function renderValidacionPares(){
+  const grid = document.getElementById('contractGrid');
+  grid.innerHTML = '<div style="grid-column:1/-1;" class="loading">Cargando validación de pares...</div>';
+  let D;
+  try{ D = await cargarDatosValidacion(); }
+  catch(e){ grid.innerHTML = `<div style="grid-column:1/-1;" class="errBox">⚠️ No pude leer los datos: ${escTxt(e.message)}</div>`; return; }
+
+  if(!ESTADO.mesActual || !D.meses.includes(ESTADO.mesActual)) ESTADO.mesActual = D.meses[0] || null;
+  const mes = ESTADO.mesActual;
+  const fila = (c) => D.ultimo[`${c}|${mes}`] || null;
+  const num = (r) => (r && r.total_final !== null && r.total_final !== undefined) ? Number(r.total_final) : null;
+  const dobleAlerta = (c, r) => esSerieB(c) && r && Number(r.total_final) > 0 && /se lo paga su l[ií]der/i.test(r.observaciones || '');
+  const dupSet = new Set(D.duplicados);
+  let alertas = 0;
+
+  const celdaTotal = (c, r) => {
+    if(!r){ alertas++; return valRojo('sin dato en el mes'); }
+    return `<span class="${num(r) < 0 ? 'negativo' : ''}">${fmtMoney(num(r))}</span> <span class="smallNote">(${fmtFecha(r.periodo)})</span>`;
+  };
+
+  const filaEquipo = (s) => {
+    const r = fila(s.contrato);
+    const avisos = [];
+    if(!r){ avisos.push(valRojo('sin dato en el mes')); }
+    if(dobleAlerta(s.contrato, r)){ avisos.push(valRojo('total_final > 0 pero "se lo paga su líder" → posible doble pago')); }
+    if(dupSet.has(s.contrato)){ avisos.push(valRojo(`en el equipo de 2+ líderes: ${[...D.lideresDe[s.contrato]].join(', ')}`)); }
+    alertas += avisos.length;
+    return `<tr>
+      <td><b>${escTxt(s.contrato)}</b>${s.notas ? ` <span class="smallNote">${escTxt(s.notas)}</span>` : ''}</td>
+      <td>${r ? `<span class="${num(r) < 0 ? 'negativo' : ''}">${fmtMoney(num(r))}</span>` : '—'}</td>
+      <td>${r && r.observaciones ? `<span class="smallNote">📝 ${escTxt(r.observaciones)}</span>` : ''} ${avisos.join(' ')}</td>
+    </tr>`;
+  };
+
+  const bloques = D.pares.map(p => {
+    const A = p.nexus_codigo, B = p.vertex_codigo;
+    const rA = fila(A), rB = fila(B);
+    const antes = alertas;
+    const tA = celdaTotal(A, rA), tB = celdaTotal(B, rB);
+    const extra = [];
+    if(dobleAlerta(B, rB)){ alertas++; extra.push(valRojo(`${B}: total_final > 0 pero "se lo paga su líder" → posible doble pago`)); }
+    [A, B].forEach(c => { if(dupSet.has(c)){ alertas++; extra.push(valRojo(`${c} aparece en el equipo de 2+ líderes: ${[...D.lideresDe[c]].join(', ')}`)); } });
+    const suma = (num(rA) ?? 0) + (num(rB) ?? 0);
+    const sumaTxt = (rA && rB) ? `<b style="color:var(--cyan);">${fmtMoney(suma)}</b>`
+                               : `<b>${fmtMoney(suma)}</b> ${valRojo('incompleto: falta un lado')}`;
+    const eqA = D.equipoDe[A] || [], eqB = D.equipoDe[B] || [];
+    const tablaEq = (lista, lado) => lista.length ? `
+      <div class="smallNote" style="margin:8px 0 4px;">Equipo de ${lado} (informativo, NO se suma)</div>
+      <table><thead><tr><th>Contrato</th><th>total_final</th><th>Notas / alertas</th></tr></thead>
+      <tbody>${lista.map(filaEquipo).join('')}</tbody></table>` : '';
+    const htmlEqA = tablaEq(eqA, A), htmlEqB = tablaEq(eqB, B);
+    const conAlerta = alertas > antes;
+    return `<div style="grid-column:1/-1; border:${conAlerta ? '2px solid var(--pink)' : '1px solid var(--border)'}; border-radius:10px; padding:12px; margin-bottom:12px;">
+      <div style="font-size:16px; margin-bottom:6px;"><b>${escTxt(A)} ↔ ${escTxt(B)}</b> ${conAlerta ? valRojo('revisar') : '<span style="color:var(--cyan);">✅ OK</span>'}</div>
+      <div style="display:flex; justify-content:space-between; max-width:620px; padding:2px 0;"><span class="smallNote">Total ${escTxt(A)} (Nexus)</span><span>${tA}</span></div>
+      <div style="display:flex; justify-content:space-between; max-width:620px; padding:2px 0;"><span class="smallNote">Total ${escTxt(B)} (Vertex)</span><span>${tB}</span></div>
+      <div style="display:flex; justify-content:space-between; max-width:620px; padding:4px 0; border-top:1px solid var(--border); margin-top:4px;"><span>= A pagar a la persona (A + B)</span><span>${sumaTxt}</span></div>
+      ${extra.length ? `<div style="margin-top:6px;">${extra.join('<br>')}</div>` : ''}
+      ${htmlEqA}${htmlEqB}
+    </div>`;
+  }).join('');
+
+  const opciones = D.meses.map(m => `<option value="${m}" ${m === mes ? 'selected' : ''}>${nombreMes(m)}</option>`).join('');
+  grid.innerHTML = `
+    <div style="grid-column:1/-1; margin-bottom:8px;">
+      <label class="smallNote">Mes: </label>
+      <select onchange="ESTADO.mesActual=this.value; renderValidacionPares();">${opciones}</select>
+      <button class="btn btn-secondary" style="margin-left:8px;" onclick="VAL_CACHE=null; renderValidacionPares();">↻ Recargar</button>
+      <div style="margin-top:8px;">${alertas ? valRojo(`${alertas} alerta(s) en ${nombreMes(mes)}`) : '<span style="color:var(--cyan); font-weight:bold;">✅ Sin alertas en ' + nombreMes(mes) + '</span>'}
+        <span class="smallNote"> · ${D.pares.length} pares · último corte del mes de cada contrato (resumen_contratos)</span></div>
+      <div class="smallNote" style="margin-top:4px;">"A pagar a la persona" = total_final del A + total_final del B. En B, el total del líder ya incluye transfers y sueldos de sus agentes; el equipo se muestra solo para revisar y no se suma.</div>
+    </div>
+    ${bloques || '<p class="smallNote" style="grid-column:1/-1;">No hay pares en contratos_equivalencias.</p>'}`;
 }
 
 function cambiarSeccion(s){
