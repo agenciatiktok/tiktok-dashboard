@@ -1365,53 +1365,20 @@ async function confirmarPago(payload, nuevoValor){
   const campoFecha  = payload.campo === 'sueldo' ? 'fecha_pago_sueldo' : 'fecha_pago_regalo';
   const campoQuien  = payload.campo === 'sueldo' ? 'confirmado_por_sueldo' : 'confirmado_por_regalo';
 
-  const updateObj = {
-    [campoPagado]: nuevoValor,
-    [campoFecha]: fechaPago,
-    [campoQuien]: nuevoValor ? confirmadoPor : null
-  };
-
   try{
-    let data, error;
-
-    if(payload.scope === 'contrato'){
-      // BULK: aplica a TODAS las filas de ese contrato+periodo (sueldo es uno solo por manager)
-      let r = await sb
-        .from('usuarios_tiktok')
-        .update(updateObj)
-        .eq('contrato', payload.contrato)
-        .eq('fecha_periodo', payload.periodo)
-        .select();
-
-      if((!r.data || r.data.length === 0) && !r.error){
-        r = await sb
-          .from('usuarios_tiktok')
-          .update(updateObj)
-          .eq('contrato', payload.contrato)
-          .eq('fecha_datos', payload.periodo)
-          .select();
-      }
-      data = r.data; error = r.error;
-
-    } else {
-      // INDIVIDUAL: solo esa fila (id_tiktok + periodo)
-      let r = await sb
-        .from('usuarios_tiktok')
-        .update(updateObj)
-        .eq('id_tiktok', payload.id_tiktok)
-        .eq('fecha_periodo', payload.periodo)
-        .select();
-
-      if((!r.data || r.data.length === 0) && !r.error){
-        r = await sb
-          .from('usuarios_tiktok')
-          .update(updateObj)
-          .eq('id_tiktok', payload.id_tiktok)
-          .eq('fecha_datos', payload.periodo)
-          .select();
-      }
-      data = r.data; error = r.error;
-    }
+    // [SEGURIDAD 2026-12 fase 2] el pago se marca en el SERVIDOR (RPC marcar_pago):
+    // valida el token, el permiso sobre el contrato y pone confirmado_por.
+    // La pagina ya no hace UPDATE directo con la anon key.
+    const { data: filas, error } = await sb.rpc('marcar_pago', {
+      p_token: ESTADO.token,
+      p_campo: payload.campo,
+      p_valor: !!nuevoValor,
+      p_fecha: fechaPago,
+      p_periodo: String(payload.periodo),
+      p_contrato: payload.contrato || ESTADO.contratoAbierto,
+      p_id_tiktok: payload.scope === 'contrato' ? null : String(payload.id_tiktok)
+    });
+    const data = (typeof filas === 'number' && filas > 0) ? new Array(filas) : [];
 
     if(error) throw error;
     if(!data || data.length === 0){
