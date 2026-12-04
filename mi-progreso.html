@@ -324,6 +324,7 @@ let VERTEX_SIN_REGALO = [];
 let VERTEX_ESCALERA = [];      // contratos con tipo_pago = 'escalera_tiktok'
 let ESCALERA_NIVELES = [];     // filas de escalera_tiktok ordenadas por nivel
 let CONTRATO_ACTUAL_MP = null;
+let VERTEX_ENTREGA_REGALO = {}; // [ENTREGA 2026-12-04] codigo B -> entrega_regalo_nombre (lo sube Vertex)
 
 // [REDISENO 2026-12] tipo de cambio desde config_global (clave tipo_cambio_mxn).
 // Nunca hardcodeado. Si no se puede leer, se muestra solo USD.
@@ -416,6 +417,7 @@ async function cargarUmbralesVertex() {
         const { data } = await sb.from('incentivos_custom_vertex').select('*');
         if (data) {
             data.forEach(row => {
+                if (row.entrega_regalo_nombre) VERTEX_ENTREGA_REGALO[String(row.codigo).toUpperCase()] = row.entrega_regalo_nombre; // [ENTREGA 2026-12-04]
                 if (row.tipo_pago === 'escalera_tiktok') { VERTEX_ESCALERA.push(String(row.codigo).toUpperCase()); return; } // [REDISENO 2026-12]
                 if (row.sin_regalo) { VERTEX_SIN_REGALO.push(row.codigo); return; }
                 if (row.usa_tabla_propia) { VERTEX_TABLA_PROPIA.push(row.codigo); return; }
@@ -644,6 +646,11 @@ function renderInfoCard() {
     if (contratoActual) {
         let txt = `📋 Contrato: <b>${esc(contratoActual)}</b>`;
         if (agenteActual) txt += ` — Agente: <b>${esc(agenteActual)}</b>`;
+        // [ENTREGA 2026-12-04] solo contratos B; si Vertex manda null no se muestra nada
+        const cUp = String(contratoActual).toUpperCase();
+        if (cUp.startsWith('B') && VERTEX_ENTREGA_REGALO[cUp]) {
+            txt += `<div style="margin-top:6px;">🎁 Tu regalo lo entrega: <b>${esc(VERTEX_ENTREGA_REGALO[cUp])}</b></div>`;
+        }
         document.getElementById('info-contrato').innerHTML = txt;
     }
 

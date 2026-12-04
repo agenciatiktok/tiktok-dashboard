@@ -590,7 +590,8 @@ function renderVistas() {
 
     const ocDiamantes = columnasOcultas.includes('diamantes');
     const ocPaypalInc = columnasOcultas.includes('paypal_incentivo');
-    const ocCoinsInc  = columnasOcultas.includes('coins_incentivo');
+    // [MONEDA 2026-12-04] Vertex manda una sola moneda: sin monedas > 0 en el corte, no se muestra la columna Regalo 🪙
+    const ocCoinsInc  = columnasOcultas.includes('coins_incentivo') || !rows.some(r => Number(r.coins_incentivo) > 0);
 
     // v1.5.4: PayPal/Coins solo si hay B-series con valor > 0
     const ocPaypal = columnasOcultas.includes('paypal') || !rows.some(r => r.contrato && r.contrato.startsWith('B') && r.paypal_bruto > 0);

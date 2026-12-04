@@ -266,6 +266,9 @@ function fmtMoney(v){
   }
   return s;
 }
+// [OBS 2026-12-04] texto que sube Vertex -> escapado antes de pintarlo
+function escTxt(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
 function esSerieB(codigo){
   return /^B/i.test(String(codigo||''));
 }
@@ -861,12 +864,14 @@ function renderTablaUsuarios(rows, periodo, resumenContrato, fallbackUsuarios, i
           ${regaloManager !== null ? `
           <div style="display:flex; justify-content:space-between; max-width:420px; padding:3px 0;">
             <span class="smallNote">− Regalo pagado por el manager</span><span style="color:var(--pink);">−${fmtMoney(Math.abs(regaloManager))}</span>
-          </div>` : (resumenContrato.observaciones && /regalo/i.test(resumenContrato.observaciones) ? `
-          <div class="smallNote" style="margin-top:4px; font-style:italic;">📝 ${resumenContrato.observaciones}</div>
+          </div>` : (!esSerieB(resumenContrato.contrato || ESTADO.contratoAbierto) && resumenContrato.observaciones && /regalo/i.test(resumenContrato.observaciones) ? `
+          <div class="smallNote" style="margin-top:4px; font-style:italic;">📝 ${escTxt(resumenContrato.observaciones)}</div>
           ` : '')}
           <div style="display:flex; justify-content:space-between; max-width:420px; padding:3px 0; border-top:1px solid var(--border); margin-top:4px; font-weight:bold;">
             <span>= Total final</span><span style="color:var(--cyan);">${fmtMoney(totalFinal)}</span>
           </div>
+          ${(esSerieB(resumenContrato.contrato || ESTADO.contratoAbierto) && resumenContrato.observaciones) ? `
+          <div class="smallNote" style="margin-top:6px; font-style:italic;">📝 ${escTxt(resumenContrato.observaciones)}</div>` : ''}
         </div>
         ${renderDesgloseVertex(resumenContrato)}
         <div style="display:flex; gap:24px; margin-top:12px; flex-wrap:wrap; font-size:14px; color:var(--gray);">
