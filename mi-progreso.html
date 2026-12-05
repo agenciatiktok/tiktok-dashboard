@@ -341,8 +341,7 @@ async function cargarTipoCambio() {
     } catch (e) { TIPO_CAMBIO_MXN = null; }
 }
 function fmtNum2(n) { return Math.abs(n).toLocaleString('es-MX', {minimumFractionDigits: 2, maximumFractionDigits: 2}); }
-// [MONEDA 2026-12-04] boton global USD | MXN: una sola moneda a la vez, cambia al instante, recuerda la eleccion
-function monedaGuardada(){ try{ return localStorage.getItem('moneda_vista') === 'MXN' ? 'MXN' : 'USD'; }catch(e){ return 'USD'; } }
+// [MONEDA 2026-12-04] boton global USD | MXN: una sola moneda a la vez, cambia al instante, siempre abre en USD
 function aplicarMoneda(m){
     document.body.classList.toggle('moneda-mxn', m === 'MXN');
     const b = document.getElementById('btnMoneda');
@@ -355,12 +354,11 @@ function initMoneda(){
         b.id = 'btnMoneda'; b.type = 'button'; b.title = 'Cambiar moneda';
         b.onclick = () => {
             const m = document.body.classList.contains('moneda-mxn') ? 'USD' : 'MXN';
-            try { localStorage.setItem('moneda_vista', m); } catch(e) {}
             aplicarMoneda(m);
         };
         document.body.appendChild(b);
     }
-    aplicarMoneda(monedaGuardada());
+    aplicarMoneda('USD'); // [USD DEFAULT 2026-12-05] siempre abre en USD
 }
 function fmtMoney(v){
     const n = (v === null || v === undefined || !isFinite(Number(v))) ? 0 : Number(v);
