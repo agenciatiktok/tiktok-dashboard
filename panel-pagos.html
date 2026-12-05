@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Panel de Pagos — Nexus/Vertex</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="comun.js?v=20261205a"></script>
 <style>
   :root{
     --bg:#000000;
@@ -137,11 +138,8 @@
   .negativo{color:var(--pink) !important;}
   .sinDatosBadge{display:inline-block; margin-top:6px; font-size:12px; color:#ffcc00; border:1px solid #ffcc00; border-radius:6px; padding:1px 6px;}
   .contractCard.sinDatos{opacity:0.55;}
-/* [MONEDA 2026-12-04] */
-.m-mxn{display:none;} body.moneda-mxn .m-mxn{display:inline;} body.moneda-mxn .m-usd{display:none;}
-#btnMoneda{position:fixed; right:16px; bottom:16px; z-index:9999; padding:10px 18px; border-radius:999px; border:2px solid #00f2ea; background:#000; color:#fff; font-size:16px; font-weight:600; cursor:pointer; box-shadow:0 2px 12px rgba(0,0,0,.6);}
-#btnMoneda b{color:#00f2ea;} #btnMoneda span{color:#9a9a9a; font-weight:400;}
 </style>
+<link rel="stylesheet" href="estilos.css?v=20261205a">
 </head>
 <body>
 
@@ -200,11 +198,9 @@
 // ================================================================
 // CONFIG — ajusta aquí si algo no cuadra con el schema real
 // ================================================================
-const SUPABASE_URL = "https://lequmcmudzzilxlessoz.supabase.co";
-const SUPABASE_ANON_KEY = "sb_publishable_1-Oy5oE0ZUUIZzphlJwCQg_l84NuR3T";
 const AÑO_MINIMO_PAGOS = 2026; // <- regla: solo 2026 en adelante se puede marcar
 
-const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+// [COMUN 2026-12-05] SUPA_URL, SUPA_KEY, sb, moneda y escTxt viven en comun.js
 
 // ================================================================
 // ESTADO GLOBAL
@@ -225,16 +221,6 @@ let ESTADO = {
   mesActual: null            // [REDISENO 2026-12] YYYY-MM elegido por el usuario; cambiar de contrato NO lo cambia
 };
 
-// [REDISENO 2026-12] tipo de cambio: se lee de config_global (clave tipo_cambio_mxn).
-// Nunca hardcodeado. Si no se puede leer, se muestra solo USD.
-let TIPO_CAMBIO_MXN = null;
-async function cargarTipoCambio(){
-  try{
-    const { data, error } = await sb.from('config_global').select('valor').eq('clave','tipo_cambio_mxn').maybeSingle();
-    const v = (!error && data) ? Number(data.valor) : NaN;
-    TIPO_CAMBIO_MXN = (isFinite(v) && v > 0) ? v : null;
-  }catch(e){ TIPO_CAMBIO_MXN = null; }
-}
 
 // ================================================================
 // UTILIDADES
@@ -257,37 +243,6 @@ function fmtFecha(f){
     return dt.toLocaleDateString('es-MX', {year:'numeric', month:'short', day:'numeric'});
   }catch(e){ return f; }
 }
-function fmtNum2(n){
-  return Math.abs(n).toLocaleString('es-MX', {minimumFractionDigits:2, maximumFractionDigits:2});
-}
-// [MONEDA 2026-12-04] boton global USD | MXN: una sola moneda a la vez, cambia al instante, siempre abre en USD
-function aplicarMoneda(m){
-    document.body.classList.toggle('moneda-mxn', m === 'MXN');
-    const b = document.getElementById('btnMoneda');
-    if (b) b.innerHTML = m === 'MXN' ? '<span>USD</span> | <b>MXN</b>' : '<b>USD</b> | <span>MXN</span>';
-}
-function initMoneda(){
-    if (!TIPO_CAMBIO_MXN) return; // sin tipo de cambio: solo USD y sin boton
-    if (!document.getElementById('btnMoneda')) {
-        const b = document.createElement('button');
-        b.id = 'btnMoneda'; b.type = 'button'; b.title = 'Cambiar moneda';
-        b.onclick = () => {
-            const m = document.body.classList.contains('moneda-mxn') ? 'USD' : 'MXN';
-            aplicarMoneda(m);
-        };
-        document.body.appendChild(b);
-    }
-    aplicarMoneda('USD'); // [USD DEFAULT 2026-12-05] siempre abre en USD
-}
-function fmtMoney(v){
-    const n = (v === null || v === undefined || !isFinite(Number(v))) ? 0 : Number(v);
-    const signo = n < 0 ? '−' : '';
-    const usd = signo + '$' + fmtNum2(n) + ' USD';
-    if (!TIPO_CAMBIO_MXN) return usd;
-    return '<span class="m-usd">' + usd + '</span><span class="m-mxn">' + signo + '$' + fmtNum2(n * TIPO_CAMBIO_MXN) + ' MXN</span>';
-}
-// [OBS 2026-12-04] texto que sube Vertex -> escapado antes de pintarlo
-function escTxt(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 
 function esSerieB(codigo){
   return /^B/i.test(String(codigo||''));

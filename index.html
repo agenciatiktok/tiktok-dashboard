@@ -21,6 +21,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>TikTok Live — Mi Progreso</title>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="comun.js?v=20261205a"></script>
     <style>
         :root {
             --bg: #0a0a0a; --surface: #141414; --surface2: #1e1e1e;
@@ -40,24 +41,6 @@
         body {
             background: var(--bg); color: var(--text); font-family: var(--font);
             font-size: 14px; min-height: 100vh; transition: background .2s, color .2s;
-        }
-        .header {
-            background: var(--surface); border-bottom: 1px solid var(--border);
-            padding: 12px 16px; display: flex; align-items: center; justify-content: space-between;
-            position: sticky; top: 0; z-index: 10;
-        }
-        .header-left { display: flex; align-items: center; gap: 10px; }
-        .logo {
-            width: 32px; height: 32px; border-radius: 50%;
-            background: linear-gradient(135deg, var(--cyan), var(--pink));
-            display: flex; align-items: center; justify-content: center;
-            font-weight: 700; font-size: 13px; color: #000; flex-shrink: 0;
-        }
-        .header-name { font-size: 14px; font-weight: 500; line-height: 1.2; }
-        .header-sub { font-size: 11px; color: var(--muted); }
-        .theme-btn {
-            background: var(--surface2); border: 1px solid var(--border); color: var(--muted);
-            padding: 5px 12px; border-radius: 20px; cursor: pointer; font-size: 11px; white-space: nowrap;
         }
         .main { max-width: 700px; margin: 0 auto; padding: 14px 12px 40px; }
         .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
@@ -123,40 +106,8 @@
             .main { padding: 18px 20px 40px; }
             .stat-val { font-size: 26px; }
         }
-        .center-msg { text-align: center; padding: 50px 20px; color: var(--muted); }
-        .center-msg b { display: block; font-size: 15px; color: var(--text); margin-bottom: 6px; }
-        .spinner { width: 18px; height: 18px; border: 2px solid var(--border); border-top-color: var(--cyan); border-radius: 50%; animation: spin .7s linear infinite; display: inline-block; vertical-align: middle; margin-right: 6px; }
-        @keyframes spin{to{transform:rotate(360deg);}}
-        #token-screen { display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 20px; }
-        .token-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 36px 28px; width: 100%; max-width: 340px; text-align: center; }
-        .token-logo { width: 52px; height: 52px; border-radius: 50%; background: linear-gradient(135deg, var(--cyan), var(--pink)); display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 700; color: #000; margin: 0 auto 18px; }
-        .token-title { font-size: 18px; font-weight: 500; margin-bottom: 5px; }
-        .token-sub { font-size: 13px; color: var(--muted); margin-bottom: 22px; }
-        .token-input { width: 100%; background: var(--surface2); border: 1px solid var(--border); color: var(--text); font-family: var(--font); font-size: 14px; padding: 11px 14px; border-radius: var(--radius); outline: none; margin-bottom: 12px; }
-        .token-input:focus { border-color: var(--cyan); }
-        .token-btn { width: 100%; background: linear-gradient(135deg, var(--cyan), var(--pink)); border: none; color: #000; font-family: var(--font); font-weight: 600; font-size: 14px; padding: 12px; border-radius: var(--radius); cursor: pointer; }
-        .token-error { color: var(--red-t); font-size: 12px; margin-top: 10px; min-height: 18px; }
-
+        
         /* ── PANTALLA DE REGLAS (v1.5.3) ── */
-        #reglas-screen {
-            display: none; align-items: flex-start; justify-content: center;
-            min-height: 100vh; padding: 20px; padding-top: 40px;
-            background: var(--bg);
-        }
-        .reglas-card {
-            background: var(--surface); border: 1px solid var(--border);
-            border-radius: 16px; padding: 24px 20px; width: 100%; max-width: 500px;
-        }
-        .reglas-title {
-            font-size: 16px; font-weight: 600; margin-bottom: 16px;
-            color: var(--text); text-align: center;
-        }
-        .reglas-btn {
-            width: 100%; background: linear-gradient(135deg, var(--cyan), var(--pink));
-            border: none; color: #000; font-family: var(--font); font-weight: 600;
-            font-size: 15px; padding: 14px; border-radius: var(--radius);
-            cursor: pointer; margin-top: 20px;
-        }
 
         /* ── BUSCADOR (v1.5.3) ── */
         .search-row {
@@ -177,11 +128,8 @@
         .ver-todos-btn:hover { border-color: var(--cyan); color: var(--text); }
         /* [REDISENO 2026-12] montos duales */
         .mxn { color: var(--muted); font-weight: 400; font-size: 0.85em; white-space: nowrap; }
-    /* [MONEDA 2026-12-04] */
-.m-mxn{display:none;} body.moneda-mxn .m-mxn{display:inline;} body.moneda-mxn .m-usd{display:none;}
-#btnMoneda{position:fixed; right:16px; bottom:16px; z-index:9999; padding:10px 18px; border-radius:999px; border:2px solid #00f2ea; background:#000; color:#fff; font-size:16px; font-weight:600; cursor:pointer; box-shadow:0 2px 12px rgba(0,0,0,.6);}
-#btnMoneda b{color:#00f2ea;} #btnMoneda span{color:#9a9a9a; font-weight:400;}
 </style>
+<link rel="stylesheet" href="estilos.css?v=20261205a">
 </head>
 <body>
 <div id="token-screen">
@@ -268,9 +216,7 @@
     </div>
 </div>
 <script>
-const SUPA_URL = 'https://lequmcmudzzilxlessoz.supabase.co';
-const SUPA_KEY = 'sb_publishable_1-Oy5oE0ZUUIZzphlJwCQg_l84NuR3T';
-const sb = supabase.createClient(SUPA_URL, SUPA_KEY);
+// [COMUN 2026-12-05] SUPA_URL, SUPA_KEY, sb, moneda, esc y MESES viven en comun.js
 
 let contrato = null, contratoEquiv = null, nombreContrato = '';
 let columnasOcultas = [], todosLosDatos = [], filtroActual = 'todos', modoOscuro = true;
@@ -279,43 +225,6 @@ let nivel1Tabla3 = false;
 let periodosDisponibles = []; // v1.5.0: guardamos para el selector de mes
 let precargaPromise = null; // v1.5.6: fix race condition Sin Datos
 
-// [REDISENO 2026-12] tipo de cambio desde config_global (clave tipo_cambio_mxn).
-// Nunca hardcodeado. Si no se puede leer, se muestra solo USD.
-let TIPO_CAMBIO_MXN = null;
-async function cargarTipoCambio() {
-    try {
-        const { data, error } = await sb.from('config_global').select('valor').eq('clave','tipo_cambio_mxn').maybeSingle();
-        const v = (!error && data) ? Number(data.valor) : NaN;
-        TIPO_CAMBIO_MXN = (isFinite(v) && v > 0) ? v : null;
-    } catch (e) { TIPO_CAMBIO_MXN = null; }
-}
-function fmtNum2(n) { return Math.abs(n).toLocaleString('es-MX', {minimumFractionDigits:2, maximumFractionDigits:2}); }
-// [MONEDA 2026-12-04] boton global USD | MXN: una sola moneda a la vez, cambia al instante, siempre abre en USD
-function aplicarMoneda(m){
-    document.body.classList.toggle('moneda-mxn', m === 'MXN');
-    const b = document.getElementById('btnMoneda');
-    if (b) b.innerHTML = m === 'MXN' ? '<span>USD</span> | <b>MXN</b>' : '<b>USD</b> | <span>MXN</span>';
-}
-function initMoneda(){
-    if (!TIPO_CAMBIO_MXN) return; // sin tipo de cambio: solo USD y sin boton
-    if (!document.getElementById('btnMoneda')) {
-        const b = document.createElement('button');
-        b.id = 'btnMoneda'; b.type = 'button'; b.title = 'Cambiar moneda';
-        b.onclick = () => {
-            const m = document.body.classList.contains('moneda-mxn') ? 'USD' : 'MXN';
-            aplicarMoneda(m);
-        };
-        document.body.appendChild(b);
-    }
-    aplicarMoneda('USD'); // [USD DEFAULT 2026-12-05] siempre abre en USD
-}
-function fmtMoney(v){
-    const n = (v === null || v === undefined || !isFinite(Number(v))) ? 0 : Number(v);
-    const signo = n < 0 ? '−' : '';
-    const usd = signo + '$' + fmtNum2(n) + ' USD';
-    if (!TIPO_CAMBIO_MXN) return usd;
-    return '<span class="m-usd">' + usd + '</span><span class="m-mxn">' + signo + '$' + fmtNum2(n * TIPO_CAMBIO_MXN) + ' MXN</span>';
-}
 
 window.onload = async function() {
     const token = new URLSearchParams(window.location.search).get('token');
@@ -723,8 +632,6 @@ function cumpleTrue(v) {
     return !!v;
 }
 
-function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
-const MESES=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
 function formatFecha(f){const d=new Date(f+'T00:00:00');return `${d.getDate()} de ${MESES[d.getMonth()]}, ${d.getFullYear()}`;}
 async function cambiarPeriodo(p){await cargarDatos(p);}
 function filtrar(tipo,el){filtroActual=tipo;document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));el.classList.add('active');renderVistas();}

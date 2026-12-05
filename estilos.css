@@ -1,0 +1,80 @@
+/* =====================================================================
+   estilos.css — diseño compartido de index.html, panel-pagos.html y
+   mi-progreso.html.  [COMUN 2026-12-05]
+
+   Se carga DESPUÉS del <style> de cada página, así que lo de aquí gana.
+   1) Botón USD | MXN (era igual en las 3)
+   2) Componentes que eran idénticos en index + mi-progreso
+      (encabezado, pantalla de token, pantalla de reglas, spinner)
+   3) ALTO CONTRASTE: textos grises más claros, bordes visibles, letras
+      chicas más grandes, foco amarillo. Nada depende solo del color:
+      los estados siempre llevan texto o ícono (✅ ❌ 🔒 "Pagado", "Parcial").
+   Al cambiar este archivo, sube el ?v= en las 3 páginas.
+   ===================================================================== */
+
+/* ---------- 1) Moneda [MONEDA 2026-12-04] ---------- */
+.m-mxn{display:none;} body.moneda-mxn .m-mxn{display:inline;} body.moneda-mxn .m-usd{display:none;}
+#btnMoneda{position:fixed; right:16px; bottom:16px; z-index:9999; padding:10px 18px; border-radius:999px; border:2px solid #00f2ea; background:#000; color:#fff; font-size:16px; font-weight:600; cursor:pointer; box-shadow:0 2px 12px rgba(0,0,0,.6);}
+#btnMoneda b{color:#00f2ea;} #btnMoneda span{color:#9a9a9a; font-weight:400;}
+
+/* ---------- 2) Componentes de index + mi-progreso ---------- */
+.header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 10; }
+.header-left { display: flex; align-items: center; gap: 10px; }
+.logo { width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg, var(--cyan), var(--pink)); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; color: #000; flex-shrink: 0; }
+.header-name { font-size: 14px; font-weight: 500; line-height: 1.2; }
+.header-sub { font-size: 11px; color: var(--muted); }
+.theme-btn { background: var(--surface2); border: 1px solid var(--border); color: var(--muted); padding: 5px 12px; border-radius: 20px; cursor: pointer; font-size: 11px; white-space: nowrap; }
+.center-msg { text-align: center; padding: 50px 20px; color: var(--muted); }
+.center-msg b { display: block; font-size: 15px; color: var(--text); margin-bottom: 6px; }
+.spinner { width: 18px; height: 18px; border: 2px solid var(--border); border-top-color: var(--cyan); border-radius: 50%; animation: spin .7s linear infinite; display: inline-block; vertical-align: middle; margin-right: 6px; }
+#token-screen { display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 20px; }
+.token-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 36px 28px; width: 100%; max-width: 340px; text-align: center; }
+.token-logo { width: 52px; height: 52px; border-radius: 50%; background: linear-gradient(135deg, var(--cyan), var(--pink)); display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 700; color: #000; margin: 0 auto 18px; }
+.token-title { font-size: 18px; font-weight: 500; margin-bottom: 5px; }
+.token-sub { font-size: 13px; color: var(--muted); margin-bottom: 22px; }
+.token-input { width: 100%; background: var(--surface2); border: 1px solid var(--border); color: var(--text); font-family: var(--font); font-size: 14px; padding: 11px 14px; border-radius: var(--radius); outline: none; margin-bottom: 12px; }
+.token-input:focus { border-color: var(--cyan); }
+.token-btn { width: 100%; background: linear-gradient(135deg, var(--cyan), var(--pink)); border: none; color: #000; font-family: var(--font); font-weight: 600; font-size: 14px; padding: 12px; border-radius: var(--radius); cursor: pointer; }
+.token-error { color: var(--red-t); font-size: 12px; margin-top: 10px; min-height: 18px; }
+#reglas-screen { display: none; align-items: flex-start; justify-content: center; min-height: 100vh; padding: 20px; padding-top: 40px; background: var(--bg); }
+.reglas-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 24px 20px; width: 100%; max-width: 500px; }
+.reglas-title { font-size: 16px; font-weight: 600; margin-bottom: 16px; color: var(--text); text-align: center; }
+.reglas-btn { width: 100%; background: linear-gradient(135deg, var(--cyan), var(--pink)); border: none; color: #000; font-family: var(--font); font-weight: 600; font-size: 15px; padding: 14px; border-radius: var(--radius); cursor: pointer; margin-top: 20px; }
+@keyframes spin{to{transform:rotate(360deg);}}
+
+/* ---------- 3) ALTO CONTRASTE [CONTRASTE 2026-12-05] ---------- */
+/* Variables: index/mi-progreso usan --muted/--border; panel usa --gray/--border */
+:root {
+    --muted: #c8c8c8;              /* antes #888888 */
+    --gray:  #d0d0d0;              /* antes #9a9a9a (panel) */
+    --border: rgba(255,255,255,0.28); /* antes 0.07 / #2a2a2a */
+}
+body.light {
+    --muted: #333333;              /* antes #666666 */
+    --border: rgba(0,0,0,0.30);    /* antes 0.09 */
+    --green-t: #00635e;            /* antes #00918b */
+    --red-t: #a3122a;              /* antes #cc2a3e */
+}
+/* En modo claro el cyan casi no se lee como texto: se oscurece solo en textos */
+body.light .c-cyan, body.light .tab.active, body.light .month-item-val.regalo { color: #006b66; }
+
+/* Foco visible para teclado */
+:focus-visible { outline: 3px solid #ffd400; outline-offset: 2px; }
+
+/* Letras chicas -> más grandes (index + mi-progreso) */
+.header-sub, .theme-btn { font-size: 12px; }
+.stat-label, .card-item-label, .month-item-label { font-size: 11px; }
+.card-item-val, .month-item-val { font-size: 13px; }
+th { font-size: 12px; }
+.badge, .chart-title, .nombre-pill, .esc-chip { font-size: 12px; }
+.tabla-incentivos-nota { font-size: 12px; }
+table.incentivos { font-size: 13px; }
+table.incentivos th { font-size: 11px; }
+.mxn { color: var(--muted); }
+
+/* Panel de pagos */
+th, td { border-bottom-color: var(--border); }
+.pay-locked { border-color: #8a8a8a; color: #bdbdbd; }
+.contractCard.sinDatos { opacity: 0.8; }   /* ya dice "sin datos en este corte" */
+.smallNote, .histBadge { color: var(--gray); }
+#btnMoneda span { color: #d0d0d0; }
