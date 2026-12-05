@@ -1083,6 +1083,11 @@ async function descargarNota(){
 // Nexus no calcula nada: solo lee lo que sube Vertex.
 function detectarPagoLider(rc){
   if(!rc || !esSerieB(rc.contrato || ESTADO.contratoAbierto)) return null;
+  // [PAGO LIDER v2 2026-12-05] Primero las columnas que llena Vertex (acuerdo 20261205)
+  if(rc.pagado_por && rc.pago_lider_usd !== null && rc.pago_lider_usd !== undefined){
+    return { sueldo: Number(rc.pago_lider_usd), lider: String(rc.pagado_por).toUpperCase(), exacto: true };
+  }
+  // Respaldo para cortes viejos sin columnas: parseo de observaciones
   if(Number(rc.total_final || 0) !== 0) return null;
   const obs = String(rc.observaciones || '');
   const m = obs.match(/Su sueldo \(([\d.,]+)\) se lo paga su l[ií]der\s+(B\d+)/i);
@@ -1104,6 +1109,7 @@ async function cargarPagoLider(pl, contrato, periodo){
     const el = document.getElementById('pagoLiderNombre');
     if(sigue() && el && data) el.textContent = data;
   }catch(e){ /* se queda el código del líder */ }
+  if(pl.exacto) return; // monto ya viene de pago_lider_usd
   let monto = null;
   try{
     const { data, error } = await sb.rpc('obtener_nota', {
