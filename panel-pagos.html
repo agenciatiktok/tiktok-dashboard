@@ -963,6 +963,7 @@ function renderTablaUsuarios(rows, periodo, resumenContrato, fallbackUsuarios, i
   const transferencias = resumenContrato ? Number(resumenContrato.transferencias_recibidas || 0) : null;
   const totalFinal = resumenContrato ? Number(resumenContrato.total_final || 0) : null;
   const totalCoins = resumenContrato ? Number(resumenContrato.total_coins || 0) : null;
+  const pagoLider = detectarPagoLider(resumenContrato); // [PAGO LIDER 2026-12-05]
   const usuariosValidos = resumenContrato ? resumenContrato.usuarios_validos : null;
   // Columna numerica de regalo pagado por manager (aun no existe en Vertex,
   // se detecta sola si algun dia aparece -- no se inventa nombre fijo)
@@ -983,10 +984,11 @@ function renderTablaUsuarios(rows, periodo, resumenContrato, fallbackUsuarios, i
     <div style="background:var(--panel); border:2px solid var(--border); border-radius:10px; padding:14px 18px; margin-bottom:16px;">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px;">
         <div>
+          ${pagoLider ? renderPagoLider(pagoLider) : `
           <div class="smallNote">💰 SUELDO DEL CONTRATO (manager) — este periodo</div>
           <div style="font-size:22px; font-weight:bold; color:var(--cyan);">
             ${totalFinal !== null ? fmtMoney(totalFinal) : 'Sin dato'}
-          </div>
+          </div>`}
           ${(!resumenContrato) ? '<div class="smallNote" style="color:var(--pink);">⚠️ Vertex no sube el sueldo del manager a Supabase todavía (confirmado con ellos) — no hay número confiable que mostrar aquí para este contrato</div>' : ''}
         </div>
         <div>${renderToggleSueldoContrato(sueldoPagado, confirmadoPorSueldo, fechaPagoSueldo, marcable)}</div>
@@ -1071,6 +1073,52 @@ async function descargarNota(){
     if(box) box.textContent = `✅ Nota del ${fmtFecha(fila.periodo)} descargada.`;
   }catch(e){
     if(box) box.textContent = '⚠️ ' + (e.message || e);
+  }
+}
+
+// [PAGO LIDER 2026-12-05] Contrato B con total_final = 0 cuyo sueldo se lo paga su líder
+// (observaciones de Vertex: "Su sueldo (X) se lo paga su lider BXXX"). En vez de "$0"
+// se muestra lo que le entrega su líder. Monto exacto: línea "TU PAGO DEL MES" de la nota
+// (sueldo + cuenta propia). Sin nota: se muestra el sueldo de observaciones y se avisa.
+// Nexus no calcula nada: solo lee lo que sube Vertex.
+function detectarPagoLider(rc){
+  if(!rc || !esSerieB(rc.contrato || ESTADO.contratoAbierto)) return null;
+  if(Number(rc.total_final || 0) !== 0) return null;
+  const obs = String(rc.observaciones || '');
+  const m = obs.match(/Su sueldo \(([\d.,]+)\) se lo paga su l[ií]der\s+(B\d+)/i);
+  if(!m) return null;
+  return { sueldo: Number(m[1].replace(/,/g, '')), lider: m[2].toUpperCase() };
+}
+function renderPagoLider(pl){
+  setTimeout(() => cargarPagoLider(pl, ESTADO.contratoAbierto, ESTADO.periodoActual), 0);
+  return `
+    <div style="font-size:22px; font-weight:bold; color:var(--cyan);">
+      💵 Te paga tu líder: <span id="pagoLiderNombre">${pl.lider}</span> — <span id="pagoLiderMonto">${fmtMoney(pl.sueldo)}</span>
+    </div>
+    <div class="smallNote" id="pagoLiderNota" style="margin-top:2px;">Vertex no te paga directo; le paga todo a tu líder.</div>`;
+}
+async function cargarPagoLider(pl, contrato, periodo){
+  const sigue = () => ESTADO.contratoAbierto === contrato && ESTADO.periodoActual === periodo;
+  try{
+    const { data } = await sb.rpc('nombre_contrato', { p_contrato: pl.lider });
+    const el = document.getElementById('pagoLiderNombre');
+    if(sigue() && el && data) el.textContent = data;
+  }catch(e){ /* se queda el código del líder */ }
+  let monto = null;
+  try{
+    const { data, error } = await sb.rpc('obtener_nota', {
+      p_token: ESTADO.token, p_contrato: contrato, p_periodo: String(periodo || ''), p_tipo: 'nota'
+    });
+    const fila = (!error && data) ? data[0] : null;
+    const m = fila && String(fila.texto || '').match(/TU PAGO DEL MES:\s*\$([\d,]+\.\d{2})\s*USD/);
+    if(m) monto = Number(m[1].replace(/,/g, ''));
+  }catch(e){ /* sin nota */ }
+  if(!sigue()) return;
+  const elM = document.getElementById('pagoLiderMonto'), elN = document.getElementById('pagoLiderNota');
+  if(monto !== null){
+    if(elM) elM.innerHTML = fmtMoney(monto);
+  } else if(elN){
+    elN.textContent = 'Vertex no te paga directo; le paga todo a tu líder. (Monto = solo tu sueldo: todavía no hay nota con tu cuenta propia.)';
   }
 }
 
