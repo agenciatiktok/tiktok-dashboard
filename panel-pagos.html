@@ -912,6 +912,7 @@ function renderTablaUsuarios(rows, periodo, resumenContrato, fallbackUsuarios, i
       <td>${renderCoinsTexto(r, incentivoPorUsuario[r.usuario])}</td>
       <td>${renderPaypalTexto(r, incentivoPorUsuario[r.usuario])}</td>
       <td>${renderToggleRegalo(r, marcable)}</td>
+      <td><button class="btn btn-secondary" style="padding:4px 10px; font-size:13px; white-space:nowrap;" onclick="copiarEnlace('${r.id_tiktok}', this)" title="Copia el mensaje con su enlace personal para pegarlo en WhatsApp">📋 Copiar</button></td>
     </tr>
   `;}).join('');
 
@@ -989,7 +990,7 @@ function renderTablaUsuarios(rows, periodo, resumenContrato, fallbackUsuarios, i
       <thead>
         <tr>
           <th>Usuario</th><th>Agencia</th><th>Días</th><th>Horas</th><th>Diamantes</th>
-          <th>Cumple</th><th>Coins</th><th>Paypal</th><th>Regalo pagado</th>
+          <th>Cumple</th><th>Coins</th><th>Paypal</th><th>Regalo pagado</th><th>Enlace</th>
         </tr>
       </thead>
       <tbody>${filas}</tbody>
@@ -1600,6 +1601,8 @@ async function abrirHistorial(idTiktok){
       <div class="modal">
         <span class="closeX" onclick="cerrarModal()">✕</span>
         <h3>📜 Últimos cierres de mes — ${idTiktok}</h3>
+        ${cadenaNombres(data)}
+        <div style="margin:6px 0 10px;"><button class="btn btn-secondary" onclick="copiarEnlace('${idTiktok}', this)">📋 Copiar mensaje con su enlace</button></div>
         ${filas ? `
           <table>
             <thead><tr>
@@ -1616,6 +1619,47 @@ async function abrirHistorial(idTiktok){
       `<div class="modal"><span class="closeX" onclick="cerrarModal()">✕</span>
        <div class="errBox">⚠️ Error cargando historial: ${e.message}</div></div>`;
   }
+}
+
+// [COPIAR ENLACE 2026-12-06] Mensaje con el enlace personal (mi-progreso) del jugador,
+// el MISMO texto del .txt de WhatsApp. El token sale por RPC enlace_jugador (valida que el
+// jugador sea del contrato del token, su pareja A<->B o su equipo hacia abajo; admin todo).
+const URL_MI_PROGRESO = 'https://agenciatiktok.github.io/tiktok-dashboard/mi-progreso.html?token=';
+async function copiarAlPortapapeles(txt){
+  try{ await navigator.clipboard.writeText(txt); return true; }catch(e){ /* respaldo abajo */ }
+  try{
+    const ta = document.createElement('textarea'); ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); return ok;
+  }catch(e){ return false; }
+}
+async function copiarEnlace(idTiktok, btn){
+  const original = btn ? btn.textContent : '';
+  const aviso = (t) => { if(btn){ btn.textContent = t; setTimeout(() => { btn.textContent = original; }, 2500); } };
+  try{
+    const { data, error } = await sb.rpc('enlace_jugador', { p_token: ESTADO.token, p_id_tiktok: String(idTiktok) });
+    if(error){
+      if(/enlace_jugador|PGRST202|not find/i.test((error.code||'') + ' ' + (error.message||''))) return aviso('⚠️ Falta instalar');
+      if(/sin permiso/i.test(error.message||'')) return aviso('🔒 No es de tu equipo');
+      throw error;
+    }
+    const fila = (data || [])[0];
+    if(!fila || !fila.token) return aviso('⚠️ Sin enlace aún');
+    const msg = `Hola ${fila.usuario || ''} 👋 Aquí está tu link personal para ver tu progreso: ${URL_MI_PROGRESO}${fila.token}`;
+    const ok = await copiarAlPortapapeles(msg);
+    if(ok) aviso('✅ Copiado');
+    else window.prompt('Copia el mensaje (Ctrl+C):', msg);
+  }catch(e){
+    aviso('⚠️ Error');
+    console.error('copiarEnlace', e);
+  }
+}
+// Cadena de nombres del jugador (actual <- anteriores), de sus filas en usuarios_tiktok.
+function cadenaNombres(rows){
+  const orden = (rows || []).filter(r => r.usuario).sort((a,b) => (periodoKeyDe(b)||'').localeCompare(periodoKeyDe(a)||''));
+  const nombres = [];
+  orden.forEach(r => { if(!nombres.includes(r.usuario)) nombres.push(r.usuario); });
+  if(nombres.length < 2) return '';
+  return `<div style="font-size:16px; margin:4px 0 6px;">📋 <b>Nombres:</b> ${nombres.map(escTxt).join(' ← ')}</div>`;
 }
 
 // ================================================================
