@@ -27,6 +27,9 @@
   }
   a{color:var(--cyan);}
   .hidden{display:none !important;}
+  /* [VER EXPLICACION 2026-12-06] nota de pago en pantalla */
+  #notaBox{font-size:17px;}
+  @media (max-width:600px){ #notaBox{font-size:14px !important; padding:12px !important;} }
 
   /* ---------- Layout ---------- */
   header{
@@ -1003,26 +1006,54 @@ function renderTablaUsuarios(rows, periodo, resumenContrato, fallbackUsuarios, i
   `;
 }
 
-// [NOTAS 2026-12-04] Nota de pago .txt del contrato B (la escribe Vertex en notas_contratos).
+// [NOTAS 2026-12-04] Nota de pago del contrato (la escriben Nexus (A) y Vertex (B) en notas_contratos).
 // Se pide por RPC obtener_nota: valida el token y el permiso (propio, equivalente o equipo).
+// [VER EXPLICACION 2026-12-06] Acuerdo 20261206_notas_en_web: A y B. El botón muestra la nota
+// en la página, tal cual (pre-wrap, sin parsear ni recortar), letra grande y alto contraste.
+// "Descargar" chico se queda. La página NO recalcula nada: solo muestra el texto guardado.
 function renderBotonNota(){
-  if(!esSerieB(ESTADO.contratoAbierto)) return '';
   return `
     <div style="margin-top:12px;">
-      <button class="btn btn-secondary" onclick="descargarNota()">📄 Descargar nota de pago (.txt)</button>
+      <button class="btn btn-secondary" style="font-size:16px; font-weight:bold;" onclick="verNota()" id="btnVerNota">📄 Ver explicación de tu pago</button>
+      <a href="#" onclick="descargarNota(); return false;" class="smallNote" style="margin-left:10px; color:var(--cyan);">Descargar (.txt)</a>
       <span id="notaMsg" class="smallNote" style="margin-left:8px;"></span>
+      <div id="notaBox" class="hidden" style="margin-top:10px; background:#000; color:#fff; border:2px solid var(--cyan); border-radius:10px; padding:16px 18px; font-family:ui-monospace, Consolas, 'Courier New', monospace; line-height:1.55; white-space:pre-wrap; overflow-wrap:anywhere; max-width:100%;"></div>
     </div>`;
+}
+async function obtenerNotaTexto(){
+  const { data, error } = await sb.rpc('obtener_nota', {
+    p_token: ESTADO.token, p_contrato: ESTADO.contratoAbierto,
+    p_periodo: String(ESTADO.periodoActual || ''), p_tipo: 'nota'
+  });
+  if(error) throw error;
+  return (data || [])[0] || null;
+}
+async function verNota(){
+  const box = document.getElementById('notaBox'), msg = document.getElementById('notaMsg');
+  const btn = document.getElementById('btnVerNota');
+  if(!box) return;
+  if(!box.classList.contains('hidden')){
+    box.classList.add('hidden'); if(btn) btn.textContent = '📄 Ver explicación de tu pago'; return;
+  }
+  const contrato = ESTADO.contratoAbierto, periodo = ESTADO.periodoActual;
+  if(msg) msg.textContent = 'Buscando...';
+  try{
+    const fila = await obtenerNotaTexto();
+    if(ESTADO.contratoAbierto !== contrato || ESTADO.periodoActual !== periodo) return;
+    if(!fila){ if(msg) msg.textContent = 'Todavía no hay explicación para este periodo.'; return; }
+    box.textContent = fila.texto;   // texto tal cual (textContent: sin HTML)
+    box.classList.remove('hidden');
+    if(btn) btn.textContent = '✖ Ocultar explicación';
+    if(msg) msg.textContent = (fila.periodo && String(fila.periodo) !== String(periodo || '')) ? `(corte del ${fmtFecha(fila.periodo)})` : '';
+  }catch(e){
+    if(msg) msg.textContent = '⚠️ ' + (e.message || e);
+  }
 }
 async function descargarNota(){
   const box = document.getElementById('notaMsg');
   if(box) box.textContent = 'Buscando nota...';
   try{
-    const { data, error } = await sb.rpc('obtener_nota', {
-      p_token: ESTADO.token, p_contrato: ESTADO.contratoAbierto,
-      p_periodo: String(ESTADO.periodoActual || ''), p_tipo: 'nota'
-    });
-    if(error) throw error;
-    const fila = (data || [])[0];
+    const fila = await obtenerNotaTexto();
     if(!fila){ if(box) box.textContent = 'Todavía no hay nota para este periodo.'; return; }
     const blob = new Blob(['\ufeff' + fila.texto], { type: 'text/plain;charset=utf-8' });
     const a = document.createElement('a');
