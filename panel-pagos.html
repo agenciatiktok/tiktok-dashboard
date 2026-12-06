@@ -880,6 +880,13 @@ function renderTablaUsuarios(rows, periodo, resumenContrato, fallbackUsuarios, i
   }
 
   const marcable = esPeriodoMarcable(periodo);
+  // [SOLO LECTURA 2026-12-06] Si el que entra es el propio agente y a él le paga su líder,
+  // no paga nada: ve el estado (entregado / pendiente) como texto, sin botones.
+  // El líder (desde "Tu equipo") y el admin siguen marcando igual.
+  const _abierto = ESTADO.contratoAbierto;
+  const _esMio = ESTADO.tipo !== 'admin' && !!ESTADO.contratoPropio &&
+    (_abierto === ESTADO.contratoPropio || (ESTADO.equivMap || {})[ESTADO.contratoPropio] === _abierto);
+  ESTADO.soloLecturaPagos = _esMio && !!detectarPagoLider(resumenContrato);
   fallbackUsuarios = fallbackUsuarios || {};
   incentivoPorUsuario = incentivoPorUsuario || {};
 
@@ -911,7 +918,7 @@ function renderTablaUsuarios(rows, periodo, resumenContrato, fallbackUsuarios, i
       <td>${renderCumpleTexto(calcularCumpleReal(r, incentivoPorUsuario[r.usuario]))}</td>
       <td>${renderCoinsTexto(r, incentivoPorUsuario[r.usuario])}</td>
       <td>${renderPaypalTexto(r, incentivoPorUsuario[r.usuario])}</td>
-      <td>${renderToggleRegalo(r, marcable)}</td>
+      <td>${renderToggleRegalo(r, marcable, incentivoPorUsuario[r.usuario])}</td>
       <td><button class="btn btn-secondary" style="padding:4px 10px; font-size:13px; white-space:nowrap;" onclick="copiarEnlace('${r.id_tiktok}', this)" title="Copia el mensaje con su enlace personal para pegarlo en WhatsApp">📋 Copiar</button></td>
     </tr>
   `;}).join('');
@@ -1279,9 +1286,17 @@ async function cargarResumenEquipo(){
   `;
 }
 
-function renderToggleRegalo(row, marcable){
+function renderToggleRegalo(row, marcable, incentivo){
   if(!marcable){
     return `<span class="payToggle pay-locked">🔒 N/A</span>`;
+  }
+  if(ESTADO.soloLecturaPagos){ // [SOLO LECTURA] el agente no paga: solo el estado
+    const sinRegalo = !row.regalo_pagado &&
+      String(renderPaypalTexto(row, incentivo)).trim() === '—' && String(renderCoinsTexto(row, incentivo)).trim() === '—';
+    if(sinRegalo) return '<span class="smallNote">—</span>';
+    return row.regalo_pagado
+      ? `<span style="color:var(--cyan); font-weight:bold;">✅ Entregado${row.fecha_pago_regalo ? ' · ' + fmtFecha(row.fecha_pago_regalo) : ''}</span>`
+      : `<span class="smallNote">⏳ Pendiente (lo entrega tu líder)</span>`;
   }
   const pagado = !!row.regalo_pagado;
   const clase = pagado ? 'pay-yes' : 'pay-no';
@@ -1298,6 +1313,11 @@ function renderToggleRegalo(row, marcable){
 function renderToggleSueldoContrato(pagado, confirmadoPor, fechaPago, marcable){
   if(!marcable){
     return `<span class="payToggle pay-locked" style="font-size:15px;">🔒 N/A (histórico)</span>`;
+  }
+  if(ESTADO.soloLecturaPagos){ // [SOLO LECTURA] el agente no paga: solo el estado
+    return pagado
+      ? `<span style="font-size:16px; color:var(--cyan); font-weight:bold;">✅ Tu líder ya te lo entregó${fechaPago ? ' · ' + fmtFecha(fechaPago) : ''}</span>`
+      : `<span style="font-size:16px;">⏳ Tu líder aún no te lo entrega</span>`;
   }
   const clase = pagado ? 'pay-yes' : 'pay-no';
   const icono = pagado ? '✅' : '⬜';
