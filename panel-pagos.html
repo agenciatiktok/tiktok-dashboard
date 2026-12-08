@@ -629,6 +629,7 @@ async function abrirContrato(codigo){
       equivalenteDe = eq.nexus_codigo === codigo ? eq.vertex_codigo : eq.nexus_codigo;
     }
   }catch(e){ /* silencioso */ }
+  ESTADO.parActual = equivalenteDe || null;  // [NOTA B PRIMERO 2026-12-08] pareja A/B del contrato abierto
 
   try{
     const codigosABuscar = equivalenteDe ? [codigo, equivalenteDe] : [codigo];
@@ -1028,13 +1029,42 @@ function renderBotonNota(){
       <div id="notaBox" class="hidden" style="margin-top:10px; background:#000; color:#fff; border:2px solid var(--cyan); border-radius:10px; padding:16px 18px; font-family:ui-monospace, Consolas, 'Courier New', monospace; line-height:1.55; white-space:pre-wrap; overflow-wrap:anywhere; max-width:100%;"></div>
     </div>`;
 }
-async function obtenerNotaTexto(){
+async function obtenerNotaTexto(contrato){
   const { data, error } = await sb.rpc('obtener_nota', {
-    p_token: ESTADO.token, p_contrato: ESTADO.contratoAbierto,
+    p_token: ESTADO.token, p_contrato: contrato || ESTADO.contratoAbierto,
     p_periodo: String(ESTADO.periodoActual || ''), p_tipo: 'nota'
   });
   if(error) throw error;
   return (data || [])[0] || null;
+}
+// [NOTA B PRIMERO 2026-12-08] Si el contrato tiene pareja A/B (misma persona en Vertex y Nexus),
+// la explicación muestra LAS DOS juntas: primero Vertex (B), después Nexus (A), cada una con un
+// título claro. El empleado no tiene que bajar a buscar la otra ni saber qué es A o B.
+// Solo junta los textos guardados; no calcula nada.
+async function armarNota(){
+  const propio = ESTADO.contratoAbierto, par = ESTADO.parActual;
+  if(!par){
+    const f = await obtenerNotaTexto(propio);
+    return f ? { texto: f.texto, periodo: f.periodo, archivo: `nota_${propio}_${f.periodo}.txt` } : null;
+  }
+  const b = esSerieB(propio) ? propio : par, a = esSerieB(propio) ? par : propio;
+  const [fb, fa] = await Promise.all([
+    obtenerNotaTexto(b).catch(() => null), obtenerNotaTexto(a).catch(() => null)
+  ]);
+  if(!fb && !fa) return null;
+  const linea = '='.repeat(50);
+  const bloque = (n, sistema, cod, f) => [
+    linea, `PARTE ${n} · ${sistema} (${cod})`, linea,
+    f ? f.texto : 'Todavía no hay explicación de esta parte para este periodo.'
+  ].join('\n');
+  const texto = [
+    'TU PAGO SE EXPLICA EN 2 PARTES (Vertex y Nexus).',
+    'Aquí van las dos, una después de la otra.',
+    '',
+    bloque(1, 'VERTEX', b, fb), '', bloque(2, 'NEXUS', a, fa)
+  ].join('\n');
+  const ref = fb || fa;
+  return { texto, periodo: ref.periodo, archivo: `nota_${b}_${a}_${ref.periodo}.txt` };
 }
 async function verNota(){
   const box = document.getElementById('notaBox'), msg = document.getElementById('notaMsg');
@@ -1046,7 +1076,7 @@ async function verNota(){
   const contrato = ESTADO.contratoAbierto, periodo = ESTADO.periodoActual;
   if(msg) msg.textContent = 'Buscando...';
   try{
-    const fila = await obtenerNotaTexto();
+    const fila = await armarNota();
     if(ESTADO.contratoAbierto !== contrato || ESTADO.periodoActual !== periodo) return;
     if(!fila){ if(msg) msg.textContent = 'Todavía no hay explicación para este periodo.'; return; }
     box.textContent = fila.texto;   // texto tal cual (textContent: sin HTML)
@@ -1061,12 +1091,12 @@ async function descargarNota(){
   const box = document.getElementById('notaMsg');
   if(box) box.textContent = 'Buscando nota...';
   try{
-    const fila = await obtenerNotaTexto();
+    const fila = await armarNota();
     if(!fila){ if(box) box.textContent = 'Todavía no hay nota para este periodo.'; return; }
     const blob = new Blob(['\ufeff' + fila.texto], { type: 'text/plain;charset=utf-8' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `nota_${ESTADO.contratoAbierto}_${fila.periodo}.txt`;
+    a.download = fila.archivo;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
     if(box) box.textContent = `✅ Nota del ${fmtFecha(fila.periodo)} descargada.`;
