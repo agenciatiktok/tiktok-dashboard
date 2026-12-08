@@ -29,7 +29,13 @@
   .hidden{display:none !important;}
   /* [VER EXPLICACION 2026-12-06] nota de pago en pantalla */
   #notaBox{font-size:17px;}
-  @media (max-width:600px){ #notaBox{font-size:12px !important; padding:10px !important;} } /* [NOTA 2026-12-08] 12px: las tablas de 50 columnas caben en 360px sin romper la alineacion */
+  /* [NOTA BLOQUES 2026-12-08] pedido de Vertex: A y B como dos bloques separados con titulo (cada una tiene su propio indice) */
+  #notaBox.notaPar{background:transparent !important; border:none !important; padding:0 !important; white-space:normal !important;}
+  #notaBox .notaTitulo{font-family:system-ui,-apple-system,Segoe UI,sans-serif; font-weight:bold; font-size:20px; color:var(--cyan); margin:16px 0 6px;}
+  #notaBox .notaTxt{background:#000; color:#fff; border:2px solid var(--cyan); border-radius:10px; padding:16px 18px; white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.55; font-family:ui-monospace, Consolas, 'Courier New', monospace;}
+  #notaBox .notaSuma{font-family:system-ui,-apple-system,Segoe UI,sans-serif; font-size:16px; color:#fff; border:2px solid var(--cyan); border-radius:10px; padding:10px 14px; line-height:1.5;}
+  #notaBox .notaSuma small{display:block; opacity:.8; margin-top:4px;}
+  @media (max-width:600px){ #notaBox .notaTxt{padding:10px;} #notaBox{font-size:12px !important; padding:10px !important;} } /* [NOTA 2026-12-08] 12px: las tablas de 50 columnas caben en 360px sin romper la alineacion */
 
   /* ---------- Layout ---------- */
   header{
@@ -1064,7 +1070,40 @@ async function armarNota(){
     bloque(1, 'VERTEX', b, fb), '', bloque(2, 'NEXUS', a, fa)
   ].join('\n');
   const ref = fb || fa;
-  return { texto, periodo: ref.periodo, archivo: `nota_${b}_${a}_${ref.periodo}.txt` };
+  const partes = [
+    { titulo: `Vertex · contrato ${b}`, texto: fb ? fb.texto : 'Todavía no hay explicación de esta parte para este periodo.' },
+    { titulo: `Nexus · contrato ${a}`,  texto: fa ? fa.texto : 'Todavía no hay explicación de esta parte para este periodo.' }
+  ];
+  return { texto, partes, b, a, periodo: ref.periodo, archivo: `nota_${b}_${a}_${ref.periodo}.txt` };
+}
+// [NOTA BLOQUES 2026-12-08] Un contrato solo: texto tal cual. Con pareja: dos bloques con título y,
+// arriba, la suma de los total_final YA GUARDADOS (resumen_contratos). La página no calcula nada de pago.
+function pintarNota(box, f){
+  box.textContent = '';
+  if(!f.partes){ box.classList.remove('notaPar'); box.textContent = f.texto; return; }
+  box.classList.add('notaPar');
+  const suma = document.createElement('div'); suma.className = 'notaSuma hidden'; suma.id = 'notaSuma';
+  box.appendChild(suma);
+  f.partes.forEach(p => {
+    const h = document.createElement('div'); h.className = 'notaTitulo'; h.textContent = p.titulo;
+    const x = document.createElement('div'); x.className = 'notaTxt'; x.textContent = p.texto;   // textContent: sin HTML
+    box.appendChild(h); box.appendChild(x);
+  });
+  cargarSumaPar(f, ESTADO.contratoAbierto);
+}
+async function cargarSumaPar(f, contrato){
+  try{
+    const { data } = await sb.from('resumen_contratos').select('contrato,total_final')
+      .in('contrato', [f.a, f.b]).eq('periodo', f.periodo);
+    if(ESTADO.contratoAbierto !== contrato) return;
+    const mb = (data || []).find(r => r.contrato === f.b), ma = (data || []).find(r => r.contrato === f.a);
+    const el = document.getElementById('notaSuma');
+    if(!el || !mb || !ma || mb.total_final == null || ma.total_final == null) return;   // si falta una parte, no se muestra suma
+    const vb = Number(mb.total_final), va = Number(ma.total_final);
+    el.innerHTML = `Suma de las dos partes: <b>${fmtMoney(vb + va)}</b>`
+      + `<small>Vertex (${f.b}): ${fmtMoney(vb)} · Nexus (${f.a}): ${fmtMoney(va)}. Se calculan por separado; cada una se explica abajo.</small>`;
+    el.classList.remove('hidden');
+  }catch(e){ /* sin suma */ }
 }
 async function verNota(){
   const box = document.getElementById('notaBox'), msg = document.getElementById('notaMsg');
@@ -1079,7 +1118,7 @@ async function verNota(){
     const fila = await armarNota();
     if(ESTADO.contratoAbierto !== contrato || ESTADO.periodoActual !== periodo) return;
     if(!fila){ if(msg) msg.textContent = 'Todavía no hay explicación para este periodo.'; return; }
-    box.textContent = fila.texto;   // texto tal cual (textContent: sin HTML)
+    pintarNota(box, fila);
     box.classList.remove('hidden');
     if(btn) btn.textContent = '✖ Ocultar explicación';
     if(msg) msg.textContent = (fila.periodo && String(fila.periodo) !== String(periodo || '')) ? `(corte del ${fmtFecha(fila.periodo)})` : '';
