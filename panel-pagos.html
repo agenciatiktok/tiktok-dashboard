@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="referrer" content="no-referrer">
 <title>Panel de Pagos — Nexus/Vertex</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="comun.js?v=20261205a"></script>
@@ -166,7 +167,7 @@
 <!-- ============ LOGIN GATE ============ -->
 <div id="gate">
   <h2>🔐 Panel de Pagos</h2>
-  <p class="smallNote">Entra con tu token (admin o de contrato). Si tienes el link con <code>?token=</code> ya te lo llena solo.</p>
+  <p class="smallNote">Entra con tu token (admin o de contrato). Si tienes tu link personal, entra solo. Si no, pega tu token.</p>
   <input id="tokenInput" placeholder="Pega tu token aquí" autocomplete="off">
   <button class="btn" onclick="intentarLogin()">Entrar</button>
   <div id="gateError"></div>
@@ -297,11 +298,27 @@ function limpiarErrorGlobal(){
 // ================================================================
 // LOGIN
 // ================================================================
+// [TOKEN FUERA DE URL 2026-12-09] links nuevos: #t=TOKEN (el fragmento no viaja al servidor).
+// Links viejos ?token= siguen funcionando. Tras entrar, el token se borra de la barra de
+// direcciones y queda guardado en este dispositivo (localStorage) para la proxima visita.
+const LS_TOKEN = 'nexus_token';
+function lsGet(){ try{ return localStorage.getItem(LS_TOKEN); }catch(e){ return null; } }
+function lsSet(v){ try{ localStorage.setItem(LS_TOKEN, v); }catch(e){} }
+function lsDel(){ try{ localStorage.removeItem(LS_TOKEN); }catch(e){} }
+function limpiarURL(){ try{ history.replaceState(null, '', window.location.pathname); }catch(e){} }
+
 window.addEventListener('DOMContentLoaded', () => {
-  const params = new URLSearchParams(window.location.search);
-  const tokenURL = params.get('token');
-  if(tokenURL){
-    document.getElementById('tokenInput').value = tokenURL;
+  let tok = null;
+  const h = new URLSearchParams((window.location.hash || '').replace(/^#/, ''));
+  if(h.get('t')) tok = h.get('t');
+  if(!tok) tok = new URLSearchParams(window.location.search).get('token');
+  if(tok){
+    limpiarURL();   // fuera de la barra de direcciones desde ya
+  } else {
+    tok = lsGet();  // sin link: usa el token guardado en este dispositivo
+  }
+  if(tok){
+    document.getElementById('tokenInput').value = tok;
     intentarLogin();
   }
 });
@@ -325,12 +342,16 @@ async function intentarLogin(){
       return;
     }
     if(!data || data.length === 0){
+      lsDel();  // el guardado ya no sirve
+      document.getElementById('tokenInput').value = '';
       errBox.textContent = 'Token inválido o inactivo.';
       return;
     }
 
     const rowToken = data[0];
     ESTADO.token = token;
+    lsSet(token);
+    limpiarURL();
     ESTADO.tipo = rowToken.tipo === 'admin' ? 'admin' : 'contrato';
     ESTADO.contrato = rowToken.contrato || null;
     ESTADO.contratoPropio = rowToken.contrato || null; // para "volver a mi contrato" tras ver subordinados
@@ -354,7 +375,8 @@ function cerrarSesion(){
   document.getElementById('app').classList.add('hidden');
   document.getElementById('gate').classList.remove('hidden');
   document.getElementById('tokenInput').value = '';
-  history.replaceState(null, '', window.location.pathname);
+  lsDel();
+  limpiarURL();
 }
 
 // ================================================================
