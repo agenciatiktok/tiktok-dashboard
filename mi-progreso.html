@@ -484,7 +484,8 @@ async function precargarTodo() {
                 const { data: cfg } = await sb.from('contratos').select('nivel1_tabla3,tipo_logica').eq('codigo', contratoActual).maybeSingle();
                 nivel1Tabla3Actual = cfg?.nivel1_tabla3 === true;
                 tipoLogicaActual = cfg?.tipo_logica || null;
-                aplicaTablaHorizontal = ['EMPLEADO_ESTANDAR', 'EMPLEADO_TABLA_LIMITADA', 'HIBRIDO_MEVAK', 'EMPLEADO_4PCT_AUTONOMO'].includes(tipoLogicaActual);
+                // [2026-12-09] + COMPLETO_5PCT_TABLA (A004): su regalo también sale de incentivos_horizontales (módulo 23)
+                aplicaTablaHorizontal = ['EMPLEADO_ESTANDAR', 'EMPLEADO_TABLA_LIMITADA', 'HIBRIDO_MEVAK', 'EMPLEADO_4PCT_AUTONOMO', 'COMPLETO_5PCT_TABLA'].includes(tipoLogicaActual);
             } catch (e) {
                 aplicaTablaHorizontal = false;
             }
@@ -654,6 +655,16 @@ function renderGrafica() {
     });
 }
 
+
+// [TU REGALO 2026-12-09] El regalo es UNO: en PayPal o en monedas, como lo elija el jugador.
+// Antes salían dos columnas (Regalo $ y Regalo 🪙) y parecía que recibía las dos.
+function textoRegalo(paypal, coins, verPaypal = true, verCoins = true) {
+    const p = verPaypal && Number(paypal) > 0 ? `PayPal ${fmtMoney(paypal)}` : null;
+    const c = verCoins && Number(coins) > 0 ? `${Number(coins).toLocaleString('es-MX')} monedas` : null;
+    if (p && c) return `${p} <b>o</b> ${c} <span style="opacity:.8">(eliges una)</span>`;
+    return p || c || '—';
+}
+
 function renderCards() {
     // Detectar en que fechas cambio el contrato respecto al mes cronologico anterior
     const fechasConCambioContrato = new Set();
@@ -723,6 +734,7 @@ function renderCards() {
         const contratoUpper = f.contrato ? f.contrato.toString().toUpperCase() : '';
 
         let notaMinimo = '';
+        let regaloCeroHtml = ''; // [REGALO 0 2026-12-09]
 
         if (esVertexRow) {
             if (esContratoEscalera(contratoUpper)) {
@@ -780,7 +792,8 @@ function renderCards() {
         } else if (aplicaTablaHorizontal && diamantes < umbralMinimoDiamantes) {
             const diamFaltan = umbralMinimoDiamantes - diamantes;
             if (esCierre) {
-                notaMinimo = `<div style="margin-top:8px;font-size:11px;color:var(--muted);">Cumpliste días/horas, pero faltaron ${diamFaltan.toLocaleString('es-MX')} 💎 para el primer regalo.</div>`;
+                // [REGALO 0 2026-12-09] mes cerrado sin regalo: se dice claro en la caja del regalo (no parece que falte el cierre)
+                regaloCeroHtml = `<div class="month-extra-row" style="margin-top:6px;"><div class="month-item" style="grid-column:1/-1"><div class="month-item-label">🎁 Tu regalo</div><div class="month-item-val">$0.00 · llegaste a ${diamantes.toLocaleString('es-MX')} 💎; el primer premio empieza en ${umbralMinimoDiamantes.toLocaleString('es-MX')} 💎</div></div></div>`;
             } else {
                 notaMinimo = `<div style="margin-top:8px;font-size:11px;color:var(--cyan);">💎 Cumples días/horas — te faltan ${diamFaltan.toLocaleString('es-MX')} diamantes para tu primer regalo.</div>`;
             }
@@ -805,14 +818,10 @@ function renderCards() {
             ? `<div style="margin-bottom:8px;font-size:11px;background:rgba(255,204,0,0.1);border:1px solid #ffcc00;border-radius:6px;padding:6px 10px;color:#ffcc00;">🔄 Este mes cambiaste de contrato -- las reglas de mínimo/regalo pueden ser distintas a las de meses anteriores.</div>`
             : '';
         if (f.paypal_incentivo > 0 || f.coins_incentivo > 0) {
-            regaloHtml = `<div class="month-extra-row" style="margin-top:6px;">`;
-            if (f.paypal_incentivo > 0) {
-                regaloHtml += `<div class="month-item"><div class="month-item-label">Regalo $</div><div class="month-item-val regalo">${fmtMoney(f.paypal_incentivo)}</div></div>`;
-            }
-            if (f.coins_incentivo > 0) {
-                regaloHtml += `<div class="month-item"><div class="month-item-label">Regalo 🪙</div><div class="month-item-val regalo">${Number(f.coins_incentivo).toLocaleString('es-MX')}</div></div>`;
-            }
-            regaloHtml += `</div>`;
+            // [TU REGALO 2026-12-09] una sola caja: PayPal o monedas (eliges una)
+            regaloHtml = `<div class="month-extra-row" style="margin-top:6px;"><div class="month-item" style="grid-column:1/-1"><div class="month-item-label">🎁 Tu regalo</div><div class="month-item-val regalo">${textoRegalo(f.paypal_incentivo, f.coins_incentivo)}</div></div></div>`;
+        } else if (regaloCeroHtml) {
+            regaloHtml = regaloCeroHtml;
         }
 
         html += `<div class="month-card${tieneRegalo ? ' tiene-regalo' : ''}">
