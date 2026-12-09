@@ -37,6 +37,17 @@
   #notaBox .notaSuma small{display:block; opacity:.8; margin-top:4px;}
   @media (max-width:600px){ #notaBox .notaTxt{padding:10px;} #notaBox{font-size:12px !important; padding:10px !important;} } /* [NOTA 2026-12-08] 12px: las tablas de 50 columnas caben en 360px sin romper la alineacion */
 
+  /* [PAR 2026-12-09] pestañas Vertex | Nexus y resumen del mes arriba */
+  .parTabs{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;}
+  .parTab{flex:1 1 200px; text-align:left; font-style:normal; background:var(--panel); color:var(--white); border:2px solid var(--border); border-radius:10px; padding:10px 14px; cursor:pointer; font-size:15px;}
+  .parTab b{display:block; font-size:18px; color:var(--cyan); margin-top:2px;}
+  .parTab.active{border-color:var(--cyan); box-shadow:0 0 0 2px var(--cyan) inset;}
+  .resumenMes{font-style:normal; color:#fff; background:#000; border:2px solid var(--cyan); border-radius:10px; padding:12px 16px; margin-bottom:14px; font-size:16px; line-height:1.5;}
+  .resumenMes .grande{font-size:24px; font-weight:bold; color:var(--cyan);}
+  .tablaScroll{overflow-x:auto; -webkit-overflow-scrolling:touch; border-radius:10px;}
+  .tablaScroll table{min-width:760px;}
+  main{padding-bottom:80px;} /* que el botón USD | MXN no tape lo último */
+
   /* ---------- Layout ---------- */
   header{
     display:flex; align-items:center; gap:16px;
@@ -187,7 +198,7 @@
       <div class="topBar">
         <div>
           <button class="btn btn-secondary" onclick="volverASecciones()" id="btnVolver">← Volver</button>
-          <button class="btn btn-secondary" onclick="abrirContrato(ESTADO.contratoPropio)" id="btnVolverPropio" style="display:none; margin-left:8px;">⬆ Volver a mi contrato</button>
+          <button class="btn btn-secondary" onclick="abrirContrato(ESTADO.contratoInicio || ESTADO.contratoPropio)" id="btnVolverPropio" style="display:none; margin-left:8px;">⬆ Volver a mi contrato</button>
           <b id="contractTitle" style="font-size:20px; color:var(--cyan); margin-left:10px;"></b>
         </div>
         <div>
@@ -225,6 +236,7 @@ let ESTADO = {
   seccionActiva: 'pares',
   contratoAbierto: null,
   contratoPropio: null,      // contrato del manager logueado, para "volver a mi contrato"
+  contratoInicio: null,      // [PAR 2026-12-09] con el que arranca: la B si el contrato tiene par
   subordinadosActuales: [],  // contratos que reportan al contrato abierto ahora
   periodoActual: null,
   mesActual: null            // [REDISENO 2026-12] YYYY-MM elegido por el usuario; cambiar de contrato NO lo cambia
@@ -338,7 +350,7 @@ async function intentarLogin(){
 function cerrarSesion(){
   ESTADO = { token:null, tipo:null, contrato:null, nombreDisplay:null,
     contratosTodos:[], paresSet:new Set(), equivMap:{}, seccionActiva:'pares',
-    contratoAbierto:null, contratoPropio:null, subordinadosActuales:[], periodoActual:null, mesActual:null };
+    contratoAbierto:null, contratoPropio:null, contratoInicio:null, subordinadosActuales:[], periodoActual:null, mesActual:null };
   document.getElementById('app').classList.add('hidden');
   document.getElementById('gate').classList.remove('hidden');
   document.getElementById('tokenInput').value = '';
@@ -359,8 +371,11 @@ async function iniciarApp(){
     renderSecciones();
   } else {
     // Manager: va directo a su contrato, sin secciones
+    // [PAR 2026-12-09] si su contrato tiene par B (Vertex), abre primero la B
     document.getElementById('seccionesWrap').classList.add('hidden');
-    await abrirContrato(ESTADO.contrato);
+    const par = await parDeContrato(ESTADO.contrato);
+    ESTADO.contratoInicio = (par && esSerieB(par) && !esSerieB(ESTADO.contrato)) ? par : ESTADO.contrato;
+    await abrirContrato(ESTADO.contratoInicio);
   }
 }
 
@@ -396,7 +411,8 @@ async function cargarContratosYEquivalencias(){
     ESTADO.fechaCorteBajas = limiteStr; // usado tambien para ocultar jugadores de baja
 
     const activos = Object.keys(maxPorContrato).filter(c => maxPorContrato[c] >= limiteStr);
-    ESTADO.contratosTodos = activos.sort();
+    // [PAR 2026-12-09] B (Vertex) antes que A (Nexus); en "Pares" sale B y luego su A
+    ESTADO.contratosTodos = activos.sort((x, y) => (esSerieB(x) === esSerieB(y)) ? x.localeCompare(y) : (esSerieB(x) ? -1 : 1));
   }catch(e){
     mostrarErrorGlobal('No pude leer contratos desde usuarios_tiktok: ' + e.message);
     ESTADO.contratosTodos = [];
@@ -608,34 +624,21 @@ async function abrirContrato(codigo){
   // Boton "volver a mi contrato" -- solo aplica a managers viendo un subordinado
   const btnVolverPropio = document.getElementById('btnVolverPropio');
   if(btnVolverPropio){
-    btnVolverPropio.style.display = (ESTADO.tipo !== 'admin' && ESTADO.contratoPropio && codigo !== ESTADO.contratoPropio) ? 'inline-block' : 'none';
+    const parPropio = ESTADO.contratoPropio ? (ESTADO.equivMap || {})[ESTADO.contratoPropio] : null;
+    btnVolverPropio.style.display = (ESTADO.tipo !== 'admin' && ESTADO.contratoPropio && codigo !== ESTADO.contratoPropio && codigo !== parPropio) ? 'inline-block' : 'none';
   }
 
-  // Nombre del contrato: contratos_tokens cubre Nexus Y Vertex (a diferencia
-  // de la tabla 'contratos', que parece ser solo Nexus)
-  try{
-    // [SEGURIDAD 2026-12] RPC: solo regresa el nombre, nunca tokens
-    const { data, error } = await sb.rpc('nombre_contrato', { p_contrato: codigo });
-    if(!error && data){
-      document.getElementById('contractTitle').textContent = `${codigo} — ${data}`;
-    }
-  }catch(e){ /* silencioso, se queda solo el codigo si falla */ }
-
-  // Subordinados: contratos que le reportan/transfieren a este (jerarquia_contratos)
-  // Y TAMBIEN al equivalente Nexus<->Vertex del mismo manager (ej. A002=B003
-  // son la misma Hayaris en los dos sistemas -- su equipo incluye ambos lados)
-  let equivalenteDe = null;
-  try{
-    const { data: eq } = await sb
-      .from('contratos_equivalencias')
-      .select('nexus_codigo,vertex_codigo')
-      .or(`nexus_codigo.eq.${codigo},vertex_codigo.eq.${codigo}`)
-      .maybeSingle();
-    if(eq){
-      equivalenteDe = eq.nexus_codigo === codigo ? eq.vertex_codigo : eq.nexus_codigo;
-    }
-  }catch(e){ /* silencioso */ }
+  // Pareja Nexus<->Vertex del mismo manager (ej. A002=B003 son la misma Hayaris)
+  const equivalenteDe = await parDeContrato(codigo);
   ESTADO.parActual = equivalenteDe || null;  // [NOTA B PRIMERO 2026-12-08] pareja A/B del contrato abierto
+
+  // Nombre: RPC nombre_contrato; [PAR 2026-12-09] la B con par no tiene token propio -> nombre de su A
+  const nombre = await nombreConPar(codigo, equivalenteDe);
+  if(ESTADO.contratoAbierto !== codigo) return;
+  if(nombre) document.getElementById('contractTitle').textContent = `${codigo} — ${nombre}`;
+
+  // Subordinados: contratos que le reportan/transfieren a este o a su par (jerarquia_contratos).
+  // [PAR 2026-12-09] El par ya NO sale como tarjeta de "Tu equipo": va en las pestañas de arriba.
 
   try{
     const codigosABuscar = equivalenteDe ? [codigo, equivalenteDe] : [codigo];
@@ -643,11 +646,7 @@ async function abrirContrato(codigo){
       .from('jerarquia_contratos')
       .select('contrato, notas')
       .in('reporta_a', codigosABuscar);
-    ESTADO.subordinadosActuales = (!errSubs && subs) ? subs : [];
-    // Agregar el equivalente mismo como tarjeta (mismo manager, otro sistema)
-    if(equivalenteDe){
-      ESTADO.subordinadosActuales.unshift({ contrato: equivalenteDe, notas: 'Mismo manager — equivalente en el otro sistema' });
-    }
+    ESTADO.subordinadosActuales = ((!errSubs && subs) ? subs : []).filter(x => x.contrato !== codigo && x.contrato !== equivalenteDe);
   }catch(e){ ESTADO.subordinadosActuales = []; }
 
   const periodos = await obtenerPeriodosDeContrato(codigo);
@@ -655,7 +654,7 @@ async function abrirContrato(codigo){
 
   if(periodos.length === 0){
     select.innerHTML = '<option>Sin periodos</option>';
-    document.getElementById('tablaWrap').innerHTML = renderSeccionEquipo() + '<p class="smallNote">Sin datos para este contrato.</p>';
+    document.getElementById('tablaWrap').innerHTML = renderParArriba(codigo, null) + renderSeccionEquipo() + '<p class="smallNote">Sin datos para este contrato.</p>';
     return;
   }
 
@@ -681,10 +680,99 @@ async function abrirContrato(codigo){
   } else {
     select.value = '';
     ESTADO.periodoActual = null;
-    document.getElementById('tablaWrap').innerHTML =
+    document.getElementById('tablaWrap').innerHTML = renderParArriba(codigo, null) +
       `<div class="errBox" style="border-color:#ffcc00; color:#ffcc00;">⚠️ <b>${codigo}</b> no tiene datos en el corte de <b>${nombreMes(ESTADO.mesActual)}</b>. Elige otro periodo arriba si quieres ver otro mes.</div>`
       + renderSeccionEquipo();
   }
+}
+
+// ================================================================
+// [PAR 2026-12-09] Pareja A/B: B primero, una pestaña por contrato y el total del mes arriba.
+// La página NO calcula pagos: solo suma los total_final YA GUARDADOS (resumen_contratos).
+// ================================================================
+const NOMBRES_CACHE = {};
+async function nombreDeContrato(codigo){
+  if(!codigo) return null;
+  if(Object.prototype.hasOwnProperty.call(NOMBRES_CACHE, codigo)) return NOMBRES_CACHE[codigo];
+  let n = null;
+  try{
+    // [SEGURIDAD 2026-12] RPC: solo regresa el nombre, nunca tokens
+    const { data, error } = await sb.rpc('nombre_contrato', { p_contrato: codigo });
+    if(!error && data) n = data;
+  }catch(e){ /* sin nombre */ }
+  NOMBRES_CACHE[codigo] = n;
+  return n;
+}
+// La B con par no tiene token propio (VERTEX_GENERAR_TOKENS la excluye): usa el nombre de su A.
+async function nombreConPar(codigo, par){
+  return (await nombreDeContrato(codigo)) || (par ? await nombreDeContrato(par) : null);
+}
+async function parDeContrato(codigo){
+  if(!codigo) return null;
+  ESTADO.equivMap = ESTADO.equivMap || {};
+  if(ESTADO.equivMap[codigo]) return ESTADO.equivMap[codigo];
+  try{
+    const { data: eq } = await sb
+      .from('contratos_equivalencias')
+      .select('nexus_codigo,vertex_codigo')
+      .or(`nexus_codigo.eq.${codigo},vertex_codigo.eq.${codigo}`)
+      .maybeSingle();
+    if(eq && eq.nexus_codigo && eq.vertex_codigo){
+      ESTADO.equivMap[eq.nexus_codigo] = eq.vertex_codigo;
+      ESTADO.equivMap[eq.vertex_codigo] = eq.nexus_codigo;
+      return ESTADO.equivMap[codigo] || null;
+    }
+  }catch(e){ /* silencioso */ }
+  return null;
+}
+function renderParArriba(contrato, periodo){
+  if(!ESTADO.parActual) return '';
+  setTimeout(() => cargarParArriba(contrato, periodo), 0);
+  return '<div id="parArriba"></div>';
+}
+async function cargarParArriba(contrato, periodo){
+  const par = ESTADO.parActual;
+  if(!par) return;
+  const sigue = () => ESTADO.contratoAbierto === contrato && (periodo === null || ESTADO.periodoActual === periodo);
+  const b = esSerieB(contrato) ? contrato : par, a = esSerieB(contrato) ? par : contrato;
+  const mes = String(periodo || ESTADO.mesActual || '').slice(0, 7);
+  const filas = {};
+  for(const c of [b, a]){
+    try{
+      const per = (c === contrato && periodo) ? periodo
+        : ((await obtenerPeriodosDeContrato(c)).find(p => p.slice(0, 7) === mes) || null);
+      if(!per) { filas[c] = null; continue; }
+      const { data } = await sb.from('resumen_contratos')
+        .select('contrato,total_final,pagado_por,pago_lider_usd,observaciones')
+        .eq('contrato', c).eq('periodo', per).maybeSingle();
+      filas[c] = data || null;
+    }catch(e){ filas[c] = null; }
+  }
+  const [nb, na] = await Promise.all([nombreConPar(b, a), nombreConPar(a, b)]);
+  const el = document.getElementById('parArriba');
+  if(!sigue() || !el) return;
+
+  const plB = filas[b] ? detectarPagoLider(Object.assign({}, filas[b], { contrato: b })) : null;
+  const monto = (c) => (filas[c] && filas[c].total_final !== null && filas[c].total_final !== undefined) ? Number(filas[c].total_final) : null;
+  const vb = monto(b), va = monto(a);
+  const txtMonto = (c, v) => (c === b && plB) ? `Te paga tu líder: ${fmtMoney(plB.sueldo)}` : (v !== null ? fmtMoney(v) : 'sin dato este mes');
+  const tab = (c, sistema, nombre, v) => `
+    <button type="button" class="parTab${c === contrato ? ' active' : ''}" onclick="${c === contrato ? '' : `abrirContrato('${c}')`}">
+      ${sistema} · ${c}${nombre ? ' ' + escTxt(nombre) : ''}${c === contrato ? ' ✔' : ''}
+      <b>${txtMonto(c, v)}</b>
+    </button>`;
+
+  let resumen = '';
+  if(vb !== null && va !== null && !plB){
+    resumen = `
+      <div class="resumenMes">
+        ESTE MES RECIBES: <span class="grande">${fmtMoney(vb + va)}</span><br>
+        · Por Vertex (${b}${nb ? ' ' + escTxt(nb) : ''}): ${fmtMoney(vb)}<br>
+        · Por Nexus (${a}${na ? ' ' + escTxt(na) : ''}): ${fmtMoney(va)}<br>
+        Todo te llega en un solo pago.
+      </div>`;
+  }
+  el.innerHTML = resumen + `<div class="parTabs">${tab(b, 'Vertex', nb, vb)}${tab(a, 'Nexus', na, va)}</div>`;
 }
 
 // [REDISENO 2026-12] cambio de periodo hecho por el usuario (unico lugar que cambia el mes)
@@ -955,6 +1043,7 @@ function renderTablaUsuarios(rows, periodo, resumenContrato, fallbackUsuarios, i
   }
 
   wrap.innerHTML = `
+    ${renderParArriba(ESTADO.contratoAbierto, periodo)}
     ${marcable ? '' : '<div class="histBadge" style="margin-bottom:8px;">📜 Periodo histórico — solo lectura, no se puede marcar (regla: pagos válidos desde 2026)</div>'}
 
     <div style="background:var(--panel); border:2px solid var(--border); border-radius:10px; padding:14px 18px; margin-bottom:16px;">
@@ -994,12 +1083,13 @@ function renderTablaUsuarios(rows, periodo, resumenContrato, fallbackUsuarios, i
         ${pagoLider ? '' : renderDesgloseVertex(resumenContrato)}
         ${renderBotonNota()}
         <div style="display:flex; gap:24px; margin-top:12px; flex-wrap:wrap; font-size:14px; color:var(--gray);">
-          <div>🎁 Total Coins: <b style="color:var(--white);">${totalCoins.toLocaleString('es-MX')}</b></div>
+          <!-- [2026-12-09] "Total Coins" quitado: en A siempre es 0 (el regalo no es parte del pago del contrato; va por jugador en la tabla). En B las monedas ya salen en el desglose de Vertex. -->
           <div>👥 Usuarios que cumplen: <b style="color:var(--white);">${usuariosValidos ?? '—'}</b></div>
         </div>
       ` : ''}
     </div>
 
+    <div class="tablaScroll">
     <table>
       <thead>
         <tr>
@@ -1009,6 +1099,7 @@ function renderTablaUsuarios(rows, periodo, resumenContrato, fallbackUsuarios, i
       </thead>
       <tbody>${filas}</tbody>
     </table>
+    </div>
 
     <div style="margin-top:18px;">
       <button class="btn btn-secondary" onclick="toggleMatrizMultiMes('${ESTADO.contratoAbierto}')" id="btnMatriz">
@@ -1047,7 +1138,14 @@ async function obtenerNotaTexto(contrato){
 // la explicación muestra LAS DOS juntas: primero Vertex (B), después Nexus (A), cada una con un
 // título claro. El empleado no tiene que bajar a buscar la otra ni saber qué es A o B.
 // Solo junta los textos guardados; no calcula nada.
+// [POR CONTRATO 2026-12-09] Ángel: al abrir A021 solo la nota A021; al abrir B011 solo la B011.
+// La otra se ve en su pestaña de arriba. armarNotaPar() queda sin uso (por si se regresa).
 async function armarNota(){
+  const propio = ESTADO.contratoAbierto;
+  const f = await obtenerNotaTexto(propio);
+  return f ? { texto: f.texto, periodo: f.periodo, archivo: `nota_${propio}_${f.periodo}.txt` } : null;
+}
+async function armarNotaPar(){
   const propio = ESTADO.contratoAbierto, par = ESTADO.parActual;
   if(!par){
     const f = await obtenerNotaTexto(propio);
@@ -1262,7 +1360,8 @@ async function cargarResumenEquipo(){
   wrap.innerHTML = '<p class="loading" style="margin-top:10px;">Calculando total del equipo...</p>';
 
   const codigoBase = ESTADO.contratoAbierto;
-  const todos = [codigoBase, ...equipo.map(s => s.contrato)];
+  const parBase = ESTADO.parActual;   // [PAR 2026-12-09] el par se suma como "tú", ya no es tarjeta
+  const todos = [codigoBase, ...(parBase ? [parBase] : []), ...equipo.map(s => s.contrato)];
 
   // Usar el MISMO MES que esta seleccionado arriba (no siempre el mas reciente
   // de cada contrato -- Nexus y Vertex cierran en fechas distintas aunque sea
@@ -1315,15 +1414,14 @@ async function cargarResumenEquipo(){
   for(const f of filas){
     const s = equipo.find(x => x.contrato === f.contrato);
     if(s && s.notas && !/^Mismo manager/i.test(s.notas)){ nombreDe[f.contrato] = s.notas; continue; }
-    try{
-      const { data } = await sb.rpc('nombre_contrato', { p_contrato: f.contrato });
-      if(data) nombreDe[f.contrato] = data;
-    }catch(e){ /* sin nombre: solo codigo */ }
+    const par = (f.contrato === codigoBase) ? parBase : (f.contrato === parBase ? codigoBase : null);
+    const n = await nombreConPar(f.contrato, par);
+    if(n) nombreDe[f.contrato] = n;
   }
 
   const filasHtml = filas.map(f => `
     <div style="display:flex; justify-content:space-between; max-width:480px; padding:4px 0;">
-      <span>${f.contrato}${nombreDe[f.contrato] ? ' · ' + escTxt(nombreDe[f.contrato]) : ''}${f.contrato === codigoBase ? ' (tú)' : ''}</span>
+      <span>${f.contrato}${nombreDe[f.contrato] ? ' · ' + escTxt(nombreDe[f.contrato]) : ''}${(f.contrato === codigoBase || f.contrato === parBase) ? ' (tú)' : ''}</span>
       <span>
         ${f.montoPaypal !== null ? fmtMoney(f.montoPaypal) : '—'}
         ${f.montoCoins !== null && f.montoCoins > 0 ? ` · ${f.montoCoins.toLocaleString('es-MX')} coins` : ''}
@@ -1335,10 +1433,8 @@ async function cargarResumenEquipo(){
   wrap.innerHTML = `
     <div style="background:var(--panel); border:2px solid var(--cyan); border-radius:10px; padding:14px 18px; margin-top:14px;">
       <div class="smallNote">💰 SUMA TOTAL DEL EQUIPO — este periodo (tú + todos los que te reportan)</div>
-      <div style="font-size:13px; color:var(--gray); margin-top:6px; line-height:1.5;">
-        📌 <b>Este es el pago real:</b> en la práctica, todo este dinero se te entrega a TI en un solo pago.
-        El desglose de abajo (por contrato) es referencia interna — así sabes cuánto le corresponde
-        a cada empleado para que tú repartas, no son pagos separados.
+      <div style="font-size:15px; color:var(--white); margin-top:6px; line-height:1.5;">
+        📌 Recibes <b>${fmtMoney(totalPaypalGeneral)}</b> en un solo pago; el desglose es para que repartas.
       </div>
       <div style="margin-top:12px;">${filasHtml}</div>
       <div style="max-width:480px; padding:6px 0; border-top:1px solid var(--border); margin-top:6px; font-weight:bold;">
@@ -1368,6 +1464,10 @@ function renderToggleRegalo(row, marcable, incentivo){
       : `<span class="smallNote">⏳ Pendiente (lo entrega tu líder)</span>`;
   }
   const pagado = !!row.regalo_pagado;
+  // [SIN PAGO 2026-12-09] sin regalo (no cumple / sin PayPal ni monedas) no se le debe nada: "Sin pago"
+  if(!pagado && String(renderPaypalTexto(row, incentivo)).trim() === '—' && String(renderCoinsTexto(row, incentivo)).trim() === '—'){
+    return '<span class="smallNote">Sin pago</span>';
+  }
   const clase = pagado ? 'pay-yes' : 'pay-no';
   const icono = pagado ? '✅' : '⬜';
   const label = pagado ? 'Pagado' : 'No pagado';

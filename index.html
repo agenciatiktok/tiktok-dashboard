@@ -507,6 +507,16 @@ function actualizarStats() {
     document.getElementById('stat-no').textContent = total - cumplen;
 }
 
+
+// [TU REGALO 2026-12-09] El regalo es UNO: en PayPal o en monedas, como lo elija el jugador.
+// Antes salían dos columnas (Regalo $ y Regalo 🪙) y parecía que recibía las dos.
+function textoRegalo(paypal, coins, verPaypal = true, verCoins = true) {
+    const p = verPaypal && Number(paypal) > 0 ? `PayPal ${fmtMoney(paypal)}` : null;
+    const c = verCoins && Number(coins) > 0 ? `${Number(coins).toLocaleString('es-MX')} monedas` : null;
+    if (p && c) return `${p} <b>o</b> ${c} <span style="opacity:.8">(eliges una)</span>`;
+    return p || c || '—';
+}
+
 function renderVistas() {
     let rows = todosLosDatos;
     // v1.5.1: pre-calcular _cumpleReal para todos antes de filtrar
@@ -556,6 +566,8 @@ function renderVistas() {
         }
     }
 
+    const verRegalo = !ocPaypalInc || !ocCoinsInc;  // [TU REGALO 2026-12-09] una sola columna
+
     // ── TARJETAS (móvil) ──
     let cards = '';
     rows.forEach(r => {
@@ -568,10 +580,8 @@ function renderVistas() {
             extras += `<div class="card-item"><div class="card-item-label">PayPal</div><div class="card-item-val">${fmtMoney(r.paypal_bruto)}</div></div>`;
         if (!ocCoins && r.coins_bruto > 0 && r.contrato && r.contrato.startsWith('B'))
             extras += `<div class="card-item"><div class="card-item-label">Coins</div><div class="card-item-val">${Number(r.coins_bruto).toLocaleString('es-MX')}</div></div>`;
-        if (!ocPaypalInc && r.paypal_incentivo > 0)
-            extras += `<div class="card-item"><div class="card-item-label">Regalo $</div><div class="card-item-val" style="color:var(--cyan)">${fmtMoney(r.paypal_incentivo)}</div></div>`;
-        if (!ocCoinsInc && r.coins_incentivo > 0)
-            extras += `<div class="card-item"><div class="card-item-label">Regalo 🪙</div><div class="card-item-val" style="color:var(--cyan)">${Number(r.coins_incentivo).toLocaleString('es-MX')}</div></div>`;
+        if (verRegalo && (r.paypal_incentivo > 0 || r.coins_incentivo > 0))
+            extras += `<div class="card-item" style="grid-column:1/-1"><div class="card-item-label">🎁 Tu regalo</div><div class="card-item-val" style="color:var(--cyan)">${textoRegalo(r.paypal_incentivo, r.coins_incentivo, !ocPaypalInc, !ocCoinsInc)}</div></div>`;
 
         cards += `<div class="player-card${tieneRegalo?' tiene-regalo':''}">
             <div class="card-top">
@@ -593,8 +603,7 @@ function renderVistas() {
     if (!ocDiamantes) ths += '<th>💎</th>';
     if (!ocPaypal)    ths += '<th>PayPal</th>';
     if (!ocCoins)     ths += '<th>Coins</th>';
-    if (!ocPaypalInc) ths += '<th>Regalo $</th>';
-    if (!ocCoinsInc)  ths += '<th>Regalo 🪙</th>';
+    if (verRegalo) ths += '<th>Tu regalo</th>';
     if (!ocCumple) ths += '<th>Cumple</th>'; // v1.5.7: A002/B003 ocultar_todo
 
     let tabla = `<table><thead><tr>${ths}</tr></thead><tbody>`;
@@ -605,8 +614,7 @@ function renderVistas() {
         if (!ocDiamantes) tds += `<td>${r.diamantes!=null?Number(r.diamantes).toLocaleString('es-MX'):'—'}</td>`;
         if (!ocPaypal)    tds += `<td>${(r.contrato&&r.contrato.startsWith('B')&&r.paypal_bruto>0)?fmtMoney(r.paypal_bruto):'—'}</td>`;
         if (!ocCoins)     tds += `<td>${(r.contrato&&r.contrato.startsWith('B')&&r.coins_bruto>0)?Number(r.coins_bruto).toLocaleString('es-MX'):'—'}</td>`;
-        if (!ocPaypalInc) tds += `<td style="${r.paypal_incentivo>0?'color:var(--cyan);font-weight:600':''}">${r.paypal_incentivo>0?fmtMoney(r.paypal_incentivo):'—'}</td>`;
-        if (!ocCoinsInc)  tds += `<td style="${r.coins_incentivo>0?'color:var(--cyan);font-weight:600':''}">${r.coins_incentivo>0?Number(r.coins_incentivo).toLocaleString('es-MX'):'—'}</td>`;
+        if (verRegalo) tds += `<td style="${tieneRegalo?'color:var(--cyan);font-weight:600':''}">${textoRegalo(r.paypal_incentivo, r.coins_incentivo, !ocPaypalInc, !ocCoinsInc)}</td>`;
         if (!ocCumple) tds += `<td style="font-size:16px">${c?'✅':'❌'}</td>`; // v1.5.7: A002/B003 ocultar_todo
         tabla += `<tr class="${tieneRegalo?'tiene-regalo':''}">${tds}</tr>`;
     });
