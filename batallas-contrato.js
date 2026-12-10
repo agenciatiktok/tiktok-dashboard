@@ -85,6 +85,7 @@
       <div id="bcLista"></div>
     </div><div id="bcToast"></div>`;
     document.body.appendChild(v);
+    if (window.HoraAMPM) HoraAMPM.montar('bcHora');   // [FIX 2026-12-09] AM/PM en celulares
     $('bcCerrar').onclick = () => v.classList.add('hidden');
     $('bcNueva').onclick = abrirNueva;
     $('bcCancelarForm').onclick = () => $('bcForm').classList.add('hidden');
