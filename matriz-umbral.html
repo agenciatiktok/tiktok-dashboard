@@ -21,7 +21,7 @@
 <title>Matriz Umbral</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="comun.js?v=20261205a"></script>
-<script src="umbral-vista.js?v=20261210a"></script>
+<script src="umbral-vista.js?v=20261210c"></script>
 <style>
 :root{--bg:#0a0a0a;--surface:#141414;--surface2:#1e1e1e;--border:rgba(255,255,255,.14);--text:#fff;--muted:#b5b5b5;
 --cyan:#00f2ea;--pink:#fe2c55;--ok-bg:rgba(37,244,238,.14);--ok-t:#25f4ee;--bad-bg:rgba(255,77,103,.22);--bad-t:#ff8a9b;
@@ -81,7 +81,7 @@ td.n{text-align:right}
     </div>
     <div class="filtros">
       <input type="text" id="fBusca" placeholder="Buscar usuario o ID">
-      <select id="fSis"><option value="">A + B</option><option value="A">Solo A (Nexus)</option><option value="B">Solo B (Vertex)</option></select>
+      <select id="fSis"><option value="">Todas las agencias</option></select>
       <select id="fCon"><option value="">Todos los contratos</option></select>
       <select id="fEst"><option value="">Todos</option><option value="falla">Con algún mes ❌</option><option value="racha">Racha actual &gt; 0</option></select>
       <label><input type="checkbox" id="fTodos"> Incluir no presentes</label>
@@ -150,6 +150,9 @@ function armarFiltros(){
   sel.innerHTML = '<option value="">Todos los contratos</option>' +
     UmbralVista.opcionesContrato(DATA).map(o => '<option value="'+esc(o.nombre).replace(/"/g,'&quot;')+'">'+esc(o.etiqueta)+'</option>').join('');
   sel.value = prev;
+  const sa = document.getElementById('fSis'), pa = sa.value;
+  sa.innerHTML = '<option value="">Todas las agencias</option>' + UmbralVista.agencias(DATA).map(a => '<option value="'+esc(a).replace(/"/g,'&quot;')+'">'+esc(a)+'</option>').join('');
+  sa.value = pa;
   const gen = DATA.generado ? new Date(DATA.generado) : null;
   const act = DATA.actualizado ? new Date(DATA.actualizado) : null;
   document.getElementById('meta').textContent = act ? '· actualizado por admin ' + act.toLocaleString('es-MX',{day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'}) : '';
@@ -164,7 +167,7 @@ function pintar(){
   document.getElementById('fEst').style.display = todos ? '' : 'none';  // filtros de historial: solo admin
   const ult = (DATA.meses||[]).slice().sort().pop();
   let js = (DATA.jugadores||[]).filter(j => {
-    if (fs && j.s !== fs) return false;
+    if (fs && j.ag !== fs) return false;
     if (fr && !fr.has(j.n || j.c)) return false;
     if (q && !(String(j.u).toLowerCase().includes(q) || String(j.id).includes(q))) return false;
     const ms = todos ? Object.values(j.m||{}) : [ (j.m||{})[ult] ].filter(Boolean);
