@@ -20,7 +20,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="comun.js?v=20261205a"></script>
 <script src="hora-ampm.js?v=20261209a"></script>
-<script src="umbral-vista.js?v=20261209b"></script>
+<script src="umbral-vista.js?v=20261210a"></script>
 <style>
 :root{--bg:#0a0a0a;--surface:#141414;--surface2:#1e1e1e;--border:rgba(255,255,255,.16);--text:#fff;--muted:#b5b5b5;
 --cyan:#00f2ea;--pink:#fe2c55;--ok:#25f4ee;--bad:#ff8a9b;--warn:#ffd400;--radius:10px;
@@ -54,6 +54,11 @@ main{padding:12px 14px 60px;max-width:1100px;margin:0 auto}
 .b .l1{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .hora{font-weight:700;font-size:16px;min-width:110px}.hmx{font-size:12px;color:var(--muted)}
 .us{font-weight:700}.ap{color:var(--muted)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 12px}
+.chip{border:1px solid var(--border);background:var(--surface);color:#fff;border-radius:999px;padding:7px 14px;font-size:14px;cursor:pointer}
+.chip b{margin-left:6px}
+.chip.on{background:#ffd400;color:#000;border-color:#ffd400;font-weight:700}
+.chip.urg{border-color:#ff8a9b}
 .b .l2{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:4px}
 .vs{font-weight:800;color:#ffd400;min-width:110px;font-size:15px}
 .est{font-size:12px;padding:2px 8px;border-radius:12px;border:1px solid var(--border);font-weight:700}
@@ -111,13 +116,11 @@ a.lnk{color:var(--cyan)}
       <div class="barra">
         <div><label>Desde</label><input type="date" id="fDesde"></div>
         <div><label>Hasta</label><input type="date" id="fHasta"></div>
-        <div><label>Estatus</label>
-          <select id="fEst"><option value="">Todos</option><option value="pendiente">Pendiente</option><option value="sin_rival">Sin rival</option>
-          <option value="confirmada">Confirmada</option><option value="hecha">Hecha</option><option value="cancelada">Cancelada</option></select></div>
         <div><label>Buscar</label><input type="text" id="fBusca" placeholder="usuario, apodo, rival"></div>
         <div style="min-width:0"><button class="mini p" id="btnRec">Actualizar</button></div>
         <div style="min-width:0"><button class="btn" id="btnNueva">+ Nueva batalla</button></div>
       </div>
+      <div class="chips" id="chips"></div>
       <div id="lista"></div>
     </section>
     <section id="s-jug" style="display:none">
@@ -263,7 +266,7 @@ function paisCorto(c){const p=PAISES.find(x=>x.pais===c);return p?(p.bandera+' '
 async function cargarBatallas(){
   $('lista').innerHTML='<div class="vacio">Cargando…</div>';
   try{
-    BATS=await rpc('batallas_listar',{p_desde:$('fDesde').value||null,p_hasta:$('fHasta').value||null,p_estatus:$('fEst').value||null})||[];
+    BATS=await rpc('batallas_listar',{p_desde:$('fDesde').value||null,p_hasta:$('fHasta').value||null,p_estatus:null})||[];
   }catch(e){$('lista').innerHTML='<div class="vacio">No se pudo cargar: '+esc(msgErr(e))+'</div>';return;}
   pintarBatallas();
 }
@@ -272,9 +275,10 @@ function diaLabel(f){ // f 'YYYY-MM-DD'
   return DIAS[dt.getDay()].replace(/^./,c=>c.toUpperCase())+' '+d+' de '+MESES[m-1]+' '+y;
 }
 function pintarBatallas(){
+  pintarChips();
   const q=$('fBusca').value.trim().toLowerCase();
-  const xs=BATS.filter(b=>!q||[b.usuario,b.apodo,b.rival,b.contrato_jugador].some(v=>v&&String(v).toLowerCase().includes(q)));
-  if(!xs.length){$('lista').innerHTML='<div class="vacio">Sin batallas en este rango</div>';return;}
+  const xs=BATS.filter(b=>enFiltro(b)).filter(b=>!q||[b.usuario,b.apodo,b.rival,b.contrato_jugador].some(v=>v&&String(v).toLowerCase().includes(q)));
+  if(!xs.length){$('lista').innerHTML='<div class="vacio">'+(FILTRO==='atender'?'Nada por atender en este rango 👌':'Sin batallas en este rango')+'</div>';return;}
   let h='',dia=null;
   for(const b of xs){
     if(b.fecha!==dia){dia=b.fecha;h+='<div class="dia">'+esc(diaLabel(b.fecha))+'</div>';}
@@ -326,6 +330,27 @@ async function mostrarMensaje(id){
 }
 $('msgCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('msgTxt').value);toast('Mensaje copiado. Al publicarlo, pasa la batalla a Sin rival o Confirmada');}catch(e){$('msgTxt').select();toast('Selecciona y copia a mano',true);}};
 $('msgCerrar').onclick=()=>$('mMsg').classList.remove('on');
+
+/* ---------------- [2026-12-10] Filtros rapidos: lo que hay que atender primero ---------------- */
+let FILTRO='atender';
+const FILTROS=[
+  {k:'atender',t:'⚠️ Por atender',f:b=>b.estatus==='sin_rival'||b.estatus==='pendiente',urg:true},
+  {k:'sin_rival',t:'🔎 Sin rival',f:b=>b.estatus==='sin_rival'},
+  {k:'pendiente',t:'⏳ Pendientes',f:b=>b.estatus==='pendiente'},
+  {k:'confirmada',t:'✅ Confirmadas',f:b=>b.estatus==='confirmada'},
+  {k:'hecha',t:'🏁 Hechas',f:b=>b.estatus==='hecha'},
+  {k:'cancelada',t:'✖ Canceladas',f:b=>b.estatus==='cancelada'},
+  {k:'todas',t:'Todas',f:()=>true}];
+function enFiltro(b){ return (FILTROS.find(x=>x.k===FILTRO)||FILTROS[6]).f(b); }
+function pintarChips(){
+  $('chips').innerHTML=FILTROS.map(x=>{const n=BATS.filter(x.f).length;
+    return '<button class="chip'+(x.k===FILTRO?' on':'')+(x.urg&&n?' urg':'')+'" data-f="'+x.k+'">'+x.t+'<b>'+n+'</b></button>';}).join('');
+  const n=BATS.filter(FILTROS[0].f).length;
+  document.title=(n?'('+n+') ':'')+'Batallas — Operador';
+}
+$('chips').addEventListener('click',e=>{const c=e.target.closest('.chip');if(!c)return;FILTRO=c.dataset.f;pintarBatallas();});
+// se actualiza sola cada minuto (si no hay una ventana abierta)
+setInterval(()=>{ if(TOKEN&&$('app').style.display==='block'&&!document.querySelector('.modal.on')&&$('s-bat').style.display!=='none') cargarBatallas(); },60000);
 
 /* ---------------- Crear / editar ---------------- */
 async function asegurarJugadores(){
@@ -550,7 +575,7 @@ $('btnEntrar').onclick=()=>entrar($('tok').value);
 $('tok').addEventListener('keydown',e=>{if(e.key==='Enter')entrar(e.target.value);});
 $('btnSalir').onclick=()=>{lsDel();location.reload();};
 $('btnRec').onclick=cargarBatallas;
-['fDesde','fHasta','fEst'].forEach(i=>$(i).addEventListener('change',cargarBatallas));
+['fDesde','fHasta'].forEach(i=>$(i).addEventListener('change',cargarBatallas));
 $('fBusca').addEventListener('input',pintarBatallas);
 $('jBusca').addEventListener('input',pintarJugadores);
 $('jCon').addEventListener('change',pintarJugadores);

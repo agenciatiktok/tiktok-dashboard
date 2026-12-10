@@ -11,6 +11,7 @@
 // - [UPDATE 2026-12-09] JERARQUÍA (llave 'jer' de la RPC, sale de jerarquia_contratos):
 //   primero LÍDERES (👑, de red más grande a más chica) con sus AGENTES debajo
 //   (↳ "agente de X"), al final INDEPENDIENTES. Cada bloque dice su papel en texto.
+// - [2026-12-10] Jugadores de cada bloque: de mas dias a menos dias (ultimo mes).
 // - Rojo solo con cumple=false y cerrado=true; mes abierto neutro ⏳; sin renglón "—".
 // Requiere esc() y MESES de comun.js.
 // =====================================================================
@@ -154,7 +155,10 @@ table.umb .tag{font-size:10px;padding:1px 5px;border-radius:6px;border:1px solid
       '</tr></thead>';
     const filas = (x, esAg) => {
       let r = '<tbody>';
-      const js = x.jugadores.slice().sort((a,b) => (a.o ?? 1e9) - (b.o ?? 1e9) || String(a.u).localeCompare(String(b.u)));
+      // [2026-12-10] de MAS dias a MENOS dias en el ultimo mes (empate: mas minutos); sin dato al final
+      const dd = j => { const m = (j.m||{})[ult]; return m && m.d != null ? m.d : -1; };
+      const nn = j => { const m = (j.m||{})[ult]; return m && m.n != null ? m.n : -1; };
+      const js = x.jugadores.slice().sort((a,b) => dd(b) - dd(a) || nn(b) - nn(a) || String(a.u).localeCompare(String(b.u)));
       for (const j of js) {
         r += '<tr' + (esAg ? ' class="ag"' : '') + '><td class="u" title="' + esc(j.id) + '">' + esc(j.u) + (j.p ? '' : ' <span class="tag">no presente</span>') + '</td>' +
           '<td class="k c">' + esc(j.s) + ' · ' + esc(j.c) + '</td>' +
