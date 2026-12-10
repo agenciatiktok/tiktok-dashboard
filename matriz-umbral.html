@@ -21,7 +21,7 @@
 <title>Matriz Umbral</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="comun.js?v=20261205a"></script>
-<script src="umbral-vista.js?v=20261209a"></script>
+<script src="umbral-vista.js?v=20261209b"></script>
 <style>
 :root{--bg:#0a0a0a;--surface:#141414;--surface2:#1e1e1e;--border:rgba(255,255,255,.14);--text:#fff;--muted:#b5b5b5;
 --cyan:#00f2ea;--pink:#fe2c55;--ok-bg:rgba(37,244,238,.14);--ok-t:#25f4ee;--bad-bg:rgba(255,77,103,.22);--bad-t:#ff8a9b;
@@ -147,10 +147,8 @@ async function entrar(tok, silencioso){
 
 function armarFiltros(){
   const sel = document.getElementById('fCon'), prev = sel.value;
-  const cs = new Map();
-  (DATA.jugadores||[]).forEach(j => { const k = j.n || j.c; if (!cs.has(k)) cs.set(k, new Set()); cs.get(k).add(j.c); });
   sel.innerHTML = '<option value="">Todos los contratos</option>' +
-    [...cs.entries()].sort((a,b)=>String(a[0]).localeCompare(String(b[0]),'es')).map(([n,cods]) => '<option value="'+esc(n).replace(/"/g,'&quot;')+'">'+esc(n)+' ('+[...cods].sort().map(esc).join(' + ')+')</option>').join('');
+    UmbralVista.opcionesContrato(DATA).map(o => '<option value="'+esc(o.nombre).replace(/"/g,'&quot;')+'">'+esc(o.etiqueta)+'</option>').join('');
   sel.value = prev;
   const gen = DATA.generado ? new Date(DATA.generado) : null;
   const act = DATA.actualizado ? new Date(DATA.actualizado) : null;
@@ -161,12 +159,13 @@ function pintar(){
   if (!DATA) return;
   const q = document.getElementById('fBusca').value.trim().toLowerCase();
   const fs = document.getElementById('fSis').value, fc = document.getElementById('fCon').value, fe = document.getElementById('fEst').value;
+  const fr = fc ? UmbralVista.redDe(DATA, fc) : null;   // un lider trae toda su red
   const todos = ROL === 'admin';
   document.getElementById('fEst').style.display = todos ? '' : 'none';  // filtros de historial: solo admin
   const ult = (DATA.meses||[]).slice().sort().pop();
   let js = (DATA.jugadores||[]).filter(j => {
     if (fs && j.s !== fs) return false;
-    if (fc && (j.n || j.c) !== fc) return false;
+    if (fr && !fr.has(j.n || j.c)) return false;
     if (q && !(String(j.u).toLowerCase().includes(q) || String(j.id).includes(q))) return false;
     const ms = todos ? Object.values(j.m||{}) : [ (j.m||{})[ult] ].filter(Boolean);
     if (fe === 'falla' && !ms.some(m => m.c === false && m.x === true)) return false;
