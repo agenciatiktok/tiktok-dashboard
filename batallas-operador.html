@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<!--
+  batallas-operador.html — Batallas para operadores y admin  [BATALLAS 2026-12-09]
+
+  - Todo pasa por RPC con el token (batallas_listar, batalla_crear, batalla_cambiar,
+    batalla_mensaje, batallas_jugadores, batallas_apodo_guardar, batallas_catalogos).
+    La pagina NO decide reglas: las valida la base (anticipacion, empalmes, zonas).
+  - La hora que se captura es la del PAIS/ESTADO del jugador; la lista muestra
+    ademas la hora de Mexico (CDMX). El horario de verano lo resuelve Postgres.
+  - Token de operador/admin: #t=TOKEN (se limpia de la URL), guardado con la
+    misma clave que matriz-umbral.html (nexus_op_token). Un token de contrato NO entra.
+-->
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<title>Batallas — Operador</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="comun.js?v=20261205a"></script>
+<style>
+:root{--bg:#0a0a0a;--surface:#141414;--surface2:#1e1e1e;--border:rgba(255,255,255,.16);--text:#fff;--muted:#b5b5b5;
+--cyan:#00f2ea;--pink:#fe2c55;--ok:#25f4ee;--bad:#ff8a9b;--warn:#ffd400;--radius:10px;
+--font:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:15px}
+#login{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:20px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:30px 24px;width:100%;max-width:360px;text-align:center}
+.card h1{font-size:19px;margin:0 0 6px}.card p{color:var(--muted);font-size:14px;margin:0 0 16px}
+input,select,textarea{width:100%;background:var(--surface2);border:1px solid var(--border);color:var(--text);font:inherit;padding:9px 11px;border-radius:var(--radius);outline:none}
+input[type=checkbox]{width:auto}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--warn);outline-offset:1px}
+label.f{display:block;font-size:12px;color:var(--muted);margin:10px 0 3px}
+.btn{background:linear-gradient(135deg,var(--cyan),var(--pink));border:0;color:#000;font:inherit;font-weight:700;padding:11px 16px;border-radius:var(--radius);cursor:pointer}
+.btn.full{width:100%;margin-top:12px}
+.mini{background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:6px 11px;border-radius:20px;cursor:pointer;font:inherit;font-size:13px}
+.mini.p{border-color:var(--cyan);color:var(--cyan)}.mini.d{border-color:var(--pink);color:var(--bad)}
+.err{color:var(--bad);font-size:13px;min-height:18px;margin-top:10px}
+#app{display:none}
+header{position:sticky;top:0;z-index:20;background:var(--surface);border-bottom:1px solid var(--border);padding:10px 14px}
+.top{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.sub{color:var(--muted);font-size:12px}
+.tabs{display:flex;gap:6px;margin-top:8px}
+.tab{padding:7px 14px;border-radius:20px;border:1px solid var(--border);background:var(--surface2);color:var(--muted);cursor:pointer;font:inherit;font-size:14px}
+.tab.on{border-color:var(--cyan);color:var(--cyan);font-weight:700}
+main{padding:12px 14px 60px;max-width:1100px;margin:0 auto}
+.barra{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-bottom:10px}
+.barra>div{min-width:130px}.barra label{display:block;font-size:12px;color:var(--muted);margin-bottom:3px}
+.dia{margin:16px 0 6px;font-weight:700;color:var(--cyan);font-size:14px;border-bottom:1px solid var(--border);padding-bottom:4px}
+.b{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:10px 12px;margin-bottom:8px}
+.b .l1{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.hora{font-weight:700;font-size:16px;min-width:92px}.hmx{font-size:12px;color:var(--muted)}
+.us{font-weight:700}.ap{color:var(--muted)}
+.est{font-size:12px;padding:2px 8px;border-radius:12px;border:1px solid var(--border);font-weight:700}
+.est.pendiente{color:var(--warn);border-color:var(--warn)}
+.est.sin_rival{color:var(--bad);border-color:var(--bad)}
+.est.confirmada{color:var(--ok);border-color:var(--ok)}
+.est.hecha{color:var(--muted)}.est.cancelada{color:var(--muted);text-decoration:line-through}
+.det{font-size:13px;color:var(--muted);margin-top:4px}
+.acc{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.vacio{padding:36px;text-align:center;color:var(--muted)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;align-items:flex-start;justify-content:center;z-index:50;padding:16px;overflow:auto}
+.modal.on{display:flex}
+.modal .in{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px;width:100%;max-width:520px}
+.modal h2{margin:0 0 4px;font-size:17px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#000;border:2px solid var(--cyan);padding:10px 16px;border-radius:20px;z-index:99;display:none;max-width:90vw}
+.toast.mal{border-color:var(--pink);color:var(--bad)}
+table{border-collapse:collapse;width:100%}
+th,td{padding:7px 9px;border-bottom:1px solid var(--border);text-align:left;font-size:14px}
+th{color:var(--muted);font-size:12px}
+a.lnk{color:var(--cyan)}
+</style>
+</head>
+<body>
+
+<div id="login">
+  <div class="card">
+    <h1>Batallas</h1>
+    <p>Acceso para operadores y admin</p>
+    <input type="password" id="tok" placeholder="Tu token" autocomplete="off">
+    <button class="btn full" id="btnEntrar">Entrar</button>
+    <div class="err" id="loginErr"></div>
+  </div>
+</div>
+
+<div id="app">
+  <header>
+    <div class="top">
+      <div><b>⚔️ Batallas</b> <span class="sub" id="quien"></span></div>
+      <div><a class="lnk" href="matriz-umbral.html" style="font-size:13px;margin-right:10px">Matriz Umbral</a><button class="mini" id="btnSalir">Salir</button></div>
+    </div>
+    <div class="tabs">
+      <button class="tab on" data-t="bat">Batallas</button>
+      <button class="tab" data-t="jug">Jugadores</button>
+    </div>
+  </header>
+  <main>
+    <section id="s-bat">
+      <div class="barra">
+        <div><label>Desde</label><input type="date" id="fDesde"></div>
+        <div><label>Hasta</label><input type="date" id="fHasta"></div>
+        <div><label>Estatus</label>
+          <select id="fEst"><option value="">Todos</option><option value="pendiente">Pendiente</option><option value="sin_rival">Sin rival</option>
+          <option value="confirmada">Confirmada</option><option value="hecha">Hecha</option><option value="cancelada">Cancelada</option></select></div>
+        <div><label>Buscar</label><input type="text" id="fBusca" placeholder="usuario, apodo, rival"></div>
+        <div style="min-width:0"><button class="mini p" id="btnRec">Actualizar</button></div>
+        <div style="min-width:0"><button class="btn" id="btnNueva">+ Nueva batalla</button></div>
+      </div>
+      <div id="lista"></div>
+    </section>
+    <section id="s-jug" style="display:none">
+      <div class="barra">
+        <div><label>Buscar jugador</label><input type="text" id="jBusca" placeholder="usuario, apodo o contrato"></div>
+      </div>
+      <div id="jugs"></div>
+    </section>
+  </main>
+</div>
+
+<!-- Modal batalla (crear / editar) -->
+<div class="modal" id="mBat"><div class="in">
+  <h2 id="mBatT">Nueva batalla</h2><div class="sub" id="mBatS"></div>
+  <div id="rJug"><label class="f">Jugador</label><select id="bJug"></select></div>
+  <div class="g2">
+    <div><label class="f">Fecha</label><input type="date" id="bFecha"></div>
+    <div><label class="f" id="bHoraL">Hora (en el país del jugador)</label><input type="time" id="bHora"></div>
+  </div>
+  <div class="g2">
+    <div><label class="f">País / estado</label><select id="bZona"></select></div>
+    <div><label class="f">Tipo</label><select id="bTipo"></select></div>
+  </div>
+  <div class="g2">
+    <div><label class="f">Rival</label><input type="text" id="bRival"></div>
+    <div><label class="f">País del rival</label><input type="text" id="bPaisR"></div>
+  </div>
+  <div class="g2">
+    <div><label class="f">Apoyamos a</label><input type="text" id="bApoy"></div>
+    <div><label class="f">Duración (min)</label><input type="number" id="bDur" min="1" max="180" value="5"></div>
+  </div>
+  <div class="g2">
+    <div><label class="f">Retos</label><input type="text" id="bRetos"></div>
+    <div><label class="f">Potenciadores</label><select id="bPot"><option value="">—</option><option value="true">Sí</option><option value="false">No</option></select></div>
+  </div>
+  <label class="f">Notas</label><textarea id="bNotas" rows="2"></textarea>
+  <div class="g2" id="rEst"><div><label class="f">Estatus</label>
+    <select id="bEst"><option value="pendiente">Pendiente</option><option value="sin_rival">Sin rival</option><option value="confirmada">Confirmada</option><option value="hecha">Hecha</option><option value="cancelada">Cancelada</option></select></div></div>
+  <div class="err" id="mBatErr"></div>
+  <div style="display:flex;gap:8px;margin-top:10px"><button class="btn" id="mBatOk" style="flex:1">Guardar</button><button class="mini" id="mBatNo">Cancelar</button></div>
+</div></div>
+
+<!-- Modal mensaje -->
+<div class="modal" id="mMsg"><div class="in">
+  <h2>Mensaje de WhatsApp</h2>
+  <textarea id="msgTxt" rows="12" readonly></textarea>
+  <div style="display:flex;gap:8px;margin-top:10px"><button class="btn" id="msgCopy" style="flex:1">Copiar</button><button class="mini" id="msgCerrar">Cerrar</button></div>
+</div></div>
+
+<!-- Modal apodo -->
+<div class="modal" id="mApo"><div class="in">
+  <h2 id="apoT">Apodo</h2><div class="sub">Se usa en el mensaje de WhatsApp. Vacío = quitar el apodo.</div>
+  <input type="text" id="apoV" maxlength="40">
+  <div class="err" id="apoErr"></div>
+  <div style="display:flex;gap:8px;margin-top:10px"><button class="btn" id="apoOk" style="flex:1">Guardar</button><button class="mini" id="apoNo">Cancelar</button></div>
+</div></div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const LS='nexus_op_token';
+function lsGet(){try{return localStorage.getItem(LS)}catch(e){return null}}
+function lsSet(v){try{localStorage.setItem(LS,v)}catch(e){}}
+function lsDel(){try{localStorage.removeItem(LS)}catch(e){}}
+function limpiarURL(){try{history.replaceState(null,'',window.location.pathname)}catch(e){}}
+const $ = id => document.getElementById(id);
+
+let TOKEN=null, SESION=null, CAT=null, JUGS=[], BATS=[], EDIT=null, APO=null;
+const DIAS=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+const ETQ={pendiente:'Pendiente',sin_rival:'Sin rival',confirmada:'Confirmada',hecha:'Hecha',cancelada:'Cancelada'};
+
+function toast(t,mal){const e=$('toast');e.textContent=t;e.className='toast'+(mal?' mal':'');e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',mal?6000:2500);}
+function msgErr(e){let m=String((e&&e.message)||e);return m.replace(/^.*?:\s*/,'')===''?m:m;}
+async function rpc(fn,args){
+  const {data,error}=await sb.rpc(fn,Object.assign({p_token:TOKEN},args||{}));
+  if(error) throw error;
+  return data;
+}
+function hoyISO(d){const x=d||new Date();return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');}
+
+async function entrar(tok,silencioso){
+  $('loginErr').textContent='';
+  TOKEN=(tok||'').trim();
+  if(!TOKEN){$('loginErr').textContent='Escribe tu token';return;}
+  try{
+    const s=await rpc('batallas_sesion');
+    SESION=Array.isArray(s)?s[0]:s;
+    if(!SESION) throw new Error('token invalido');
+    if(SESION.rol==='contrato') throw new Error('solo operadores y admin');
+    CAT=await rpc('batallas_catalogos');
+  }catch(e){
+    const m=String((e&&e.message)||e);
+    const rech=/solo operadores|invalido/i.test(m);
+    if(rech){lsDel();TOKEN=null;}
+    $('loginErr').textContent=/solo operadores/i.test(m)?'Este token no es de operador':(/invalido/i.test(m)?'Token inválido':'Sin conexión o error temporal. Toca Entrar para reintentar.');
+    if(!rech) $('tok').value=TOKEN;
+    return;
+  }
+  lsSet(TOKEN);limpiarURL();
+  $('login').style.display='none';$('app').style.display='block';
+  $('quien').textContent='· '+SESION.nombre+(SESION.rol==='admin'?' (admin)':'');
+  armarCatalogos();
+  const ayer=new Date();ayer.setDate(ayer.getDate()-1);
+  $('fDesde').value=hoyISO(ayer);
+  await cargarBatallas();
+}
+
+function armarCatalogos(){
+  $('bTipo').innerHTML=(CAT.tipos||[]).map(t=>'<option value="'+esc(t.clave)+'">'+esc(t.etiqueta)+'</option>').join('');
+  $('bZona').innerHTML=(CAT.zonas||[]).map(z=>'<option value="'+esc(z.pais)+'|'+esc(z.estado||'')+'">'+esc((z.bandera||'')+' '+z.etiqueta)+'</option>').join('');
+}
+
+/* ---------------- Batallas ---------------- */
+async function cargarBatallas(){
+  $('lista').innerHTML='<div class="vacio">Cargando…</div>';
+  try{
+    BATS=await rpc('batallas_listar',{p_desde:$('fDesde').value||null,p_hasta:$('fHasta').value||null,p_estatus:$('fEst').value||null})||[];
+  }catch(e){$('lista').innerHTML='<div class="vacio">No se pudo cargar: '+esc(msgErr(e))+'</div>';return;}
+  pintarBatallas();
+}
+function diaLabel(f){ // f 'YYYY-MM-DD'
+  const [y,m,d]=f.split('-').map(Number);const dt=new Date(y,m-1,d);
+  return DIAS[dt.getDay()].replace(/^./,c=>c.toUpperCase())+' '+d+' de '+MESES[m-1]+' '+y;
+}
+function pintarBatallas(){
+  const q=$('fBusca').value.trim().toLowerCase();
+  const xs=BATS.filter(b=>!q||[b.usuario,b.apodo,b.rival,b.contrato_jugador].some(v=>v&&String(v).toLowerCase().includes(q)));
+  if(!xs.length){$('lista').innerHTML='<div class="vacio">Sin batallas en este rango</div>';return;}
+  let h='',dia=null;
+  for(const b of xs){
+    if(b.fecha!==dia){dia=b.fecha;h+='<div class="dia">'+esc(diaLabel(b.fecha))+'</div>';}
+    const hl=b.hora_local?b.hora_local.slice(11):'';
+    const det=[b.tipo?('Tipo: '+b.tipo):'',b.rival?('vs '+b.rival+(b.pais_rival?' ('+b.pais_rival+')':'')):'Buscando rival',
+      b.apoyamos_a?('Apoyamos a '+b.apoyamos_a):'',b.potenciadores===true?'Potenciadores':'',b.retos?('Retos: '+b.retos):'',
+      b.duracion_min?(b.duracion_min+' min'):'',b.notas?('📝 '+b.notas):''].filter(Boolean).join(' · ');
+    const activa=b.estatus!=='cancelada'&&b.estatus!=='hecha';
+    h+='<div class="b"><div class="l1">'+
+      '<span class="hora">'+(b.hora_mexico?esc(hl||''):'Por confirmar')+'</span>'+
+      '<span class="hmx">'+(b.hora_mexico?'CDMX '+esc(b.hora_mexico):'')+'</span>'+
+      '<span class="us">@'+esc(String(b.usuario).replace(/^@/,''))+'</span>'+(b.apodo?'<span class="ap">'+esc(b.apodo)+'</span>':'')+
+      '<span class="sub">'+esc(b.pais_jugador)+(b.estado_jugador?' / '+esc(b.estado_jugador):'')+' · '+esc(b.contrato_jugador)+'</span>'+
+      '<span class="est '+esc(b.estatus)+'">'+esc(ETQ[b.estatus]||b.estatus)+'</span></div>'+
+      '<div class="det">'+esc(det)+'</div>'+
+      '<div class="det">Pedida por '+esc(b.asignada_por_nombre||b.asignada_por)+' ('+esc(b.asignada_por_tipo)+', '+esc(b.canal)+')</div>'+
+      '<div class="acc">'+
+        '<button class="mini p" data-a="msg" data-id="'+b.id+'">📋 Mensaje</button>'+
+        '<button class="mini" data-a="edit" data-id="'+b.id+'">✏️ Editar</button>'+
+        (activa&&b.estatus!=='sin_rival'?'<button class="mini" data-a="est" data-e="sin_rival" data-id="'+b.id+'">Sin rival</button>':'')+
+        (activa&&b.estatus!=='confirmada'?'<button class="mini" data-a="est" data-e="confirmada" data-id="'+b.id+'">Confirmar</button>':'')+
+        (activa?'<button class="mini" data-a="est" data-e="hecha" data-id="'+b.id+'">Hecha</button>':'')+
+        (activa?'<button class="mini d" data-a="est" data-e="cancelada" data-id="'+b.id+'">Cancelar</button>':'')+
+      '</div></div>';
+  }
+  $('lista').innerHTML=h;
+}
+$('lista').addEventListener('click',async ev=>{
+  const bt=ev.target.closest('button[data-a]');if(!bt)return;
+  const id=Number(bt.dataset.id);
+  try{
+    if(bt.dataset.a==='msg') return mostrarMensaje(id);
+    if(bt.dataset.a==='edit') return abrirEditar(id);
+    if(bt.dataset.a==='est'){
+      if(bt.dataset.e==='cancelada' && !confirm('¿Cancelar esta batalla?')) return;
+      await rpc('batalla_cambiar',{p_id:id,p_cambios:{estatus:bt.dataset.e}});
+      toast('Listo: '+ETQ[bt.dataset.e]);await cargarBatallas();
+    }
+  }catch(e){toast(msgErr(e),true);}
+});
+async function mostrarMensaje(id){
+  const t=await rpc('batalla_mensaje',{p_id:id});
+  $('msgTxt').value=t||'';$('mMsg').classList.add('on');
+  try{await navigator.clipboard.writeText(t);toast('Mensaje copiado');}catch(e){}
+}
+$('msgCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('msgTxt').value);toast('Mensaje copiado');}catch(e){$('msgTxt').select();toast('Selecciona y copia a mano',true);}};
+$('msgCerrar').onclick=()=>$('mMsg').classList.remove('on');
+
+/* ---------------- Crear / editar ---------------- */
+async function asegurarJugadores(){
+  if(JUGS.length) return;
+  JUGS=await rpc('batallas_jugadores')||[];
+}
+function opcionesJugadores(){
+  $('bJug').innerHTML='<option value="">— elige jugador —</option>'+JUGS.map(j=>'<option value="'+esc(j.id_tiktok)+'">'+esc((j.apodo?j.apodo+' · ':'')+'@'+String(j.usuario).replace(/^@/,'')+' · '+j.contrato)+'</option>').join('');
+}
+function limpiarModal(){
+  ['bFecha','bHora','bRival','bPaisR','bApoy','bRetos','bNotas'].forEach(i=>$(i).value='');
+  $('bDur').value=5;$('bPot').value='';$('bEst').value='pendiente';$('mBatErr').textContent='';
+  $('bTipo').value='oficial';
+}
+$('btnNueva').onclick=async()=>{
+  try{await asegurarJugadores();}catch(e){return toast(msgErr(e),true);}
+  EDIT=null;limpiarModal();opcionesJugadores();
+  $('mBatT').textContent='Nueva batalla';$('mBatS').textContent='';
+  $('rJug').style.display='block';$('bFecha').value=hoyISO();
+  $('mBat').classList.add('on');
+};
+function abrirEditar(id){
+  const b=BATS.find(x=>x.id===id);if(!b)return;
+  EDIT=b;limpiarModal();
+  $('mBatT').textContent='Editar batalla #'+b.id;
+  $('mBatS').textContent='@'+String(b.usuario).replace(/^@/,'')+' · '+b.contrato_jugador;
+  $('rJug').style.display='none';
+  $('bFecha').value=b.hora_local?b.hora_local.slice(0,10):b.fecha;
+  $('bHora').value=b.hora_local?b.hora_local.slice(11,16):'';
+  $('bZona').value=(b.pais_jugador||'')+'|'+(b.estado_jugador||'');
+  $('bTipo').value=b.tipo||'oficial';
+  $('bRival').value=b.rival||'';$('bPaisR').value=b.pais_rival||'';$('bApoy').value=b.apoyamos_a||'';
+  $('bDur').value=b.duracion_min||5;$('bRetos').value=b.retos||'';
+  $('bPot').value=b.potenciadores===true?'true':(b.potenciadores===false?'false':'');
+  $('bNotas').value=b.notas||'';$('bEst').value=b.estatus;
+  $('mBat').classList.add('on');
+}
+$('mBatNo').onclick=()=>$('mBat').classList.remove('on');
+$('mBatOk').onclick=async()=>{
+  $('mBatErr').textContent='';
+  const [pais,estado]=$('bZona').value.split('|');
+  const pot=$('bPot').value===''?null:$('bPot').value==='true';
+  try{
+    if(!EDIT){
+      if(!$('bJug').value) throw new Error('Elige un jugador');
+      await rpc('batalla_crear',{
+        p_id_tiktok:$('bJug').value,p_fecha:$('bFecha').value||null,p_hora:$('bHora').value||null,
+        p_pais:pais,p_estado:estado||null,p_tipo:$('bTipo').value,p_duracion_min:Number($('bDur').value)||null,
+        p_rival:$('bRival').value||null,p_pais_rival:$('bPaisR').value||null,p_apoyamos_a:$('bApoy').value||null,
+        p_potenciadores:pot,p_retos:$('bRetos').value||null,p_notas:$('bNotas').value||null,p_estatus:$('bEst').value,p_canal:'web'});
+      toast('Batalla creada');
+    }else{
+      // solo se manda lo que cambio; vaciar un campo = ""
+      const b=EDIT,c={};
+      const fa=b.hora_local?b.hora_local.slice(0,10):b.fecha, ho=b.hora_local?b.hora_local.slice(11,16):'';
+      if($('bFecha').value!==fa) c.fecha=$('bFecha').value;
+      if($('bHora').value!==ho) c.hora=$('bHora').value;
+      if(pais!==b.pais_jugador||(estado||'')!==(b.estado_jugador||'')){c.pais=pais;c.estado=estado||'';}
+      if($('bTipo').value!==(b.tipo||'')) c.tipo=$('bTipo').value;
+      if($('bRival').value!==(b.rival||'')) c.rival=$('bRival').value;
+      if($('bPaisR').value!==(b.pais_rival||'')) c.pais_rival=$('bPaisR').value;
+      if($('bApoy').value!==(b.apoyamos_a||'')) c.apoyamos_a=$('bApoy').value;
+      if(Number($('bDur').value)!==Number(b.duracion_min)) c.duracion_min=Number($('bDur').value);
+      if($('bRetos').value!==(b.retos||'')) c.retos=$('bRetos').value;
+      if(pot!==(b.potenciadores===undefined?null:b.potenciadores)) c.potenciadores=pot;
+      if($('bNotas').value!==(b.notas||'')) c.notas=$('bNotas').value;
+      if($('bEst').value!==b.estatus) c.estatus=$('bEst').value;
+      if(!Object.keys(c).length){$('mBat').classList.remove('on');return toast('Sin cambios');}
+      await rpc('batalla_cambiar',{p_id:b.id,p_cambios:c});
+      toast('Cambios guardados');
+    }
+    $('mBat').classList.remove('on');await cargarBatallas();
+  }catch(e){$('mBatErr').textContent=msgErr(e);}
+};
+
+/* ---------------- Jugadores ---------------- */
+async function pintarJugadores(){
+  $('jugs').innerHTML='<div class="vacio">Cargando…</div>';
+  try{await asegurarJugadores();}catch(e){$('jugs').innerHTML='<div class="vacio">No se pudo cargar: '+esc(msgErr(e))+'</div>';return;}
+  const q=$('jBusca').value.trim().toLowerCase();
+  const xs=JUGS.filter(j=>!q||[j.usuario,j.apodo,j.contrato].some(v=>v&&String(v).toLowerCase().includes(q)));
+  if(!xs.length){$('jugs').innerHTML='<div class="vacio">Sin resultados</div>';return;}
+  $('jugs').innerHTML='<div class="sub" style="margin-bottom:6px">'+xs.length+' jugadores activos</div><table><thead><tr><th>Usuario</th><th>Apodo</th><th>Contrato</th><th></th></tr></thead><tbody>'+
+    xs.map(j=>'<tr><td>@'+esc(String(j.usuario).replace(/^@/,''))+'</td><td>'+esc(j.apodo||'—')+'</td><td>'+esc(j.contrato)+'</td>'+
+      '<td><button class="mini" data-id="'+esc(j.id_tiktok)+'">✏️ Apodo</button></td></tr>').join('')+'</tbody></table>';
+}
+$('jugs').addEventListener('click',ev=>{
+  const bt=ev.target.closest('button[data-id]');if(!bt)return;
+  APO=JUGS.find(j=>j.id_tiktok===bt.dataset.id);if(!APO)return;
+  $('apoT').textContent='Apodo de @'+String(APO.usuario).replace(/^@/,'');$('apoV').value=APO.apodo||'';$('apoErr').textContent='';
+  $('mApo').classList.add('on');$('apoV').focus();
+});
+$('apoNo').onclick=()=>$('mApo').classList.remove('on');
+$('apoOk').onclick=async()=>{
+  try{
+    await rpc('batallas_apodo_guardar',{p_id_tiktok:APO.id_tiktok,p_apodo:$('apoV').value});
+    APO.apodo=$('apoV').value.trim()||null;
+    $('mApo').classList.remove('on');toast('Apodo guardado');pintarJugadores();
+  }catch(e){$('apoErr').textContent=msgErr(e);}
+};
+
+/* ---------------- Navegación ---------------- */
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===t));
+  $('s-bat').style.display=t.dataset.t==='bat'?'block':'none';
+  $('s-jug').style.display=t.dataset.t==='jug'?'block':'none';
+  if(t.dataset.t==='jug') pintarJugadores();
+});
+$('btnEntrar').onclick=()=>entrar($('tok').value);
+$('tok').addEventListener('keydown',e=>{if(e.key==='Enter')entrar(e.target.value);});
+$('btnSalir').onclick=()=>{lsDel();location.reload();};
+$('btnRec').onclick=cargarBatallas;
+['fDesde','fHasta','fEst'].forEach(i=>$(i).addEventListener('change',cargarBatallas));
+$('fBusca').addEventListener('input',pintarBatallas);
+$('jBusca').addEventListener('input',pintarJugadores);
+
+window.addEventListener('DOMContentLoaded',()=>{
+  let tok=null;
+  const h=new URLSearchParams((window.location.hash||'').replace(/^#/,''));
+  if(h.get('t')) tok=h.get('t');
+  if(tok) limpiarURL(); else tok=lsGet();
+  if(tok) entrar(tok,true);
+});
+</script>
+</body>
+</html>
