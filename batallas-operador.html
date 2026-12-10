@@ -3,7 +3,7 @@
   batallas-operador.html — Batallas para operadores y admin  [BATALLAS 2026-12-09]
 
   - Todo pasa por RPC con el token (batallas_listar, batalla_crear, batalla_cambiar,
-    batalla_mensaje, batallas_jugadores, batallas_apodo_guardar, batallas_catalogos).
+    batalla_mensaje, batallas_jugadores, batallas_catalogos, umbral_matriz).
     La pagina NO decide reglas: las valida la base (anticipacion, empalmes, zonas).
   - La hora que se captura es la del PAIS/ESTADO del jugador; la lista muestra
     ademas la hora de Mexico (CDMX). El horario de verano lo resuelve Postgres.
@@ -19,6 +19,7 @@
 <title>Batallas — Operador</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="comun.js?v=20261205a"></script>
+<script src="umbral-vista.js?v=20261209a"></script>
 <style>
 :root{--bg:#0a0a0a;--surface:#141414;--surface2:#1e1e1e;--border:rgba(255,255,255,.16);--text:#fff;--muted:#b5b5b5;
 --cyan:#00f2ea;--pink:#fe2c55;--ok:#25f4ee;--bad:#ff8a9b;--warn:#ffd400;--radius:10px;
@@ -99,7 +100,7 @@ a.lnk{color:var(--cyan)}
     </div>
     <div class="tabs">
       <button class="tab on" data-t="bat">Batallas</button>
-      <button class="tab" data-t="jug">Jugadores</button>
+      <button class="tab" data-t="jug">Jugadores (mes en curso)</button>
     </div>
   </header>
   <main>
@@ -118,9 +119,12 @@ a.lnk{color:var(--cyan)}
     </section>
     <section id="s-jug" style="display:none">
       <div class="barra">
-        <div><label>Buscar jugador</label><input type="text" id="jBusca" placeholder="usuario, apodo o contrato"></div>
+        <div><label>Buscar jugador</label><input type="text" id="jBusca" placeholder="usuario o ID"></div>
+        <div><label>Contrato</label><select id="jCon"><option value="">Todos</option></select></div>
+        <div><label>Mostrar</label><select id="jEst"><option value="">Todos</option><option value="falla">Solo los que no cumplen</option></select></div>
+        <div style="min-width:0"><span class="sub" id="jCuenta"></span></div>
       </div>
-      <div id="jugs"></div>
+      <div id="jugs" style="overflow:auto;max-height:calc(100vh - 200px)"></div>
     </section>
   </main>
 </div>
@@ -165,14 +169,6 @@ a.lnk{color:var(--cyan)}
   <h2>Mensaje de WhatsApp</h2>
   <textarea id="msgTxt" rows="12" readonly></textarea>
   <div style="display:flex;gap:8px;margin-top:10px"><button class="btn" id="msgCopy" style="flex:1">Copiar</button><button class="mini" id="msgCerrar">Cerrar</button></div>
-</div></div>
-
-<!-- Modal apodo -->
-<div class="modal" id="mApo"><div class="in">
-  <h2 id="apoT">Apodo</h2><div class="sub">Se usa en el mensaje de WhatsApp. Vacío = quitar el apodo.</div>
-  <input type="text" id="apoV" maxlength="40">
-  <div class="err" id="apoErr"></div>
-  <div style="display:flex;gap:8px;margin-top:10px"><button class="btn" id="apoOk" style="flex:1">Guardar</button><button class="mini" id="apoNo">Cancelar</button></div>
 </div></div>
 
 <div class="toast" id="toast"></div>
@@ -408,68 +404,32 @@ $('mBatOk').onclick=async()=>{
   finally{$('mBatOk').disabled=false;}
 };
 
-/* ---------------- Jugadores ----------------
-   Solo jugadores ACTIVOS de la agencia (batallas_jugadores). Sin inactivos.
-   Una sola columna de Umbral: el ultimo mes con datos de la matriz, del sistema
-   que corresponde a su contrato (A... = Nexus, B... = Vertex). Sin diamantes. */
-let UMB=null, UNI=null, UMB_MES=null;
-function hm(n){return Math.floor(n/60)+'h '+String(n%60).padStart(2,'0')+'m';}
-async function asegurarUniverso(){
-  if(UNI) return;
-  await asegurarJugadores();
-  if(!UMB){
-    try{ UMB=await rpc('umbral_matriz',{p_solo_presentes:false}); }catch(e){ UMB={jugadores:[],meses:[]}; }
-  }
-  const ms=(UMB.meses||[]).slice().sort();
-  // ultimo mes CERRADO con datos (si todos estan abiertos, el ultimo)
-  UMB_MES=ms.length?ms[ms.length-1]:null;
-  const por=new Map();
-  for(const u of (UMB.jugadores||[])){ const k=String(u.id); if(!por.has(k)) por.set(k,{}); por.get(k)[u.s]=u; }
-  UNI=JUGS.map(j=>{
-    const o=por.get(String(j.id_tiktok))||{};
-    const sis=String(j.contrato||'').charAt(0).toUpperCase();        // A o B segun su contrato
-    return Object.assign({},j,{umb:o[sis]||o.A||o.B||null});
-  }).sort((x,y)=>String(x.contrato).localeCompare(String(y.contrato))||String(x.usuario).localeCompare(String(y.usuario)));
-}
-function celdaUmb(u){
-  if(!u||!UMB_MES) return '<td class="sub">—</td>';
-  const x=(u.m||{})[UMB_MES];
-  let t='—';
-  if(x&&x.d!=null&&x.n!=null){
-    const v=x.d+'d / '+hm(x.n);
-    t = x.c===null||x.c===undefined ? v : (x.x!==true ? '⏳ '+v : (x.c ? '✅ '+v : '❌ '+v));
-  }
-  return '<td>'+esc(t)+'<div class="sub">'+(u.pct==null?'—':Number(u.pct).toFixed(1)+'% cumplió')+' · racha fallando '+(u.ra??'—')+'</div></td>';
-}
+/* ---------------- Jugadores (mes en curso) ----------------
+   Solo jugadores presentes, solo el ultimo mes con datos, agrupados por contrato
+   unido (A + su par B). Vista compartida: umbral-vista.js. Sin diamantes. */
+let UMB=null;
 async function pintarJugadores(){
-  $('jugs').innerHTML='<div class="vacio">Cargando…</div>';
-  try{await asegurarUniverso();}catch(e){$('jugs').innerHTML='<div class="vacio">No se pudo cargar: '+esc(msgErr(e))+'</div>';return;}
-  const q=$('jBusca').value.trim().toLowerCase();
-  const xs=UNI.filter(j=>!q||[j.usuario,j.apodo,j.contrato,j.id_tiktok].some(v=>v&&String(v).toLowerCase().includes(q)));
-  if(!xs.length){$('jugs').innerHTML='<div class="vacio">Sin resultados</div>';return;}
-  const MAX=400, ver=xs.slice(0,MAX);
-  const mesTxt=UMB_MES?mesLabel(UMB_MES):'';
-  $('jugs').innerHTML='<div class="sub" style="margin-bottom:6px">'+xs.length+' jugadores activos'+(xs.length>MAX?' · mostrando '+MAX:'')+
-    ' · <a class="lnk" href="matriz-umbral.html">Matriz completa</a></div><div style="overflow:auto"><table><thead><tr><th>Usuario</th><th>Apodo</th><th>Contrato</th><th>Umbral '+esc(mesTxt)+'</th><th></th></tr></thead><tbody>'+
-    ver.map(j=>'<tr><td>'+esc(nombreJ(j))+'</td><td>'+esc(j.apodo||'—')+'</td><td>'+esc(j.contrato)+'</td>'+
-      celdaUmb(j.umb)+
-      '<td><button class="mini" data-id="'+escA(j.id_tiktok)+'">✏️ Apodo</button></td></tr>').join('')+'</tbody></table></div>';
+  const el=$('jugs');
+  if(!UMB){
+    el.innerHTML='<div class="vacio">Cargando…</div>';
+    try{ UMB=await rpc('umbral_matriz',{p_solo_presentes:true}); }
+    catch(e){ el.innerHTML='<div class="vacio">No se pudo cargar: '+esc(msgErr(e))+'</div>'; return; }
+    const cs=new Map();
+    (UMB.jugadores||[]).forEach(j=>{const k=j.n||j.c; if(!cs.has(k)) cs.set(k,new Set()); cs.get(k).add(j.c);});
+    $('jCon').innerHTML='<option value="">Todos</option>'+[...cs.entries()].sort((a,b)=>String(a[0]).localeCompare(String(b[0]),'es'))
+      .map(([n,c])=>'<option value="'+escA(n)+'">'+esc(n)+' ('+[...c].sort().map(esc).join(' + ')+')</option>').join('');
+  }
+  const q=$('jBusca').value.trim().toLowerCase(), fc=$('jCon').value, fe=$('jEst').value;
+  const ult=(UMB.meses||[]).slice().sort().pop();
+  const js=(UMB.jugadores||[]).filter(j=>{
+    if(fc && (j.n||j.c)!==fc) return false;
+    if(q && !(String(j.u).toLowerCase().includes(q)||String(j.id).includes(q))) return false;
+    if(fe==='falla'){ const x=(j.m||{})[ult]; if(!x || x.c!==false) return false; }
+    return true;
+  });
+  $('jCuenta').textContent=js.length+' jugadores'+(ult?' · '+UmbralVista.mesLabel(ult):'');
+  UmbralVista.render(el, UMB, js, {meses:'ultimo'});
 }
-$('jugs').addEventListener('click',ev=>{
-  const bt=ev.target.closest('button[data-id]');if(!bt)return;
-  APO=(UNI||JUGS).find(j=>String(j.id_tiktok)===bt.dataset.id);if(!APO)return;
-  $('apoT').textContent='Apodo de @'+String(APO.usuario).replace(/^@/,'');$('apoV').value=APO.apodo||'';$('apoErr').textContent='';
-  $('mApo').classList.add('on');$('apoV').focus();
-});
-$('apoNo').onclick=()=>$('mApo').classList.remove('on');
-$('apoOk').onclick=async()=>{
-  try{
-    await rpc('batallas_apodo_guardar',{p_id_tiktok:APO.id_tiktok,p_apodo:$('apoV').value});
-    APO.apodo=$('apoV').value.trim()||null;
-    const ja=JUGS.find(j=>String(j.id_tiktok)===String(APO.id_tiktok)); if(ja) ja.apodo=APO.apodo;
-    $('mApo').classList.remove('on');toast('Apodo guardado');pintarJugadores();
-  }catch(e){$('apoErr').textContent=msgErr(e);}
-};
 
 /* ---------------- Navegación ---------------- */
 document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
@@ -485,6 +445,8 @@ $('btnRec').onclick=cargarBatallas;
 ['fDesde','fHasta','fEst'].forEach(i=>$(i).addEventListener('change',cargarBatallas));
 $('fBusca').addEventListener('input',pintarBatallas);
 $('jBusca').addEventListener('input',pintarJugadores);
+$('jCon').addEventListener('change',pintarJugadores);
+$('jEst').addEventListener('change',pintarJugadores);
 
 window.addEventListener('DOMContentLoaded',()=>{
   let tok=null;
