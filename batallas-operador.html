@@ -79,7 +79,7 @@ main{padding:12px 14px 60px;max-width:1100px;margin:0 auto}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#000;border:2px solid var(--cyan);padding:10px 16px;border-radius:20px;z-index:99;display:none;max-width:90vw}
 .toast.mal{border-color:var(--pink);color:var(--bad)}
-.ac{display:none;position:absolute;left:0;right:0;top:100%;z-index:60;background:var(--surface2);border:1px solid var(--cyan);border-radius:var(--radius);max-height:260px;overflow:auto;margin-top:2px}
+.ac{display:none;position:static;background:var(--surface2);border:1px solid var(--cyan);border-radius:var(--radius);margin-top:4px}
 .ac.on{display:block}
 .ac div{padding:9px 11px;cursor:pointer;border-bottom:1px solid var(--border);font-size:14px}
 .ac div:last-child{border-bottom:0}
@@ -379,8 +379,9 @@ function busca(j,q){return [j.usuario,j.apodo,j.contrato,j.nombre_contrato,j.age
 function nombreJ(j){const u=String(j.usuario||'').replace(/^@/,'');return u?'@'+u:'(sin usuario) '+j.id_tiktok;}
 function acPintar(){
   const q=$('bJugQ').value.trim().toLowerCase();
-  acLista=(q?JUGS.filter(j=>busca(j,q)):JUGS).slice(0,8);
   const box=$('bJugRes');
+  if(q.length<2){ box.classList.remove('on'); acLista=[]; return; }   // [2026-12-10] desde 2 letras
+  acLista=JUGS.filter(j=>busca(j,q)).slice(0,5);
   if(!acLista.length){box.innerHTML='<div><small>Sin coincidencias</small></div>';box.classList.add('on');acIdx=-1;return;}
   acIdx=Math.min(Math.max(acIdx,0),acLista.length-1);
   box.innerHTML=acLista.map((j,i)=>'<div data-i="'+i+'" class="'+(i===acIdx?'sel':'')+'">'+htmlJ(j)+'</div>').join('');
@@ -392,7 +393,7 @@ function acElegir(j){
 }
 function opcionesJugadores(){$('bJug').value='';$('bJugQ').value='';$('bJugSel').textContent='';$('bJugRes').classList.remove('on');acIdx=-1;}
 $('bJugQ').addEventListener('input',()=>{$('bJug').value='';$('bJugSel').textContent='';acIdx=0;acPintar();});
-$('bJugQ').addEventListener('focus',()=>{if(!$('bJug').value){acIdx=0;acPintar();}});
+
 $('bJugQ').addEventListener('keydown',e=>{
   if(!$('bJugRes').classList.contains('on')) return;
   if(e.key==='ArrowDown'){e.preventDefault();acIdx=Math.min(acIdx+1,acLista.length-1);acPintar();}
@@ -517,12 +518,13 @@ function jugadorActual(){ return EDIT?EDIT.id_tiktok:$('bJug').value; }
 function rivDe(usuario){ const k=String(usuario||'').replace(/^@/,'').toLowerCase(); return RIVS.find(r=>String(r.usuario).replace(/^@/,'').toLowerCase()===k); }
 function rvPintar(){
   const t=$('bRivTipo').value, q=$('bRival').value.trim().toLowerCase().replace(/^@/,''), box=$('bRivRes');
+  if(q.length<2){ box.classList.remove('on'); rvLista=[]; return; }   // [2026-12-10] desde 2 letras
   if(t==='ag'){
     const yo=jugadorActual();
-    rvLista=JUGS.filter(j=>j.id_tiktok!==yo&&(!q||busca(j,q))).slice(0,8)
+    rvLista=JUGS.filter(j=>j.id_tiktok!==yo&&busca(j,q)).slice(0,5)
       .map(j=>({ag:true,j,txt:htmlJ(j)}));
   }else{
-    rvLista=RIVS.filter(r=>!r.es_agencia&&(!q||String(r.usuario).toLowerCase().includes(q))).slice(0,8)
+    rvLista=RIVS.filter(r=>!r.es_agencia&&String(r.usuario).toLowerCase().includes(q)).slice(0,5)
       .map(r=>({ag:false,r,txt:esc(r.usuario)+' <small>· '+esc(r.pais?paisCorto(r.pais):'sin país')+(r.nivel!=null?' · Nivel '+r.nivel:'')+'</small>'}));
   }
   if(!rvLista.length){ if(t==='ag'){box.innerHTML='<div><small>Sin coincidencias en la agencia</small></div>';box.classList.add('on');} else box.classList.remove('on'); rvIdx=-1; return; }
@@ -547,7 +549,7 @@ function rvElegir(x){
   $('bRivRes').classList.remove('on');
 }
 $('bRival').addEventListener('input',()=>{ $('bRivalId').value='';$('bRivSel').textContent='';rvIdx=0;rvPintar(); });
-$('bRival').addEventListener('focus',()=>{ if(!$('bRivalId').value){rvIdx=0;rvPintar();} });
+
 $('bRival').addEventListener('blur',()=>{ if($('bRivTipo').value==='ext') rvPrellenar($('bRival').value.trim()); });
 $('bRival').addEventListener('keydown',e=>{
   if(!$('bRivRes').classList.contains('on')) return;
