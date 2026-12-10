@@ -1,0 +1,241 @@
+// =====================================================================
+// batallas-contrato.js — Batallas dentro del Panel de Pagos (token de CONTRATO)
+// [BATALLAS 2026-12-09]
+//
+// El contrato (agente) puede:
+//   - VER las batallas de sus jugadores (su contrato + su par A/B + los que le reportan).
+//   - PEDIR una batalla: jugador, fecha, hora (del país del jugador), país/estado, tipo, notas.
+//     Siempre queda "Pendiente"; un operador busca rival y la confirma.
+//   - CAMBIAR o CANCELAR solo mientras está "Pendiente" y con la anticipación mínima.
+//   Una vez "Sin rival" o "Confirmada", ya está en manos del operador: solo la ve.
+// La página NO decide nada de esto: lo valida la base (batalla_crear / batalla_cambiar v6).
+// El admin no usa esta vista: tiene batallas-operador.html.
+// Usa ESTADO.token (panel-pagos), sb y esc (comun.js).
+// =====================================================================
+(function(){
+  const ETQ = {pendiente:'⏳ Pendiente', sin_rival:'🔎 Buscando rival', confirmada:'✅ Confirmada', hecha:'🏁 Hecha', cancelada:'✖ Cancelada'};
+  const DIAS = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+  let CAT = null, JUGS = [], BATS = [], ANTIC = 60, EDIT = null, acIdx = 0, acLista = [];
+
+  const css = document.createElement('style');
+  css.textContent = `
+#bcBtn{margin-left:8px}
+#bcView{position:fixed;inset:0;background:#000;z-index:500;overflow:auto;padding:16px}
+#bcView .bc-in{max-width:900px;margin:0 auto}
+#bcView .bc-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+#bcView h2{margin:0;color:#00f2ea;font-size:22px}
+#bcView .bc-nota{color:#cfcfcf;font-size:14px;background:#141414;border:1px solid #2a2a2a;border-radius:10px;padding:10px 12px;margin:8px 0 14px}
+#bcView .bc-dia{margin:16px 0 6px;font-weight:700;color:#00f2ea;border-bottom:1px solid #2a2a2a;padding-bottom:4px}
+#bcView .bc-b{background:#141414;border:1px solid #2a2a2a;border-radius:10px;padding:10px 12px;margin-bottom:8px}
+#bcView .bc-l1{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#bcView .bc-h{font-weight:700;font-size:18px}
+#bcView .bc-s{color:#bdbdbd;font-size:13px}
+#bcView .bc-est{font-size:13px;font-weight:700;padding:2px 8px;border-radius:12px;border:1px solid #555}
+#bcView .bc-est.pendiente{color:#ffd400;border-color:#ffd400}
+#bcView .bc-est.sin_rival{color:#ff8a9b;border-color:#ff8a9b}
+#bcView .bc-est.confirmada{color:#25f4ee;border-color:#25f4ee}
+#bcView .bc-acc{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+#bcView .bc-mini{background:#1d1d1d;border:1px solid #444;color:#fff;padding:7px 12px;border-radius:20px;cursor:pointer;font:inherit;font-size:14px}
+#bcView .bc-mini.d{border-color:#fe2c55;color:#ff8a9b}
+#bcView .bc-vacio{color:#bdbdbd;text-align:center;padding:30px}
+#bcForm{background:#141414;border:2px solid #00f2ea;border-radius:12px;padding:14px;margin-bottom:14px;position:relative}
+#bcForm label{display:block;font-size:13px;color:#bdbdbd;margin:10px 0 3px}
+#bcForm input,#bcForm select,#bcForm textarea{width:100%;background:#1d1d1d;border:1px solid #444;color:#fff;font:inherit;padding:9px 11px;border-radius:10px}
+#bcForm input:focus,#bcForm select:focus,#bcForm textarea:focus{outline:2px solid #ffd400}
+#bcForm .g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#bcForm .err{color:#ff8a9b;min-height:18px;margin-top:8px;font-size:14px}
+#bcAc{display:none;position:absolute;left:0;right:0;z-index:5;background:#1d1d1d;border:1px solid #00f2ea;border-radius:10px;max-height:240px;overflow:auto}
+#bcAc.on{display:block}
+#bcAc div{padding:9px 11px;cursor:pointer;border-bottom:1px solid #2a2a2a}
+#bcAc div.sel,#bcAc div:hover{background:rgba(0,242,234,.18)}
+#bcToast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#000;border:2px solid #00f2ea;padding:10px 16px;border-radius:20px;z-index:600;display:none;max-width:90vw}
+#bcToast.mal{border-color:#fe2c55;color:#ff8a9b}
+`;
+  document.head.appendChild(css);
+
+  function $(id){ return document.getElementById(id); }
+  function escA(v){ return esc(v == null ? '' : v).replace(/"/g,'&quot;'); }
+  function toast(t, mal){ const e=$('bcToast'); e.textContent=t; e.className=mal?'mal':''; e.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>e.style.display='none', mal?7000:4000); }
+  async function rpc(fn, args){ const {data,error}=await sb.rpc(fn, Object.assign({p_token: ESTADO.token}, args||{})); if(error) throw error; return data; }
+  function errTxt(e){ return String((e && e.message) || e); }
+  function hoy(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+  function usr(u){ const s=String(u||'').replace(/^@/,''); return s ? '@'+s : '(sin usuario)'; }
+  function diaLabel(f){ const [y,m,d]=f.split('-').map(Number); const dt=new Date(y,m-1,d); return DIAS[dt.getDay()].replace(/^./,c=>c.toUpperCase())+' '+d+' de '+MESES[m-1]; }
+
+  // ---------- estructura ----------
+  function montar(){
+    if ($('bcView')) return;
+    const v = document.createElement('div'); v.id='bcView'; v.className='hidden';
+    v.innerHTML = `<div class="bc-in">
+      <div class="bc-top"><h2>⚔️ Batallas de mis jugadores</h2>
+        <div><button class="btn" id="bcNueva">+ Pedir batalla</button> <button class="btn btn-secondary" id="bcCerrar">← Volver a pagos</button></div></div>
+      <div class="bc-nota" id="bcNota"></div>
+      <div id="bcForm" class="hidden">
+        <b id="bcFormT">Pedir batalla</b>
+        <div id="bcJugRow" style="position:relative"><label>Jugador (escribe su usuario)</label>
+          <input id="bcJugQ" autocomplete="off" placeholder="Empieza a escribir…"><input type="hidden" id="bcJug"><div id="bcAc"></div></div>
+        <div class="g2"><div><label>Fecha</label><input type="date" id="bcFecha"></div>
+          <div><label>Hora (la del país del jugador)</label><input type="time" id="bcHora"></div></div>
+        <div class="g2"><div><label>País / estado del jugador</label><select id="bcZona"></select></div>
+          <div><label>Tipo</label><select id="bcTipo"></select></div></div>
+        <label>Notas para el operador (opcional)</label><textarea id="bcNotas" rows="2"></textarea>
+        <div class="err" id="bcErr"></div>
+        <div style="display:flex;gap:8px;margin-top:8px"><button class="btn" id="bcGuardar" style="flex:1">Enviar</button><button class="btn btn-secondary" id="bcCancelarForm">Cancelar</button></div>
+      </div>
+      <div id="bcLista"></div>
+    </div><div id="bcToast"></div>`;
+    document.body.appendChild(v);
+    $('bcCerrar').onclick = () => v.classList.add('hidden');
+    $('bcNueva').onclick = abrirNueva;
+    $('bcCancelarForm').onclick = () => $('bcForm').classList.add('hidden');
+    $('bcGuardar').onclick = guardar;
+    $('bcLista').addEventListener('click', accion);
+    $('bcJugQ').addEventListener('input', () => { $('bcJug').value=''; acIdx=0; acPintar(); });
+    $('bcJugQ').addEventListener('focus', () => { if(!$('bcJug').value){ acIdx=0; acPintar(); } });
+    $('bcJugQ').addEventListener('keydown', e => {
+      if(!$('bcAc').classList.contains('on')) return;
+      if(e.key==='ArrowDown'){e.preventDefault();acIdx=Math.min(acIdx+1,acLista.length-1);acPintar();}
+      else if(e.key==='ArrowUp'){e.preventDefault();acIdx=Math.max(acIdx-1,0);acPintar();}
+      else if(e.key==='Enter'){e.preventDefault(); if(acLista[acIdx]) acElegir(acLista[acIdx]);}
+      else if(e.key==='Escape'){$('bcAc').classList.remove('on');}
+    });
+    $('bcAc').addEventListener('mousedown', e => { const d=e.target.closest('div[data-i]'); if(d){ e.preventDefault(); acElegir(acLista[Number(d.dataset.i)]); } });
+  }
+
+  function acPintar(){
+    const q=$('bcJugQ').value.trim().toLowerCase();
+    acLista=(q?JUGS.filter(j=>[j.usuario,j.apodo,j.id_tiktok].some(v=>v&&String(v).toLowerCase().includes(q))):JUGS).slice(0,8);
+    const box=$('bcAc');
+    if(!acLista.length){ box.innerHTML='<div>Sin coincidencias</div>'; box.classList.add('on'); return; }
+    acIdx=Math.min(Math.max(acIdx,0),acLista.length-1);
+    box.innerHTML=acLista.map((j,i)=>'<div data-i="'+i+'" class="'+(i===acIdx?'sel':'')+'">'+esc(usr(j.usuario))+(j.apodo?' · '+esc(j.apodo):'')+'</div>').join('');
+    box.classList.add('on');
+  }
+  function acElegir(j){ $('bcJug').value=j.id_tiktok; $('bcJugQ').value=usr(j.usuario)+(j.apodo?' · '+j.apodo:''); $('bcAc').classList.remove('on'); }
+
+  // ---------- abrir ----------
+  async function abrir(){
+    montar();
+    $('bcView').classList.remove('hidden');
+    $('bcForm').classList.add('hidden');
+    $('bcLista').innerHTML='<div class="bc-vacio">Cargando…</div>';
+    try{
+      if(!CAT){
+        const s = await rpc('batallas_sesion'); const ses = Array.isArray(s)?s[0]:s;
+        ANTIC = Number(ses && ses.anticipacion_min) || 60;
+        CAT = await rpc('batallas_catalogos');
+        $('bcTipo').innerHTML=(CAT.tipos||[]).map(t=>'<option value="'+escA(t.clave)+'">'+esc(t.etiqueta)+'</option>').join('');
+        $('bcZona').innerHTML='<option value="">— elige —</option>'+(CAT.zonas||[]).map(z=>'<option value="'+escA(z.pais)+'|'+escA(z.estado||'')+'">'+esc((z.bandera||'')+' '+z.etiqueta)+'</option>').join('');
+        JUGS = await rpc('batallas_jugadores') || [];
+      }
+      $('bcNota').innerHTML = 'Pide la batalla con al menos <b>'+ANTIC+' minutos</b> de anticipación. Queda <b>Pendiente</b> hasta que un operador le busca rival. '
+        + 'Mientras esté Pendiente la puedes <b>cambiar o cancelar</b>; ya con rival, cualquier cambio es con el operador.';
+      await cargar();
+    }catch(e){ $('bcLista').innerHTML='<div class="bc-vacio">No se pudo cargar: '+esc(errTxt(e))+'</div>'; }
+  }
+
+  async function cargar(){
+    const desde=new Date(); desde.setDate(desde.getDate()-7);
+    BATS = await rpc('batallas_listar', {p_desde: desde.toISOString().slice(0,10)}) || [];
+    pintar();
+  }
+
+  function pintar(){
+    if(!BATS.length){ $('bcLista').innerHTML='<div class="bc-vacio">No hay batallas recientes de tus jugadores.</div>'; return; }
+    let h='', dia=null;
+    for(const b of BATS){
+      if(b.fecha!==dia){ dia=b.fecha; h+='<div class="bc-dia">'+esc(diaLabel(b.fecha))+'</div>'; }
+      const loc = b.hora_local ? b.hora_local.slice(11) : null;
+      const editable = b.estatus==='pendiente';
+      const rival = b.rival ? 'vs '+esc(b.rival)+(b.pais_rival?' ('+esc(b.pais_rival)+')':'') : '';
+      const tipo = ((CAT&&CAT.tipos)||[]).find(t=>t.clave===b.tipo); const tipoTxt = tipo ? tipo.etiqueta : (b.tipo||'');
+      h+='<div class="bc-b"><div class="bc-l1">'+
+        '<span class="bc-h">'+(b.hora_mexico?'🇲🇽 '+esc(b.hora_mexico):'Hora por confirmar')+'</span>'+
+        (loc?'<span class="bc-s">'+esc(loc)+' hora de '+esc(b.pais_jugador)+(b.estado_jugador?'/'+esc(b.estado_jugador):'')+'</span>':'')+
+        '<b>'+esc(usr(b.usuario))+'</b>'+
+        '<span class="bc-est '+escA(b.estatus)+'">'+esc(ETQ[b.estatus]||b.estatus)+'</span></div>'+
+        '<div class="bc-s">'+[esc(tipoTxt), rival, b.notas?'📝 '+esc(b.notas):''].filter(Boolean).join(' · ')+'</div>'+
+        (editable
+          ? '<div class="bc-acc"><button class="bc-mini" data-a="edit" data-id="'+b.id+'">✏️ Cambiar</button><button class="bc-mini d" data-a="cancel" data-id="'+b.id+'">Cancelar</button></div>'
+          : (b.estatus==='sin_rival'||b.estatus==='confirmada' ? '<div class="bc-s" style="margin-top:6px">Para cambios, avisa a un operador.</div>' : ''))+
+        '</div>';
+    }
+    $('bcLista').innerHTML=h;
+  }
+
+  // ---------- formulario ----------
+  function limpiar(){ ['bcJug','bcJugQ','bcHora','bcNotas'].forEach(i=>$(i).value=''); $('bcZona').value=''; $('bcErr').textContent=''; $('bcFecha').value=hoy(); if($('bcTipo').options.length) $('bcTipo').value=$('bcTipo').options[0].value; }
+  function abrirNueva(){
+    EDIT=null; limpiar();
+    $('bcFormT').textContent='Pedir batalla'; $('bcGuardar').textContent='Enviar';
+    $('bcJugRow').style.display='block';
+    $('bcForm').classList.remove('hidden'); $('bcJugQ').focus();
+  }
+  function abrirEditar(b){
+    EDIT=b; limpiar();
+    $('bcFormT').textContent='Cambiar batalla de '+usr(b.usuario); $('bcGuardar').textContent='Guardar cambios';
+    $('bcJugRow').style.display='none';
+    $('bcFecha').value = b.hora_local ? b.hora_local.slice(0,10) : b.fecha;
+    $('bcHora').value  = b.hora_local ? b.hora_local.slice(11,16) : '';
+    $('bcZona').value  = (b.pais_jugador||'')+'|'+(b.estado_jugador||'');
+    $('bcTipo').value  = b.tipo || $('bcTipo').value;
+    $('bcNotas').value = b.notas || '';
+    $('bcForm').classList.remove('hidden'); window.scrollTo(0,0); $('bcView').scrollTop=0;
+  }
+
+  async function guardar(){
+    const btn=$('bcGuardar'); if(btn.disabled) return;
+    $('bcErr').textContent='';
+    if(!EDIT && !$('bcJug').value) return $('bcErr').textContent='Elige el jugador de la lista';
+    if(!$('bcFecha').value) return $('bcErr').textContent='Falta la fecha';
+    if(!$('bcHora').value) return $('bcErr').textContent='Falta la hora';
+    if(!$('bcZona').value) return $('bcErr').textContent='Elige el país (y estado si aplica) del jugador';
+    const [pais, estado] = $('bcZona').value.split('|');
+    btn.disabled=true;
+    try{
+      if(!EDIT){
+        await rpc('batalla_crear', { p_id_tiktok:$('bcJug').value, p_fecha:$('bcFecha').value, p_hora:$('bcHora').value,
+          p_pais:pais, p_estado:estado||null, p_tipo:$('bcTipo').value, p_notas:$('bcNotas').value||null });
+        toast('Batalla pedida. Queda Pendiente hasta que un operador le busque rival.');
+      } else {
+        const b=EDIT, c={};
+        const fa=b.hora_local?b.hora_local.slice(0,10):b.fecha, ho=b.hora_local?b.hora_local.slice(11,16):'';
+        if($('bcFecha').value!==fa) c.fecha=$('bcFecha').value;
+        if($('bcHora').value!==ho) c.hora=$('bcHora').value;
+        if(pais!==b.pais_jugador || (estado||'')!==(b.estado_jugador||'')){ c.pais=pais; c.estado=estado||''; }
+        if($('bcTipo').value!==(b.tipo||'')) c.tipo=$('bcTipo').value;
+        if($('bcNotas').value!==(b.notas||'')) c.notas=$('bcNotas').value;
+        if(!Object.keys(c).length){ $('bcForm').classList.add('hidden'); toast('Sin cambios'); return; }
+        await rpc('batalla_cambiar', { p_id:b.id, p_cambios:c });
+        toast('Cambios guardados');
+      }
+      $('bcForm').classList.add('hidden');
+      await cargar();
+    }catch(e){ $('bcErr').textContent = errTxt(e); }
+    finally{ btn.disabled=false; }
+  }
+
+  async function accion(ev){
+    const bt=ev.target.closest('button[data-a]'); if(!bt) return;
+    const b=BATS.find(x=>x.id===Number(bt.dataset.id)); if(!b) return;
+    if(bt.dataset.a==='edit') return abrirEditar(b);
+    if(bt.dataset.a==='cancel'){
+      if(!confirm('¿Cancelar la batalla de '+usr(b.usuario)+'?')) return;
+      bt.disabled=true;
+      try{ await rpc('batalla_cambiar',{p_id:b.id,p_cambios:{estatus:'cancelada'}}); toast('Batalla cancelada'); await cargar(); }
+      catch(e){ toast(errTxt(e), true); bt.disabled=false; }
+    }
+  }
+
+  // ---------- botón en el encabezado (solo token de contrato) ----------
+  function ponerBoton(){
+    if(typeof ESTADO==='undefined' || ESTADO.tipo!=='contrato' || $('bcBtn')) return;
+    const salir=[...document.querySelectorAll('header button')].find(b=>/Salir/.test(b.textContent));
+    const btn=document.createElement('button'); btn.id='bcBtn'; btn.className='btn'; btn.textContent='⚔️ Batallas'; btn.onclick=abrir;
+    if(salir) salir.parentNode.insertBefore(btn, salir); else document.querySelector('header').appendChild(btn);
+  }
+  // el panel decide el tipo al entrar: se revisa cuando la app se muestra
+  const obs = new MutationObserver(() => { if(!$('app').classList.contains('hidden')) ponerBoton(); else { const b=$('bcBtn'); if(b) b.remove(); CAT=null; JUGS=[]; const v=$('bcView'); if(v) v.classList.add('hidden'); } });
+  window.addEventListener('DOMContentLoaded', () => { const app=$('app'); if(app) obs.observe(app, {attributes:true, attributeFilter:['class']}); });
+  window.BatallasContrato = { abrir };
+})();
