@@ -16,6 +16,14 @@
   const ETQ = {pendiente:'⏳ Pendiente', sin_rival:'🔎 Buscando rival', confirmada:'✅ Confirmada', hecha:'🏁 Hecha', cancelada:'✖ Cancelada'};
   const DIAS = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
   let CAT = null, JUGS = [], BATS = [], ANTIC = 60, EDIT = null, acIdx = 0, acLista = [];
+  // [V7 2026-12-10] pais del rival: codigo (MX) -> bandera + nombre; texto viejo ("Honduras") igual
+  const NOM_PAIS = {MX:'México', US:'Estados Unidos'};
+  function paisRival(c){
+    const zs = ((CAT&&CAT.zonas)||[]).filter(z=>z.pais===c);
+    if(!zs.length) return c;
+    const base = zs.find(z=>!z.estado);
+    return (zs[0].bandera||'')+' '+(NOM_PAIS[c]||(base?base.etiqueta:c));
+  }
 
   const css = document.createElement('style');
   css.textContent = `
@@ -148,7 +156,7 @@
       if(b.fecha!==dia){ dia=b.fecha; h+='<div class="bc-dia">'+esc(diaLabel(b.fecha))+'</div>'; }
       const loc = b.hora_local ? b.hora_local.slice(11) : null;
       const editable = b.estatus==='pendiente';
-      const rival = b.rival ? 'vs '+esc(b.rival)+(b.pais_rival?' ('+esc(b.pais_rival)+')':'') : '';
+      const rival = b.rival ? 'vs '+(b.rival_apodo?esc(b.rival_apodo)+' ':'')+esc(b.rival_id_tiktok?'@'+String(b.rival).replace(/^@/,''):b.rival)+(b.pais_rival?' ('+esc(paisRival(b.pais_rival))+')':'') : '';
       const tipo = ((CAT&&CAT.tipos)||[]).find(t=>t.clave===b.tipo); const tipoTxt = tipo ? tipo.etiqueta : (b.tipo||'');
       h+='<div class="bc-b"><div class="bc-l1">'+
         '<span class="bc-h">'+(b.hora_mexico?'🇲🇽 '+esc(b.hora_mexico):'Hora por confirmar')+'</span>'+
