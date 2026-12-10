@@ -271,6 +271,7 @@ $('lista').addEventListener('click',async ev=>{
     if(bt.dataset.a==='edit') return abrirEditar(id);
     if(bt.dataset.a==='est'){
       if(bt.dataset.e==='cancelada' && !confirm('¿Cancelar esta batalla?')) return;
+      bt.disabled=true;
       await rpc('batalla_cambiar',{p_id:id,p_cambios:{estatus:bt.dataset.e}});
       toast('Listo: '+ETQ[bt.dataset.e]);await cargarBatallas();
     }
@@ -313,6 +314,7 @@ function abrirEditar(id){
   $('bFecha').value=b.hora_local?b.hora_local.slice(0,10):b.fecha;
   $('bHora').value=b.hora_local?b.hora_local.slice(11,16):'';
   $('bZona').value=(b.pais_jugador||'')+'|'+(b.estado_jugador||'');
+  if(!$('bZona').value) $('mBatErr').textContent='La zona '+b.pais_jugador+(b.estado_jugador?'/'+b.estado_jugador:'')+' no está en el catálogo: elige una';
   $('bTipo').value=b.tipo||'oficial';
   $('bRival').value=b.rival||'';$('bPaisR').value=b.pais_rival||'';$('bApoy').value=b.apoyamos_a||'';
   $('bDur').value=b.duracion_min||5;$('bRetos').value=b.retos||'';
@@ -322,9 +324,15 @@ function abrirEditar(id){
 }
 $('mBatNo').onclick=()=>$('mBat').classList.remove('on');
 $('mBatOk').onclick=async()=>{
+  if($('mBatOk').disabled) return;
   $('mBatErr').textContent='';
+  if(!$('bZona').value){ $('mBatErr').textContent='Elige país / estado'; return; }
+  const dur=Number($('bDur').value);
+  if(!Number.isInteger(dur)||dur<1||dur>180){ $('mBatErr').textContent='Duración: de 1 a 180 minutos'; return; }
+  if(!$('bFecha').value){ $('mBatErr').textContent='Falta la fecha'; return; }
   const [pais,estado]=$('bZona').value.split('|');
   const pot=$('bPot').value===''?null:$('bPot').value==='true';
+  $('mBatOk').disabled=true;
   try{
     if(!EDIT){
       if(!$('bJug').value) throw new Error('Elige un jugador');
@@ -356,22 +364,55 @@ $('mBatOk').onclick=async()=>{
     }
     $('mBat').classList.remove('on');await cargarBatallas();
   }catch(e){$('mBatErr').textContent=msgErr(e);}
+  finally{$('mBatOk').disabled=false;}
 };
 
-/* ---------------- Jugadores ---------------- */
+/* ---------------- Jugadores ----------------
+   Universo: umbral_matriz(todos) = todo jugador con contrato (A y B), incluye inactivos.
+   Se le suma el apodo/activo de batallas_jugadores. Sin diamantes (la RPC no los manda). */
+let UMB=null, UNI=null;
+function hm(n){return Math.floor(n/60)+'h '+String(n%60).padStart(2,'0')+'m';}
+async function asegurarUniverso(){
+  if(UNI) return;
+  await asegurarJugadores();
+  if(!UMB) UMB=await rpc('umbral_matriz',{p_solo_presentes:false});
+  const act=new Map(JUGS.map(j=>[String(j.id_tiktok),j]));
+  const m=new Map();
+  for(const u of (UMB.jugadores||[])){
+    const id=String(u.id), a=act.get(id), prev=m.get(id);
+    const fila=prev||{id_tiktok:id,usuario:u.u,contrato:u.c,nombre:u.n,apodo:a?a.apodo:null,activo:!!a,umb:{}};
+    fila.umb[u.s]=u; if(!prev) m.set(id,fila);
+  }
+  for(const a of JUGS){ if(!m.has(String(a.id_tiktok))) m.set(String(a.id_tiktok),{id_tiktok:String(a.id_tiktok),usuario:a.usuario,contrato:a.contrato,nombre:a.contrato,apodo:a.apodo,activo:true,umb:{}}); }
+  UNI=[...m.values()].sort((x,y)=>(y.activo-x.activo)||String(x.contrato).localeCompare(String(y.contrato))||String(x.usuario).localeCompare(String(y.usuario)));
+}
+function celdaUmb(u){
+  if(!u) return '<td class="sub">—</td>';
+  const ks=Object.keys(u.m||{}).sort(); const k=ks[ks.length-1]; const x=k?u.m[k]:null;
+  let ult='—';
+  if(x&&x.d!=null&&x.n!=null){
+    const t=x.d+'d / '+hm(x.n);
+    ult = x.c===null||x.c===undefined ? t : (x.x!==true ? '⏳ '+t : (x.c ? '✅ '+t : '❌ '+t));
+  }
+  return '<td>'+esc(u.s)+': '+esc(ult)+'<div class="sub">'+(u.pct==null?'—':Number(u.pct).toFixed(1)+'%')+' · racha '+(u.ra??'—')+' / máx '+(u.rm??'—')+'</div></td>';
+}
 async function pintarJugadores(){
   $('jugs').innerHTML='<div class="vacio">Cargando…</div>';
-  try{await asegurarJugadores();}catch(e){$('jugs').innerHTML='<div class="vacio">No se pudo cargar: '+esc(msgErr(e))+'</div>';return;}
+  try{await asegurarUniverso();}catch(e){$('jugs').innerHTML='<div class="vacio">No se pudo cargar: '+esc(msgErr(e))+'</div>';return;}
   const q=$('jBusca').value.trim().toLowerCase();
-  const xs=JUGS.filter(j=>!q||[j.usuario,j.apodo,j.contrato].some(v=>v&&String(v).toLowerCase().includes(q)));
+  // sin busqueda: solo activos; con busqueda: todos (incluye inactivos)
+  const xs=UNI.filter(j=>q ? [j.usuario,j.apodo,j.contrato,j.nombre,j.id_tiktok].some(v=>v&&String(v).toLowerCase().includes(q)) : j.activo);
   if(!xs.length){$('jugs').innerHTML='<div class="vacio">Sin resultados</div>';return;}
-  $('jugs').innerHTML='<div class="sub" style="margin-bottom:6px">'+xs.length+' jugadores activos</div><table><thead><tr><th>Usuario</th><th>Apodo</th><th>Contrato</th><th></th></tr></thead><tbody>'+
-    xs.map(j=>'<tr><td>@'+esc(String(j.usuario).replace(/^@/,''))+'</td><td>'+esc(j.apodo||'—')+'</td><td>'+esc(j.contrato)+'</td>'+
-      '<td><button class="mini" data-id="'+esc(j.id_tiktok)+'">✏️ Apodo</button></td></tr>').join('')+'</tbody></table>';
+  const MAX=400, ver=xs.slice(0,MAX);
+  $('jugs').innerHTML='<div class="sub" style="margin-bottom:6px">'+xs.length+(q?' jugadores (incluye inactivos)':' jugadores activos · busca para ver inactivos')+(xs.length>MAX?' · mostrando '+MAX:'')+
+    ' · <a class="lnk" href="matriz-umbral.html">Matriz completa</a></div><div style="overflow:auto"><table><thead><tr><th>Usuario</th><th>Apodo</th><th>Contrato</th><th>Umbral A (último mes)</th><th>Umbral B (último mes)</th><th></th></tr></thead><tbody>'+
+    ver.map(j=>'<tr><td>@'+esc(String(j.usuario).replace(/^@/,''))+(j.activo?'':' <span class="est hecha">inactivo</span>')+'</td><td>'+esc(j.apodo||'—')+'</td><td>'+esc(j.nombre&&j.nombre!==j.contrato?j.nombre+' ('+j.contrato+')':j.contrato)+'</td>'+
+      celdaUmb(j.umb.A)+celdaUmb(j.umb.B)+
+      '<td><button class="mini" data-id="'+esc(j.id_tiktok)+'">✏️ Apodo</button></td></tr>').join('')+'</tbody></table></div>';
 }
 $('jugs').addEventListener('click',ev=>{
   const bt=ev.target.closest('button[data-id]');if(!bt)return;
-  APO=JUGS.find(j=>j.id_tiktok===bt.dataset.id);if(!APO)return;
+  APO=(UNI||JUGS).find(j=>String(j.id_tiktok)===bt.dataset.id);if(!APO)return;
   $('apoT').textContent='Apodo de @'+String(APO.usuario).replace(/^@/,'');$('apoV').value=APO.apodo||'';$('apoErr').textContent='';
   $('mApo').classList.add('on');$('apoV').focus();
 });
@@ -380,6 +421,7 @@ $('apoOk').onclick=async()=>{
   try{
     await rpc('batallas_apodo_guardar',{p_id_tiktok:APO.id_tiktok,p_apodo:$('apoV').value});
     APO.apodo=$('apoV').value.trim()||null;
+    const ja=JUGS.find(j=>String(j.id_tiktok)===String(APO.id_tiktok)); if(ja) ja.apodo=APO.apodo;
     $('mApo').classList.remove('on');toast('Apodo guardado');pintarJugadores();
   }catch(e){$('apoErr').textContent=msgErr(e);}
 };
