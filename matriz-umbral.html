@@ -126,8 +126,13 @@ async function entrar(tok, silencioso){
     await cargar();
   } catch(e) {
     const msg = String((e && e.message) || e);
-    lsDel(); TOKEN = null;
-    if (!silencioso) err.textContent = /solo operadores/i.test(msg) ? 'Este token no tiene acceso a la matriz' : (/invalido/i.test(msg) ? 'Token inválido' : 'No se pudo cargar: ' + msg);
+    const rechazado = /solo operadores|invalido/i.test(msg);
+    if (rechazado) { lsDel(); TOKEN = null; }   // token malo: se borra
+    // Falla de red u otro error: el token guardado NO se borra, se puede reintentar
+    err.textContent = /solo operadores/i.test(msg) ? 'Este token no tiene acceso a la matriz'
+      : (/invalido/i.test(msg) ? 'Token inválido'
+      : 'Sin conexión o error temporal. Toca Entrar para reintentar. (' + msg + ')');
+    if (!rechazado) document.getElementById('tok').value = TOKEN;
     return;
   }
   lsSet(TOKEN); limpiarURL();
