@@ -179,7 +179,7 @@ let TOKEN=null, SESION=null, CAT=null, JUGS=[], BATS=[], EDIT=null, APO=null;
 const DIAS=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
 const ETQ={pendiente:'Pendiente',sin_rival:'Sin rival',confirmada:'Confirmada',hecha:'Hecha',cancelada:'Cancelada'};
 
-function toast(t,mal){const e=$('toast');e.textContent=t;e.className='toast'+(mal?' mal':'');e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',mal?6000:2500);}
+function toast(t,mal){const e=$('toast');e.textContent=t;e.className='toast'+(mal?' mal':'');e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',mal?6000:(t.length>40?6000:2500));}
 function msgErr(e){let m=String((e&&e.message)||e);return m.replace(/^.*?:\s*/,'')===''?m:m;}
 async function rpc(fn,args){
   const {data,error}=await sb.rpc(fn,Object.assign({p_token:TOKEN},args||{}));
@@ -275,14 +275,14 @@ $('lista').addEventListener('click',async ev=>{
       await rpc('batalla_cambiar',{p_id:id,p_cambios:{estatus:bt.dataset.e}});
       toast('Listo: '+ETQ[bt.dataset.e]);await cargarBatallas();
     }
-  }catch(e){toast(msgErr(e),true);}
+  }catch(e){toast(msgErr(e),true);bt.disabled=false;}
 });
 async function mostrarMensaje(id){
   const t=await rpc('batalla_mensaje',{p_id:id});
   $('msgTxt').value=t||'';$('mMsg').classList.add('on');
-  try{await navigator.clipboard.writeText(t);toast('Mensaje copiado');}catch(e){}
+  try{await navigator.clipboard.writeText(t);toast('Mensaje copiado. Al publicarlo, pasa la batalla a Sin rival o Confirmada');}catch(e){}
 }
-$('msgCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('msgTxt').value);toast('Mensaje copiado');}catch(e){$('msgTxt').select();toast('Selecciona y copia a mano',true);}};
+$('msgCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('msgTxt').value);toast('Mensaje copiado. Al publicarlo, pasa la batalla a Sin rival o Confirmada');}catch(e){$('msgTxt').select();toast('Selecciona y copia a mano',true);}};
 $('msgCerrar').onclick=()=>$('mMsg').classList.remove('on');
 
 /* ---------------- Crear / editar ---------------- */
@@ -348,7 +348,11 @@ $('mBatOk').onclick=async()=>{
       const fa=b.hora_local?b.hora_local.slice(0,10):b.fecha, ho=b.hora_local?b.hora_local.slice(11,16):'';
       if($('bFecha').value!==fa) c.fecha=$('bFecha').value;
       if($('bHora').value!==ho) c.hora=$('bHora').value;
-      if(pais!==b.pais_jugador||(estado||'')!==(b.estado_jugador||'')){c.pais=pais;c.estado=estado||'';}
+      if(pais!==b.pais_jugador||(estado||'')!==(b.estado_jugador||'')){
+        // confirm() es modal: se queda hasta que la persona acepte o cancele
+        if(!confirm('Cambiar el país mueve la hora real de la batalla.\n\nPara corregir el país SIN mover la hora, avisa a Ángel (script).\n\n¿Cambiar el país de todos modos?')) return;
+        c.pais=pais;c.estado=estado||'';
+      }
       if($('bTipo').value!==(b.tipo||'')) c.tipo=$('bTipo').value;
       if($('bRival').value!==(b.rival||'')) c.rival=$('bRival').value;
       if($('bPaisR').value!==(b.pais_rival||'')) c.pais_rival=$('bPaisR').value;
