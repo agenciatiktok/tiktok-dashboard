@@ -172,7 +172,7 @@ table.umb .tag{font-size:10px;padding:1px 5px;border-radius:6px;border:1px solid
     };
     const cab = (x, cls, rol, extra) =>
       '<tbody class="grp"><tr class="gh ' + cls + '"><td colspan="' + ncol + '"><span class="gi">' +
-      '<span class="gn">' + esc(x.nombre) + '</span> <span class="gc">' + [...x.codigos].sort().map(esc).join(' + ') + '</span>' +
+      '<span class="gn" title="' + esc([...x.codigos].sort().join(' + ')) + '">' + esc(x.nombre) + '</span>' +
       rol + ' <span class="gs">' + (x.jugadores.length ? txt(cuenta(x.jugadores, ult)) : 'sus jugadores no entran en este filtro') + '</span>' + (extra || '') +
       '</span></td></tr></tbody>';
     const pintaAgente = (x, padre) => {
