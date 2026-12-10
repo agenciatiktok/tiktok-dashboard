@@ -19,6 +19,7 @@
 <title>Batallas — Operador</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="comun.js?v=20261205a"></script>
+<script src="hora-ampm.js?v=20261209a"></script>
 <script src="umbral-vista.js?v=20261209b"></script>
 <style>
 :root{--bg:#0a0a0a;--surface:#141414;--surface2:#1e1e1e;--border:rgba(255,255,255,.16);--text:#fff;--muted:#b5b5b5;
@@ -173,6 +174,7 @@ a.lnk{color:var(--cyan)}
 <div class="toast" id="toast"></div>
 
 <script>
+document.addEventListener('DOMContentLoaded',()=>{ if(window.HoraAMPM) HoraAMPM.montar('bHora'); });  // [FIX 2026-12-09] AM/PM en celulares
 const LS='nexus_op_token';
 function lsGet(){try{return localStorage.getItem(LS)}catch(e){return null}}
 function lsSet(v){try{localStorage.setItem(LS,v)}catch(e){}}

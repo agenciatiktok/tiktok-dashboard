@@ -1,0 +1,47 @@
+// =====================================================================
+// hora-ampm.js — selector de hora a prueba de celulares  [FIX 2026-12-09]
+// El <input type="time"> nativo en algunos celulares (navegador de WhatsApp/TikTok)
+// no deja cambiar AM/PM. Esto lo cambia por 3 listas: Hora (1-12) · Min · AM/PM.
+// El input original se queda (oculto) con el MISMO id y su .value sigue dando/recibiendo
+// "HH:MM" en 24 h, así que el resto del código no cambia.
+// .value = '' mientras falte hora, minuto o AM/PM (nada se adivina).
+// =====================================================================
+(function(){
+  const st = document.createElement('style');
+  st.textContent = '.hampm{display:flex;gap:6px}.hampm select{flex:1;min-width:0}';
+  document.head.appendChild(st);
+  const pad = n => String(n).padStart(2,'0');
+  function montar(id){
+    const inp = document.getElementById(id);
+    if (!inp || inp.dataset.hampm) return;
+    inp.dataset.hampm = '1';
+    inp.type = 'hidden';
+    const box = document.createElement('div'); box.className = 'hampm';
+    const sh = document.createElement('select'), sm = document.createElement('select'), sa = document.createElement('select');
+    sh.innerHTML = '<option value="">Hora</option>' + Array.from({length:12},(_,i)=>'<option value="'+(i+1)+'">'+(i+1)+'</option>').join('');
+    sm.innerHTML = '<option value="">Min</option>' + Array.from({length:12},(_,i)=>'<option value="'+pad(i*5)+'">'+pad(i*5)+'</option>').join('');
+    sa.innerHTML = '<option value="">AM/PM</option><option value="AM">AM</option><option value="PM">PM</option>';
+    sh.setAttribute('aria-label','Hora'); sm.setAttribute('aria-label','Minutos'); sa.setAttribute('aria-label','AM o PM');
+    box.append(sh, sm, sa); inp.after(box);
+    const proto = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+    function leer(){
+      if (!sh.value || !sm.value || !sa.value) return '';
+      let h = Number(sh.value) % 12; if (sa.value === 'PM') h += 12;
+      return pad(h) + ':' + sm.value;
+    }
+    function poner(v){
+      const m = /^(\d{1,2}):(\d{2})/.exec(String(v || ''));
+      if (!m) { sh.value = ''; sm.value = ''; sa.value = ''; return; }
+      const h24 = Number(m[1]);
+      sh.value = String(h24 % 12 === 0 ? 12 : h24 % 12);
+      if (![...sm.options].some(o => o.value === m[2])) sm.add(new Option(m[2], m[2]));
+      sm.value = m[2];
+      sa.value = h24 >= 12 ? 'PM' : 'AM';
+    }
+    Object.defineProperty(inp, 'value', { configurable: true,
+      get(){ return leer(); },
+      set(v){ poner(v); proto.set.call(inp, leer()); } });
+    [sh, sm, sa].forEach(s => s.addEventListener('change', () => { proto.set.call(inp, leer()); inp.dispatchEvent(new Event('change', {bubbles:true})); }));
+  }
+  window.HoraAMPM = { montar };
+})();
