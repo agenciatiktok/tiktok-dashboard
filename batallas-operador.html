@@ -146,8 +146,17 @@ a.lnk{color:var(--cyan)}
     <div><label class="f">Tipo</label><select id="bTipo"></select></div>
   </div>
   <div class="g2">
-    <div><label class="f">Rival <span style="color:var(--warn)">(vacío = buscando rival)</span></label><input type="text" id="bRival" placeholder="Vacío = hay que buscarle rival"></div>
-    <div><label class="f">País del rival</label><input type="text" id="bPaisR"></div>
+    <div><label class="f">Rival</label>
+      <select id="bRivTipo"><option value="">Sin rival (hay que buscarle)</option><option value="ag">Es de la agencia</option><option value="ext">NO es de la agencia</option></select></div>
+    <div><label class="f">Nivel del rival (opcional)</label><input type="number" id="bRivNiv" min="0" max="999" placeholder="Ej. 25"></div>
+  </div>
+  <div class="g2" id="rRivalBox">
+    <div id="rRival" style="position:relative"><label class="f" id="bRivalL">Usuario del rival</label>
+      <input type="text" id="bRival" autocomplete="off" placeholder="Escribe el usuario">
+      <input type="hidden" id="bRivalId">
+      <div id="bRivRes" class="ac"></div>
+      <div class="sub" id="bRivSel" style="margin-top:4px"></div></div>
+    <div><label class="f">País del rival</label><select id="bPaisR"></select></div>
   </div>
   <div class="g2">
     <div><label class="f">Apoyamos a</label><input type="text" id="bApoy"></div>
@@ -183,7 +192,7 @@ function limpiarURL(){try{history.replaceState(null,'',window.location.pathname)
 const $ = id => document.getElementById(id);
 function escA(v){return esc(v).replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
 
-let TOKEN=null, SESION=null, CAT=null, JUGS=[], BATS=[], EDIT=null, APO=null;
+let TOKEN=null, SESION=null, CAT=null, JUGS=[], BATS=[], EDIT=null, APO=null, RIVS=[];
 const DIAS=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
 function mesLabel(k){const [y,m]=k.split('-');return MESES[Number(m)-1]+' '+y;}
 const ETQ={pendiente:'Pendiente',sin_rival:'Sin rival',confirmada:'Confirmada',hecha:'Hecha',cancelada:'Cancelada'};
@@ -227,7 +236,26 @@ async function entrar(tok,silencioso){
 function armarCatalogos(){
   $('bTipo').innerHTML=(CAT.tipos||[]).map(t=>'<option value="'+escA(t.clave)+'">'+esc(t.etiqueta)+'</option>').join('');
   $('bZona').innerHTML=(CAT.zonas||[]).map(z=>'<option value="'+escA(z.pais)+'|'+escA(z.estado||'')+'">'+esc((z.bandera||'')+' '+z.etiqueta)+'</option>').join('');
+  armarPaisesRival();
 }
+/* [V7 2026-12-10] Paises del rival: uno por pais (no por estado) */
+const NOM_PAIS={MX:'México',US:'Estados Unidos'};
+let PAISES=[];
+function armarPaisesRival(){
+  const m=new Map();
+  for(const z of (CAT.zonas||[])){
+    if(!m.has(z.pais)) m.set(z.pais,{pais:z.pais,bandera:z.bandera||'',nombre:NOM_PAIS[z.pais]||(z.estado?z.pais:z.etiqueta)});
+    if(!z.estado&&!NOM_PAIS[z.pais]) m.get(z.pais).nombre=z.etiqueta;
+  }
+  PAISES=[...m.values()].sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));
+  pintarPaisesRival('');
+}
+function pintarPaisesRival(actual){
+  let h='<option value="">—</option>'+PAISES.map(p=>'<option value="'+escA(p.pais)+'">'+esc(p.bandera+' '+p.nombre)+'</option>').join('');
+  if(actual&&!PAISES.some(p=>p.pais===actual)) h+='<option value="'+escA(actual)+'">'+esc(actual)+' (escrito a mano)</option>';
+  $('bPaisR').innerHTML=h;$('bPaisR').value=actual||'';
+}
+function paisCorto(c){const p=PAISES.find(x=>x.pais===c);return p?(p.bandera+' '+p.nombre):c;}
 
 /* ---------------- Batallas ---------------- */
 async function cargarBatallas(){
@@ -249,7 +277,7 @@ function pintarBatallas(){
   for(const b of xs){
     if(b.fecha!==dia){dia=b.fecha;h+='<div class="dia">'+esc(diaLabel(b.fecha))+'</div>';}
     const hl=b.hora_local?b.hora_local.slice(11):'';
-    const det=[b.tipo?('Tipo: '+b.tipo):'',b.rival?('vs '+b.rival+(b.pais_rival?' ('+b.pais_rival+')':'')):'Buscando rival',
+    const det=[b.tipo?('Tipo: '+b.tipo):'',b.rival?('vs '+(b.rival_apodo?b.rival_apodo+' ':'')+(b.rival_id_tiktok?'@'+String(b.rival).replace(/^@/,''):b.rival)+(b.pais_rival?' ('+paisCorto(b.pais_rival)+')':'')+(b.rival_nivel!=null?' · Nivel '+b.rival_nivel:'')+(b.rival_contrato?' · agencia '+b.rival_contrato:' · externo')):'Buscando rival',
       b.apoyamos_a?('Apoyamos a '+b.apoyamos_a):'',b.potenciadores===true?'Potenciadores':'',b.retos?('Retos: '+b.retos):'',
       b.duracion_min?(b.duracion_min+' min'):'',b.notas?('📝 '+b.notas):''].filter(Boolean).join(' · ');
     const activa=b.estatus!=='cancelada'&&b.estatus!=='hecha';
@@ -328,19 +356,21 @@ $('bJugQ').addEventListener('keydown',e=>{
 $('bJugRes').addEventListener('mousedown',e=>{const d=e.target.closest('div[data-i]');if(d){e.preventDefault();acElegir(acLista[Number(d.dataset.i)]);}});
 document.addEventListener('click',e=>{if(!e.target.closest('#rJug'))$('bJugRes').classList.remove('on');});
 function limpiarModal(){
-  ['bFecha','bHora','bRival','bPaisR','bApoy','bRetos','bNotas'].forEach(i=>$(i).value='');
+  ['bFecha','bHora','bRival','bRivalId','bRivNiv','bApoy','bRetos','bNotas'].forEach(i=>$(i).value='');
+  $('bRivTipo').value='';pintarPaisesRival('');rivTipo();
   $('bDur').value=5;$('bPot').value='';$('bEst').value='pendiente';$('mBatErr').textContent='';
   $('bTipo').value='oficial';
 }
 $('btnNueva').onclick=async()=>{
-  try{await asegurarJugadores();}catch(e){return toast(msgErr(e),true);}
+  try{await asegurarJugadores();await cargarRivales();}catch(e){return toast(msgErr(e),true);}
   EDIT=null;limpiarModal();opcionesJugadores();
   $('mBatT').textContent='Nueva batalla';$('mBatS').textContent='';
   $('rJug').style.display='block';$('bFecha').value=hoyISO();
   $('mBat').classList.add('on');
 };
-function abrirEditar(id){
+async function abrirEditar(id){
   const b=BATS.find(x=>x.id===id);if(!b)return;
+  try{await asegurarJugadores();await cargarRivales();}catch(e){return toast(msgErr(e),true);}
   EDIT=b;limpiarModal();
   $('mBatT').textContent='Editar batalla #'+b.id;
   $('mBatS').textContent='@'+String(b.usuario).replace(/^@/,'')+' · '+b.contrato_jugador;
@@ -350,7 +380,11 @@ function abrirEditar(id){
   $('bZona').value=(b.pais_jugador||'')+'|'+(b.estado_jugador||'');
   if(!$('bZona').value) $('mBatErr').textContent='La zona '+b.pais_jugador+(b.estado_jugador?'/'+b.estado_jugador:'')+' no está en el catálogo: elige una';
   $('bTipo').value=b.tipo||'oficial';
-  $('bRival').value=b.rival||'';$('bPaisR').value=b.pais_rival||'';$('bApoy').value=b.apoyamos_a||'';
+  $('bRivTipo').value=b.rival_id_tiktok?'ag':(b.rival?'ext':'');rivTipo();
+  if(b.rival_id_tiktok){$('bRivalId').value=b.rival_id_tiktok;$('bRival').value=(b.rival_apodo?b.rival_apodo+' · ':'')+'@'+String(b.rival).replace(/^@/,'')+(b.rival_contrato?' · '+b.rival_contrato:'');$('bRivSel').textContent='✔ Rival de la agencia';}
+  else $('bRival').value=b.rival||'';
+  $('bRivNiv').value=b.rival_nivel!=null?b.rival_nivel:'';
+  pintarPaisesRival(b.pais_rival||'');$('bApoy').value=b.apoyamos_a||'';
   $('bDur').value=b.duracion_min||5;$('bRetos').value=b.retos||'';
   $('bPot').value=b.potenciadores===true?'true':(b.potenciadores===false?'false':'');
   $('bNotas').value=b.notas||'';$('bEst').value=b.estatus;
@@ -366,6 +400,13 @@ $('mBatOk').onclick=async()=>{
   if(!$('bFecha').value){ $('mBatErr').textContent='Falta la fecha'; return; }
   const [pais,estado]=$('bZona').value.split('|');
   const pot=$('bPot').value===''?null:$('bPot').value==='true';
+  // [V7] rival
+  const rt=$('bRivTipo').value, rid=$('bRivalId').value, rtxt=$('bRival').value.trim();
+  const nivS=$('bRivNiv').value.trim();
+  if(nivS!==''&&!(/^\d{1,3}$/.test(nivS))){ $('mBatErr').textContent='Nivel del rival: número de 0 a 999'; return; }
+  const niv=nivS===''?null:Number(nivS);
+  if(rt==='ag'&&!rid){ $('mBatErr').textContent='Elige al rival de la lista (o cambia a "NO es de la agencia")'; return; }
+  if(rt==='ext'&&!rtxt){ $('mBatErr').textContent='Escribe el usuario del rival'; return; }
   $('mBatOk').disabled=true;
   try{
     if(!EDIT){
@@ -373,7 +414,8 @@ $('mBatOk').onclick=async()=>{
       await rpc('batalla_crear',{
         p_id_tiktok:$('bJug').value,p_fecha:$('bFecha').value||null,p_hora:$('bHora').value||null,
         p_pais:pais,p_estado:estado||null,p_tipo:$('bTipo').value,p_duracion_min:Number($('bDur').value)||null,
-        p_rival:$('bRival').value||null,p_pais_rival:$('bPaisR').value||null,p_apoyamos_a:$('bApoy').value||null,
+        p_rival:rt==='ext'?rtxt:null,p_rival_id_tiktok:rt==='ag'?rid:null,p_rival_nivel:rt?niv:null,
+        p_pais_rival:rt?($('bPaisR').value||null):null,p_apoyamos_a:$('bApoy').value||null,
         p_potenciadores:pot,p_retos:$('bRetos').value||null,p_notas:$('bNotas').value||null,p_estatus:$('bEst').value,p_canal:'web'});
       toast('Batalla creada');
     }else{
@@ -388,8 +430,12 @@ $('mBatOk').onclick=async()=>{
         c.pais=pais;c.estado=estado||'';
       }
       if($('bTipo').value!==(b.tipo||'')) c.tipo=$('bTipo').value;
-      if($('bRival').value!==(b.rival||'')) c.rival=$('bRival').value;
-      if($('bPaisR').value!==(b.pais_rival||'')) c.pais_rival=$('bPaisR').value;
+      if(rt==='ag'){ if(rid!==(b.rival_id_tiktok||'')) c.rival_id_tiktok=rid; }
+      else if(rt==='ext'){ if(rtxt!==(b.rival||'')||b.rival_id_tiktok){ c.rival=rtxt; c.rival_id_tiktok=''; } }
+      else if(b.rival||b.rival_id_tiktok){ c.rival=''; c.rival_id_tiktok=''; }
+      if(rt&&niv!==(b.rival_nivel==null?null:b.rival_nivel)) c.rival_nivel=niv===null?'':niv;
+      const pr=rt?$('bPaisR').value:'';
+      if(pr!==(b.pais_rival||'')) c.pais_rival=pr;
       if($('bApoy').value!==(b.apoyamos_a||'')) c.apoyamos_a=$('bApoy').value;
       if(Number($('bDur').value)!==Number(b.duracion_min)) c.duracion_min=Number($('bDur').value);
       if($('bRetos').value!==(b.retos||'')) c.retos=$('bRetos').value;
@@ -404,6 +450,63 @@ $('mBatOk').onclick=async()=>{
   }catch(e){$('mBatErr').textContent=msgErr(e);}
   finally{$('mBatOk').disabled=false;}
 };
+
+/* ---------------- [V7 2026-12-10] Rival: agencia (buscador) o externo (texto) ---------------- */
+async function cargarRivales(){ try{ RIVS=await rpc('batallas_rivales_listar')||[]; }catch(e){ RIVS=[]; } }
+function rivTipo(){
+  const t=$('bRivTipo').value;
+  $('rRivalBox').style.display=t?'grid':'none';
+  $('bRivNiv').disabled=!t; if(!t) $('bRivNiv').value='';
+  $('bRivalL').textContent=t==='ag'?'Rival de la agencia (escribe usuario, apodo o contrato)':'Usuario del rival (NO es de la agencia)';
+  $('bRival').placeholder=t==='ag'?'Empieza a escribir…':'Escribe el usuario, ej. @usuario';
+  $('bRivRes').classList.remove('on');
+}
+$('bRivTipo').addEventListener('change',()=>{ $('bRival').value='';$('bRivalId').value='';$('bRivSel').textContent='';rivTipo(); });
+let rvIdx=-1, rvLista=[];
+function jugadorActual(){ return EDIT?EDIT.id_tiktok:$('bJug').value; }
+function rivDe(usuario){ const k=String(usuario||'').replace(/^@/,'').toLowerCase(); return RIVS.find(r=>String(r.usuario).replace(/^@/,'').toLowerCase()===k); }
+function rvPintar(){
+  const t=$('bRivTipo').value, q=$('bRival').value.trim().toLowerCase().replace(/^@/,''), box=$('bRivRes');
+  if(t==='ag'){
+    const yo=jugadorActual();
+    rvLista=JUGS.filter(j=>j.id_tiktok!==yo&&(!q||[j.usuario,j.apodo,j.contrato,j.id_tiktok].some(v=>v&&String(v).toLowerCase().includes(q)))).slice(0,8)
+      .map(j=>({ag:true,j,txt:(j.apodo?'<b>'+esc(j.apodo)+'</b> · ':'')+esc(nombreJ(j))+' <small>· '+esc(j.contrato)+'</small>'}));
+  }else{
+    rvLista=RIVS.filter(r=>!r.es_agencia&&(!q||String(r.usuario).toLowerCase().includes(q))).slice(0,8)
+      .map(r=>({ag:false,r,txt:esc(r.usuario)+' <small>· '+esc(r.pais?paisCorto(r.pais):'sin país')+(r.nivel!=null?' · Nivel '+r.nivel:'')+'</small>'}));
+  }
+  if(!rvLista.length){ if(t==='ag'){box.innerHTML='<div><small>Sin coincidencias en la agencia</small></div>';box.classList.add('on');} else box.classList.remove('on'); rvIdx=-1; return; }
+  rvIdx=Math.min(Math.max(rvIdx,0),rvLista.length-1);
+  box.innerHTML=rvLista.map((x,i)=>'<div data-i="'+i+'" class="'+(i===rvIdx?'sel':'')+'">'+x.txt+'</div>').join('');
+  box.classList.add('on');
+}
+function rvPrellenar(usuario){
+  const r=rivDe(usuario); if(!r) return;
+  if(!$('bPaisR').value&&r.pais) pintarPaisesRival(r.pais);
+  if($('bRivNiv').value===''&&r.nivel!=null) $('bRivNiv').value=r.nivel;
+}
+function rvElegir(x){
+  if(x.ag){
+    const j=x.j; $('bRivalId').value=j.id_tiktok;
+    $('bRival').value=(j.apodo?j.apodo+' · ':'')+nombreJ(j)+' · '+j.contrato;
+    $('bRivSel').textContent='✔ Rival de la agencia'; rvPrellenar(j.usuario);
+  }else{
+    $('bRival').value=x.r.usuario; $('bRivSel').textContent='Rival ya usado antes'; rvPrellenar(x.r.usuario);
+  }
+  $('bRivRes').classList.remove('on');
+}
+$('bRival').addEventListener('input',()=>{ $('bRivalId').value='';$('bRivSel').textContent='';rvIdx=0;rvPintar(); });
+$('bRival').addEventListener('focus',()=>{ if(!$('bRivalId').value){rvIdx=0;rvPintar();} });
+$('bRival').addEventListener('blur',()=>{ if($('bRivTipo').value==='ext') rvPrellenar($('bRival').value.trim()); });
+$('bRival').addEventListener('keydown',e=>{
+  if(!$('bRivRes').classList.contains('on')) return;
+  if(e.key==='ArrowDown'){e.preventDefault();rvIdx=Math.min(rvIdx+1,rvLista.length-1);rvPintar();}
+  else if(e.key==='ArrowUp'){e.preventDefault();rvIdx=Math.max(rvIdx-1,0);rvPintar();}
+  else if(e.key==='Enter'){e.preventDefault();if(rvLista[rvIdx])rvElegir(rvLista[rvIdx]);}
+  else if(e.key==='Escape'){$('bRivRes').classList.remove('on');}
+});
+$('bRivRes').addEventListener('mousedown',e=>{const d=e.target.closest('div[data-i]');if(d){e.preventDefault();rvElegir(rvLista[Number(d.dataset.i)]);}});
+document.addEventListener('click',e=>{if(!e.target.closest('#rRival'))$('bRivRes').classList.remove('on');});
 
 /* ---------------- Jugadores ----------------
    Solo jugadores presentes, solo el ultimo mes con datos, agrupados por contrato
