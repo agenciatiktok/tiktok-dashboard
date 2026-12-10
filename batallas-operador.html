@@ -67,6 +67,12 @@ main{padding:12px 14px 60px;max-width:1100px;margin:0 auto}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#000;border:2px solid var(--cyan);padding:10px 16px;border-radius:20px;z-index:99;display:none;max-width:90vw}
 .toast.mal{border-color:var(--pink);color:var(--bad)}
+.ac{display:none;position:absolute;left:0;right:0;top:100%;z-index:60;background:var(--surface2);border:1px solid var(--cyan);border-radius:var(--radius);max-height:260px;overflow:auto;margin-top:2px}
+.ac.on{display:block}
+.ac div{padding:9px 11px;cursor:pointer;border-bottom:1px solid var(--border);font-size:14px}
+.ac div:last-child{border-bottom:0}
+.ac div.sel,.ac div:hover{background:rgba(0,242,234,.18)}
+.ac small{color:var(--muted)}
 table{border-collapse:collapse;width:100%}
 th,td{padding:7px 9px;border-bottom:1px solid var(--border);text-align:left;font-size:14px}
 th{color:var(--muted);font-size:12px}
@@ -122,7 +128,11 @@ a.lnk{color:var(--cyan)}
 <!-- Modal batalla (crear / editar) -->
 <div class="modal" id="mBat"><div class="in">
   <h2 id="mBatT">Nueva batalla</h2><div class="sub" id="mBatS"></div>
-  <div id="rJug"><label class="f">Jugador</label><select id="bJug"></select></div>
+  <div id="rJug" style="position:relative"><label class="f">Jugador (escribe usuario, apodo o contrato)</label>
+    <input type="text" id="bJugQ" autocomplete="off" placeholder="Empieza a escribir…">
+    <input type="hidden" id="bJug">
+    <div id="bJugRes" class="ac"></div>
+    <div class="sub" id="bJugSel" style="margin-top:4px"></div></div>
   <div class="g2">
     <div><label class="f">Fecha</label><input type="date" id="bFecha"></div>
     <div><label class="f" id="bHoraL">Hora (en el país del jugador)</label><input type="time" id="bHora"></div>
@@ -132,7 +142,7 @@ a.lnk{color:var(--cyan)}
     <div><label class="f">Tipo</label><select id="bTipo"></select></div>
   </div>
   <div class="g2">
-    <div><label class="f">Rival</label><input type="text" id="bRival"></div>
+    <div><label class="f">Rival <span style="color:var(--warn)">(vacío = buscando rival)</span></label><input type="text" id="bRival" placeholder="Vacío = hay que buscarle rival"></div>
     <div><label class="f">País del rival</label><input type="text" id="bPaisR"></div>
   </div>
   <div class="g2">
@@ -177,9 +187,10 @@ const $ = id => document.getElementById(id);
 
 let TOKEN=null, SESION=null, CAT=null, JUGS=[], BATS=[], EDIT=null, APO=null;
 const DIAS=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+function mesLabel(k){const [y,m]=k.split('-');return MESES[Number(m)-1]+' '+y;}
 const ETQ={pendiente:'Pendiente',sin_rival:'Sin rival',confirmada:'Confirmada',hecha:'Hecha',cancelada:'Cancelada'};
 
-function toast(t,mal){const e=$('toast');e.textContent=t;e.className='toast'+(mal?' mal':'');e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',mal?6000:2500);}
+function toast(t,mal){const e=$('toast');e.textContent=t;e.className='toast'+(mal?' mal':'');e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',mal?6000:(t.length>40?6000:2500));}
 function msgErr(e){let m=String((e&&e.message)||e);return m.replace(/^.*?:\s*/,'')===''?m:m;}
 async function rpc(fn,args){
   const {data,error}=await sb.rpc(fn,Object.assign({p_token:TOKEN},args||{}));
@@ -275,14 +286,14 @@ $('lista').addEventListener('click',async ev=>{
       await rpc('batalla_cambiar',{p_id:id,p_cambios:{estatus:bt.dataset.e}});
       toast('Listo: '+ETQ[bt.dataset.e]);await cargarBatallas();
     }
-  }catch(e){toast(msgErr(e),true);}
+  }catch(e){toast(msgErr(e),true);bt.disabled=false;}
 });
 async function mostrarMensaje(id){
   const t=await rpc('batalla_mensaje',{p_id:id});
   $('msgTxt').value=t||'';$('mMsg').classList.add('on');
-  try{await navigator.clipboard.writeText(t);toast('Mensaje copiado');}catch(e){}
+  try{await navigator.clipboard.writeText(t);toast('Mensaje copiado. Al publicarlo, pasa la batalla a Sin rival o Confirmada');}catch(e){}
 }
-$('msgCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('msgTxt').value);toast('Mensaje copiado');}catch(e){$('msgTxt').select();toast('Selecciona y copia a mano',true);}};
+$('msgCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('msgTxt').value);toast('Mensaje copiado. Al publicarlo, pasa la batalla a Sin rival o Confirmada');}catch(e){$('msgTxt').select();toast('Selecciona y copia a mano',true);}};
 $('msgCerrar').onclick=()=>$('mMsg').classList.remove('on');
 
 /* ---------------- Crear / editar ---------------- */
@@ -290,9 +301,34 @@ async function asegurarJugadores(){
   if(JUGS.length) return;
   JUGS=await rpc('batallas_jugadores')||[];
 }
-function opcionesJugadores(){
-  $('bJug').innerHTML='<option value="">— elige jugador —</option>'+JUGS.map(j=>'<option value="'+esc(j.id_tiktok)+'">'+esc((j.apodo?j.apodo+' · ':'')+'@'+String(j.usuario).replace(/^@/,'')+' · '+j.contrato)+'</option>').join('');
+/* Autocompletado de jugador: filtra mientras escribes (usuario, apodo, contrato, ID) */
+let acIdx=-1, acLista=[];
+function nombreJ(j){const u=String(j.usuario||'').replace(/^@/,'');return u?'@'+u:'(sin usuario) '+j.id_tiktok;}
+function acPintar(){
+  const q=$('bJugQ').value.trim().toLowerCase();
+  acLista=(q?JUGS.filter(j=>[j.usuario,j.apodo,j.contrato,j.id_tiktok].some(v=>v&&String(v).toLowerCase().includes(q))):JUGS).slice(0,8);
+  const box=$('bJugRes');
+  if(!acLista.length){box.innerHTML='<div><small>Sin coincidencias</small></div>';box.classList.add('on');acIdx=-1;return;}
+  acIdx=Math.min(Math.max(acIdx,0),acLista.length-1);
+  box.innerHTML=acLista.map((j,i)=>'<div data-i="'+i+'" class="'+(i===acIdx?'sel':'')+'">'+(j.apodo?'<b>'+esc(j.apodo)+'</b> · ':'')+esc(nombreJ(j))+' <small>· '+esc(j.contrato)+'</small></div>').join('');
+  box.classList.add('on');
 }
+function acElegir(j){
+  $('bJug').value=j.id_tiktok;$('bJugQ').value=(j.apodo?j.apodo+' · ':'')+nombreJ(j)+' · '+j.contrato;
+  $('bJugSel').textContent='✔ Jugador elegido';$('bJugRes').classList.remove('on');
+}
+function opcionesJugadores(){$('bJug').value='';$('bJugQ').value='';$('bJugSel').textContent='';$('bJugRes').classList.remove('on');acIdx=-1;}
+$('bJugQ').addEventListener('input',()=>{$('bJug').value='';$('bJugSel').textContent='';acIdx=0;acPintar();});
+$('bJugQ').addEventListener('focus',()=>{if(!$('bJug').value){acIdx=0;acPintar();}});
+$('bJugQ').addEventListener('keydown',e=>{
+  if(!$('bJugRes').classList.contains('on')) return;
+  if(e.key==='ArrowDown'){e.preventDefault();acIdx=Math.min(acIdx+1,acLista.length-1);acPintar();}
+  else if(e.key==='ArrowUp'){e.preventDefault();acIdx=Math.max(acIdx-1,0);acPintar();}
+  else if(e.key==='Enter'){e.preventDefault();if(acLista[acIdx])acElegir(acLista[acIdx]);}
+  else if(e.key==='Escape'){$('bJugRes').classList.remove('on');}
+});
+$('bJugRes').addEventListener('mousedown',e=>{const d=e.target.closest('div[data-i]');if(d){e.preventDefault();acElegir(acLista[Number(d.dataset.i)]);}});
+document.addEventListener('click',e=>{if(!e.target.closest('#rJug'))$('bJugRes').classList.remove('on');});
 function limpiarModal(){
   ['bFecha','bHora','bRival','bPaisR','bApoy','bRetos','bNotas'].forEach(i=>$(i).value='');
   $('bDur').value=5;$('bPot').value='';$('bEst').value='pendiente';$('mBatErr').textContent='';
@@ -348,7 +384,11 @@ $('mBatOk').onclick=async()=>{
       const fa=b.hora_local?b.hora_local.slice(0,10):b.fecha, ho=b.hora_local?b.hora_local.slice(11,16):'';
       if($('bFecha').value!==fa) c.fecha=$('bFecha').value;
       if($('bHora').value!==ho) c.hora=$('bHora').value;
-      if(pais!==b.pais_jugador||(estado||'')!==(b.estado_jugador||'')){c.pais=pais;c.estado=estado||'';}
+      if(pais!==b.pais_jugador||(estado||'')!==(b.estado_jugador||'')){
+        // confirm() es modal: se queda hasta que la persona acepte o cancele
+        if(!confirm('Cambiar el país mueve la hora real de la batalla.\n\nPara corregir el país SIN mover la hora, avisa a Ángel (script).\n\n¿Cambiar el país de todos modos?')) return;
+        c.pais=pais;c.estado=estado||'';
+      }
       if($('bTipo').value!==(b.tipo||'')) c.tipo=$('bTipo').value;
       if($('bRival').value!==(b.rival||'')) c.rival=$('bRival').value;
       if($('bPaisR').value!==(b.pais_rival||'')) c.pais_rival=$('bPaisR').value;
@@ -368,46 +408,50 @@ $('mBatOk').onclick=async()=>{
 };
 
 /* ---------------- Jugadores ----------------
-   Universo: umbral_matriz(todos) = todo jugador con contrato (A y B), incluye inactivos.
-   Se le suma el apodo/activo de batallas_jugadores. Sin diamantes (la RPC no los manda). */
-let UMB=null, UNI=null;
+   Solo jugadores ACTIVOS de la agencia (batallas_jugadores). Sin inactivos.
+   Una sola columna de Umbral: el ultimo mes con datos de la matriz, del sistema
+   que corresponde a su contrato (A... = Nexus, B... = Vertex). Sin diamantes. */
+let UMB=null, UNI=null, UMB_MES=null;
 function hm(n){return Math.floor(n/60)+'h '+String(n%60).padStart(2,'0')+'m';}
 async function asegurarUniverso(){
   if(UNI) return;
   await asegurarJugadores();
-  if(!UMB) UMB=await rpc('umbral_matriz',{p_solo_presentes:false});
-  const act=new Map(JUGS.map(j=>[String(j.id_tiktok),j]));
-  const m=new Map();
-  for(const u of (UMB.jugadores||[])){
-    const id=String(u.id), a=act.get(id), prev=m.get(id);
-    const fila=prev||{id_tiktok:id,usuario:u.u,contrato:u.c,nombre:u.n,apodo:a?a.apodo:null,activo:!!a,umb:{}};
-    fila.umb[u.s]=u; if(!prev) m.set(id,fila);
+  if(!UMB){
+    try{ UMB=await rpc('umbral_matriz',{p_solo_presentes:false}); }catch(e){ UMB={jugadores:[],meses:[]}; }
   }
-  for(const a of JUGS){ if(!m.has(String(a.id_tiktok))) m.set(String(a.id_tiktok),{id_tiktok:String(a.id_tiktok),usuario:a.usuario,contrato:a.contrato,nombre:a.contrato,apodo:a.apodo,activo:true,umb:{}}); }
-  UNI=[...m.values()].sort((x,y)=>(y.activo-x.activo)||String(x.contrato).localeCompare(String(y.contrato))||String(x.usuario).localeCompare(String(y.usuario)));
+  const ms=(UMB.meses||[]).slice().sort();
+  // ultimo mes CERRADO con datos (si todos estan abiertos, el ultimo)
+  UMB_MES=ms.length?ms[ms.length-1]:null;
+  const por=new Map();
+  for(const u of (UMB.jugadores||[])){ const k=String(u.id); if(!por.has(k)) por.set(k,{}); por.get(k)[u.s]=u; }
+  UNI=JUGS.map(j=>{
+    const o=por.get(String(j.id_tiktok))||{};
+    const sis=String(j.contrato||'').charAt(0).toUpperCase();        // A o B segun su contrato
+    return Object.assign({},j,{umb:o[sis]||o.A||o.B||null});
+  }).sort((x,y)=>String(x.contrato).localeCompare(String(y.contrato))||String(x.usuario).localeCompare(String(y.usuario)));
 }
 function celdaUmb(u){
-  if(!u) return '<td class="sub">—</td>';
-  const ks=Object.keys(u.m||{}).sort(); const k=ks[ks.length-1]; const x=k?u.m[k]:null;
-  let ult='—';
+  if(!u||!UMB_MES) return '<td class="sub">—</td>';
+  const x=(u.m||{})[UMB_MES];
+  let t='—';
   if(x&&x.d!=null&&x.n!=null){
-    const t=x.d+'d / '+hm(x.n);
-    ult = x.c===null||x.c===undefined ? t : (x.x!==true ? '⏳ '+t : (x.c ? '✅ '+t : '❌ '+t));
+    const v=x.d+'d / '+hm(x.n);
+    t = x.c===null||x.c===undefined ? v : (x.x!==true ? '⏳ '+v : (x.c ? '✅ '+v : '❌ '+v));
   }
-  return '<td>'+esc(u.s)+': '+esc(ult)+'<div class="sub">'+(u.pct==null?'—':Number(u.pct).toFixed(1)+'%')+' · racha '+(u.ra??'—')+' / máx '+(u.rm??'—')+'</div></td>';
+  return '<td>'+esc(t)+'<div class="sub">'+(u.pct==null?'—':Number(u.pct).toFixed(1)+'% cumplió')+' · racha fallando '+(u.ra??'—')+'</div></td>';
 }
 async function pintarJugadores(){
   $('jugs').innerHTML='<div class="vacio">Cargando…</div>';
   try{await asegurarUniverso();}catch(e){$('jugs').innerHTML='<div class="vacio">No se pudo cargar: '+esc(msgErr(e))+'</div>';return;}
   const q=$('jBusca').value.trim().toLowerCase();
-  // sin busqueda: solo activos; con busqueda: todos (incluye inactivos)
-  const xs=UNI.filter(j=>q ? [j.usuario,j.apodo,j.contrato,j.nombre,j.id_tiktok].some(v=>v&&String(v).toLowerCase().includes(q)) : j.activo);
+  const xs=UNI.filter(j=>!q||[j.usuario,j.apodo,j.contrato,j.id_tiktok].some(v=>v&&String(v).toLowerCase().includes(q)));
   if(!xs.length){$('jugs').innerHTML='<div class="vacio">Sin resultados</div>';return;}
   const MAX=400, ver=xs.slice(0,MAX);
-  $('jugs').innerHTML='<div class="sub" style="margin-bottom:6px">'+xs.length+(q?' jugadores (incluye inactivos)':' jugadores activos · busca para ver inactivos')+(xs.length>MAX?' · mostrando '+MAX:'')+
-    ' · <a class="lnk" href="matriz-umbral.html">Matriz completa</a></div><div style="overflow:auto"><table><thead><tr><th>Usuario</th><th>Apodo</th><th>Contrato</th><th>Umbral A (último mes)</th><th>Umbral B (último mes)</th><th></th></tr></thead><tbody>'+
-    ver.map(j=>'<tr><td>@'+esc(String(j.usuario).replace(/^@/,''))+(j.activo?'':' <span class="est hecha">inactivo</span>')+'</td><td>'+esc(j.apodo||'—')+'</td><td>'+esc(j.nombre&&j.nombre!==j.contrato?j.nombre+' ('+j.contrato+')':j.contrato)+'</td>'+
-      celdaUmb(j.umb.A)+celdaUmb(j.umb.B)+
+  const mesTxt=UMB_MES?mesLabel(UMB_MES):'';
+  $('jugs').innerHTML='<div class="sub" style="margin-bottom:6px">'+xs.length+' jugadores activos'+(xs.length>MAX?' · mostrando '+MAX:'')+
+    ' · <a class="lnk" href="matriz-umbral.html">Matriz completa</a></div><div style="overflow:auto"><table><thead><tr><th>Usuario</th><th>Apodo</th><th>Contrato</th><th>Umbral '+esc(mesTxt)+'</th><th></th></tr></thead><tbody>'+
+    ver.map(j=>'<tr><td>'+esc(nombreJ(j))+'</td><td>'+esc(j.apodo||'—')+'</td><td>'+esc(j.contrato)+'</td>'+
+      celdaUmb(j.umb)+
       '<td><button class="mini" data-id="'+esc(j.id_tiktok)+'">✏️ Apodo</button></td></tr>').join('')+'</tbody></table></div>';
 }
 $('jugs').addEventListener('click',ev=>{
