@@ -19,7 +19,7 @@
 <title>Batallas — Operador</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="comun.js?v=20261205a"></script>
-<script src="umbral-vista.js?v=20261209a"></script>
+<script src="umbral-vista.js?v=20261209b"></script>
 <style>
 :root{--bg:#0a0a0a;--surface:#141414;--surface2:#1e1e1e;--border:rgba(255,255,255,.16);--text:#fff;--muted:#b5b5b5;
 --cyan:#00f2ea;--pink:#fe2c55;--ok:#25f4ee;--bad:#ff8a9b;--warn:#ffd400;--radius:10px;
@@ -413,15 +413,13 @@ async function pintarJugadores(){
     el.innerHTML='<div class="vacio">Cargando…</div>';
     try{ UMB=await rpc('umbral_matriz',{p_solo_presentes:true}); }
     catch(e){ el.innerHTML='<div class="vacio">No se pudo cargar: '+esc(msgErr(e))+'</div>'; return; }
-    const cs=new Map();
-    (UMB.jugadores||[]).forEach(j=>{const k=j.n||j.c; if(!cs.has(k)) cs.set(k,new Set()); cs.get(k).add(j.c);});
-    $('jCon').innerHTML='<option value="">Todos</option>'+[...cs.entries()].sort((a,b)=>String(a[0]).localeCompare(String(b[0]),'es'))
-      .map(([n,c])=>'<option value="'+escA(n)+'">'+esc(n)+' ('+[...c].sort().map(esc).join(' + ')+')</option>').join('');
+    $('jCon').innerHTML='<option value="">Todos</option>'+UmbralVista.opcionesContrato(UMB)
+      .map(o=>'<option value="'+escA(o.nombre)+'">'+esc(o.etiqueta)+'</option>').join('');
   }
-  const q=$('jBusca').value.trim().toLowerCase(), fc=$('jCon').value;
+  const q=$('jBusca').value.trim().toLowerCase(), fc=$('jCon').value, fr=fc?UmbralVista.redDe(UMB,fc):null;
   const ult=(UMB.meses||[]).slice().sort().pop();
   const js=(UMB.jugadores||[]).filter(j=>{
-    if(fc && (j.n||j.c)!==fc) return false;
+    if(fr && !fr.has(j.n||j.c)) return false;
     if(q && !(String(j.u).toLowerCase().includes(q)||String(j.id).includes(q))) return false;
     return true;
   });

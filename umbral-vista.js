@@ -8,6 +8,9 @@
 // - Agrupa por CONTRATO UNIDO: el nombre (n) ya viene unificado por la RPC
 //   (A001 y su par B002 → JAVACO), así que un bloque = un contrato real con
 //   todos sus códigos A/B.
+// - [UPDATE 2026-12-09] JERARQUÍA (llave 'jer' de la RPC, sale de jerarquia_contratos):
+//   primero LÍDERES (👑, de red más grande a más chica) con sus AGENTES debajo
+//   (↳ "agente de X"), al final INDEPENDIENTES. Cada bloque dice su papel en texto.
 // - Rojo solo con cumple=false y cerrado=true; mes abierto neutro ⏳; sin renglón "—".
 // Requiere esc() y MESES de comun.js.
 // =====================================================================
@@ -34,6 +37,17 @@ table.umb tr.gh td{background:#1d2b2b;border-top:2px solid #00f2ea;padding:10px;
 table.umb .gn{font-size:15px;font-weight:700;color:#fff}
 table.umb .gc{font-size:12px;color:#00f2ea;margin-left:6px;font-weight:700}
 table.umb .gs{font-size:12px;color:var(--muted);margin-left:10px}
+table.umb tr.gh.lider td{background:#2b2610;border-top:3px solid #ffd400}
+table.umb tr.gh.agente td{background:#16222a;border-top:1px solid #4a6b7a}
+table.umb tr.gh.agente td .gi{padding-left:26px;display:inline-block}
+table.umb tr.gh.indep td{background:#1f1f24;border-top:2px solid #777}
+table.umb tr.sec td{background:#000;color:#fff;font-weight:800;font-size:13px;letter-spacing:1px;padding:12px 10px;position:sticky;left:0;border-top:2px solid #fff}
+table.umb .rol{font-size:11px;font-weight:800;padding:2px 7px;border-radius:6px;margin-left:8px;letter-spacing:.5px}
+table.umb .rol.l{background:#ffd400;color:#000}
+table.umb .rol.a{background:#9fd8ff;color:#000}
+table.umb .rol.i{background:#ddd;color:#000}
+table.umb .red{display:block;font-size:12px;color:#ffe680;margin-top:4px}
+table.umb tr.ag td.u{padding-left:26px}
 table.umb .tag{font-size:10px;padding:1px 5px;border-radius:6px;border:1px solid var(--border);color:var(--muted)}
 `;
     document.head.appendChild(st);
@@ -85,7 +99,38 @@ table.umb .tag{font-size:10px;padding:1px 5px;border-radius:6px;border:1px solid
       .sort((a,b) => String(a.nombre).localeCompare(String(b.nombre), 'es'));
   }
 
-  // opts: { meses: 'ultimo' | 'todos', colapsado: bool }
+  // Arbol de contratos unidos con la jerarquia (data.jer). Usa TODOS los jugadores
+  // para saber nombres/codigos/padres; 'jugs' (lo filtrado) para lo que se pinta.
+  function arbol(data, jugs){
+    const nodos = new Map(), codNom = new Map();
+    const nodo = n => { if (!nodos.has(n)) nodos.set(n, { nombre: n, codigos: new Set(), jugadores: [], padre: null, hijos: [] }); return nodos.get(n); };
+    for (const j of (data.jugadores || [])) { const n = j.n || j.c; nodo(n).codigos.add(j.c); codNom.set(j.c, n); }
+    const jer = data.jer || {};
+    for (const c in jer) {
+      const e = jer[c] || {}; if (!e.rn) continue;
+      const hijo = codNom.get(c) || e.n || c;
+      if (hijo === e.rn) continue;
+      const h = nodo(hijo); h.codigos.add(c);
+      const p = nodo(e.rn); if (e.r) p.codigos.add(e.r);
+      if (!h.padre) h.padre = e.rn;
+    }
+    // evita ciclos: si subiendo regreso a mi mismo, corto
+    for (const x of nodos.values()) {
+      let p = x.padre, n = 0; while (p && n < 20) { if (p === x.nombre) { x.padre = null; break; } p = (nodos.get(p) || {}).padre; n++; }
+    }
+    for (const x of nodos.values()) if (x.padre && nodos.has(x.padre)) nodos.get(x.padre).hijos.push(x); else x.padre = null;
+    for (const j of jugs) nodo(j.n || j.c).jugadores.push(j);
+    return nodos;
+  }
+  function cuenta(js, ult){
+    let ok = 0, bad = 0, open = 0;
+    for (const j of js) { const x = (j.m||{})[ult]; if (!x || x.c == null) continue; if (x.x !== true) open++; else if (x.c) ok++; else bad++; }
+    return { n: js.length, ok, bad, open };
+  }
+  function red(x){ let js = x.jugadores.slice(); for (const h of x.hijos) js = js.concat(red(h)); return js; }
+  function txt(c){ return c.n + (c.n === 1 ? ' jugador' : ' jugadores') + ' · ✅ ' + c.ok + ' · ❌ ' + c.bad + (c.open ? ' · ⏳ ' + c.open : ''); }
+
+  // opts: { meses: 'ultimo' | 'todos' }
   function render(el, data, jugs, opts){
     opts = opts || {};
     const todos = (data.meses || []).slice().sort();
@@ -93,23 +138,25 @@ table.umb .tag{font-size:10px;padding:1px 5px;border-radius:6px;border:1px solid
     const meses = opts.meses === 'todos' ? todos.slice().reverse() : (ult ? [ult] : []);
     const conFalta = opts.meses !== 'todos' && estadoMes(data).abierto;  // 'Le falta' solo sirve con el mes abierto
     if (!jugs.length) { el.innerHTML = '<div class="vacio">Sin resultados</div>'; return; }
-    const gs = grupos(jugs);
-    // los codigos del encabezado salen de TODO el contrato, no solo de lo filtrado
-    const codsTodos = new Map(); for (const g of grupos(data.jugadores || [])) codsTodos.set(g.nombre, g.codigos);
+    const nodos = arbol(data, jugs);
+    const full = arbol(data, data.jugadores || []);   // conteo real de agentes aunque haya filtro
+    const nAg = n => ((full.get(n) || {}).hijos || []).filter(k => red(k).length > 0).length;
     const ncol = 2 + meses.length + (opts.meses === 'todos' ? 3 : (conFalta ? 1 : 0));
+    const tam = x => red(x).length;
+    const orden = (a,b) => tam(b) - tam(a) || String(a.nombre).localeCompare(String(b.nombre), 'es');
+    const raices = [...nodos.values()].filter(x => !x.padre && tam(x) > 0);
+    const lideres = raices.filter(x => x.hijos.some(h => tam(h) > 0)).sort(orden);
+    const indeps = raices.filter(x => !x.hijos.some(h => tam(h) > 0)).sort(orden);
+
     let h = '<table class="umb"><thead><tr><th class="u">Usuario</th><th>Sist.</th>' +
       meses.map(k => '<th>' + esc(mesLabel(k)) + '</th>').join('') +
       (opts.meses === 'todos' ? '<th>% cumpl.</th><th>Racha fallando</th><th>Racha máx.</th>' : (conFalta ? '<th>Le falta</th>' : '')) +
       '</tr></thead>';
-    for (const g of gs) {
-      let ok = 0, bad = 0, open = 0;
-      for (const j of g.jugadores) { const x = (j.m||{})[ult]; if (!x || x.c == null) continue; if (x.x !== true) open++; else if (x.c) ok++; else bad++; }
-      h += '<tbody class="grp"><tr class="gh"><td colspan="' + ncol + '">' +
-        '<span class="gn">' + esc(g.nombre) + '</span> <span class="gc">' + (codsTodos.get(g.nombre) || g.codigos).map(esc).join(' + ') + '</span>' +
-        ' <span class="gs">' + g.jugadores.length + (g.jugadores.length === 1 ? ' jugador' : ' jugadores') + ' · ✅ ' + ok + ' · ❌ ' + bad + (open ? ' · ⏳ ' + open : '') + '</span></td></tr></tbody><tbody>';
-      const js = g.jugadores.slice().sort((a,b) => (a.o ?? 1e9) - (b.o ?? 1e9) || String(a.u).localeCompare(String(b.u)));
+    const filas = (x, esAg) => {
+      let r = '<tbody>';
+      const js = x.jugadores.slice().sort((a,b) => (a.o ?? 1e9) - (b.o ?? 1e9) || String(a.u).localeCompare(String(b.u)));
       for (const j of js) {
-        h += '<tr><td class="u" title="' + esc(j.id) + '">' + esc(j.u) + (j.p ? '' : ' <span class="tag">no presente</span>') + '</td>' +
+        r += '<tr' + (esAg ? ' class="ag"' : '') + '><td class="u" title="' + esc(j.id) + '">' + esc(j.u) + (j.p ? '' : ' <span class="tag">no presente</span>') + '</td>' +
           '<td class="k c">' + esc(j.s) + ' · ' + esc(j.c) + '</td>' +
           meses.map(k => celda((j.m||{})[k])).join('') +
           (opts.meses === 'todos'
@@ -117,10 +164,55 @@ table.umb .tag{font-size:10px;padding:1px 5px;border-radius:6px;border:1px solid
             : (conFalta ? faltan((j.m||{})[ult]) : '')) +
           '</tr>';
       }
-      h += '</tbody>';
+      return r + '</tbody>';
+    };
+    const cab = (x, cls, rol, extra) =>
+      '<tbody class="grp"><tr class="gh ' + cls + '"><td colspan="' + ncol + '"><span class="gi">' +
+      '<span class="gn">' + esc(x.nombre) + '</span> <span class="gc">' + [...x.codigos].sort().map(esc).join(' + ') + '</span>' +
+      rol + ' <span class="gs">' + (x.jugadores.length ? txt(cuenta(x.jugadores, ult)) : 'sus jugadores no entran en este filtro') + '</span>' + (extra || '') +
+      '</span></td></tr></tbody>';
+    const pintaAgente = (x, padre) => {
+      const hs = x.hijos.filter(k => tam(k) > 0).sort(orden);
+      let r = cab(x, 'agente', ' <span class="rol a">↳ AGENTE DE ' + esc(padre) + '</span>' +
+        (nAg(x.nombre) ? ' <span class="rol l">LÍDER DE ' + nAg(x.nombre) + '</span>' : ''));
+      r += filas(x, true);
+      for (const k of hs) r += pintaAgente(k, x.nombre);
+      return r;
+    };
+    if (lideres.length) {
+      h += '<tbody><tr class="sec"><td colspan="' + ncol + '">👑 LÍDERES Y SUS AGENTES</td></tr></tbody>';
+      for (const L of lideres) {
+        const hs = L.hijos.filter(k => tam(k) > 0).sort(orden);
+        h += cab(L, 'lider', ' <span class="rol l">👑 LÍDER · ' + nAg(L.nombre) + (nAg(L.nombre) === 1 ? ' agente' : ' agentes') + '</span>',
+          '<span class="red">Toda su red: ' + txt(cuenta(red(full.get(L.nombre) || L), ult)) + '</span>');
+        h += filas(L, false);
+        for (const k of hs) h += pintaAgente(k, L.nombre);
+      }
+    }
+    if (indeps.length) {
+      h += '<tbody><tr class="sec"><td colspan="' + ncol + '">INDEPENDIENTES (no dependen de nadie)</td></tr></tbody>';
+      for (const x of indeps) { h += cab(x, 'indep', ' <span class="rol i">INDEPENDIENTE</span>'); h += filas(x, false); }
     }
     el.innerHTML = h + '</table>';
   }
 
-  window.UmbralVista = { render, grupos, mesLabel, hm, estadoMes, etiquetaMes };
+  // Lista para los <select> de contrato, en el mismo orden que la tabla
+  function opcionesContrato(data){
+    const nodos = arbol(data, data.jugadores || []);
+    const tam = x => red(x).length, orden = (a,b) => tam(b) - tam(a) || String(a.nombre).localeCompare(String(b.nombre), 'es');
+    const out = [];
+    const add = (x, pref) => { out.push({ nombre: x.nombre, etiqueta: pref + x.nombre + ' (' + [...x.codigos].sort().join(' + ') + ')' });
+      x.hijos.filter(k => tam(k) > 0).sort(orden).forEach(k => add(k, pref ? pref : '   ↳ ')); };
+    const raices = [...nodos.values()].filter(x => !x.padre && tam(x) > 0).sort(orden);
+    raices.filter(x => x.hijos.some(h => tam(h) > 0)).forEach(x => add(x, ''));
+    raices.filter(x => !x.hijos.some(h => tam(h) > 0)).forEach(x => add(x, ''));
+    return out;
+  }
+  // Nombres que caen bajo un contrato (el mismo + toda su red), para filtrar por lider
+  function redDe(data, nombre){
+    const nodos = arbol(data, data.jugadores || []); const x = nodos.get(nombre); const s = new Set();
+    const rec = y => { s.add(y.nombre); y.hijos.forEach(rec); }; if (x) rec(x); else s.add(nombre); return s;
+  }
+
+  window.UmbralVista = { render, grupos, opcionesContrato, redDe, mesLabel, hm, estadoMes, etiquetaMes };
 })();
