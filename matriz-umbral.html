@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<!--
+  matriz-umbral.html — Matriz Umbral (solo operadores y admin)  [UMBRAL 2026-12-09]
+
+  REGLAS (acordadas con Vertex):
+  - La pagina SOLO MUESTRA. cumple, cerrado, pct y rachas vienen calculados
+    desde los scripts (ANALISIS_MATRIZ_NEXUS / VERTEX_MATRIZ_UMBRAL) y subidos
+    con SUBIR_UMBRAL_SUPABASE.py. Aqui no se calcula ninguna regla.
+  - Rojo SOLO si cumple=false Y cerrado=true. Mes abierto = neutro "en curso".
+    Mes sin renglon = "—" (no es fallo).
+  - Lee solo con la RPC umbral_matriz(token). Token de operador o admin.
+    Un token de contrato (pagos) NO sirve aqui.
+  - Nada depende solo del color: siempre lleva texto/icono (✅ ❌ ⏳ —).
+-->
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<title>Matriz Umbral</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="comun.js?v=20261205a"></script>
+<style>
+:root{--bg:#0a0a0a;--surface:#141414;--surface2:#1e1e1e;--border:rgba(255,255,255,.14);--text:#fff;--muted:#b5b5b5;
+--cyan:#00f2ea;--pink:#fe2c55;--ok-bg:rgba(37,244,238,.14);--ok-t:#25f4ee;--bad-bg:rgba(255,77,103,.22);--bad-t:#ff8a9b;
+--open-bg:rgba(255,255,255,.07);--radius:10px;--font:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:15px}
+#login{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:20px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:32px 26px;width:100%;max-width:360px;text-align:center}
+.card h1{font-size:19px;margin:0 0 6px}.card p{color:var(--muted);font-size:14px;margin:0 0 18px}
+input[type=text],input[type=password],select{width:100%;background:var(--surface2);border:1px solid var(--border);color:var(--text);font:inherit;padding:10px 12px;border-radius:var(--radius);outline:none}
+input:focus,select:focus,button:focus-visible{outline:2px solid #ffd400;outline-offset:1px}
+.btn{width:100%;margin-top:12px;background:linear-gradient(135deg,var(--cyan),var(--pink));border:0;color:#000;font:inherit;font-weight:700;padding:12px;border-radius:var(--radius);cursor:pointer}
+.err{color:var(--bad-t);font-size:13px;min-height:18px;margin-top:10px}
+#app{display:none}
+header{position:sticky;top:0;z-index:20;background:var(--surface);border-bottom:1px solid var(--border);padding:10px 14px}
+.top{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.top b{font-size:16px}.sub{color:var(--muted);font-size:12px}
+.filtros{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center}
+.filtros input[type=text]{width:190px}.filtros select{width:auto;min-width:130px}
+.filtros label{font-size:13px;color:var(--muted);display:flex;gap:5px;align-items:center;cursor:pointer}
+.mini{background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:7px 12px;border-radius:20px;cursor:pointer;font:inherit;font-size:13px}
+.leyenda{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:8px}
+.wrap{overflow:auto;max-height:calc(100vh - 150px)}
+table{border-collapse:separate;border-spacing:0;width:max-content;min-width:100%}
+th,td{padding:7px 10px;border-bottom:1px solid var(--border);border-right:1px solid var(--border);white-space:nowrap;font-size:13px}
+th{position:sticky;top:0;background:var(--surface);z-index:5;text-align:center;font-size:12px}
+td.u,th.u{position:sticky;left:0;background:var(--surface);z-index:6;text-align:left;min-width:170px;max-width:220px;overflow:hidden;text-overflow:ellipsis}
+th.u{z-index:8}
+td.k{color:var(--muted);font-size:12px}
+td.m{text-align:center;min-width:128px;font-variant-numeric:tabular-nums}
+td.ok{background:var(--ok-bg);color:var(--ok-t)}
+td.bad{background:var(--bad-bg);color:var(--bad-t);font-weight:700}
+td.open{background:var(--open-bg);color:var(--text)}
+td.nd{color:var(--muted);text-align:center}
+td.n{text-align:right}
+.tag{font-size:10px;padding:1px 5px;border-radius:6px;background:var(--surface2);border:1px solid var(--border);margin-left:5px;color:var(--muted)}
+.vacio{padding:40px;text-align:center;color:var(--muted)}
+</style>
+</head>
+<body>
+
+<div id="login">
+  <div class="card">
+    <h1>Matriz Umbral</h1>
+    <p>Acceso para operadores y admin</p>
+    <input type="password" id="tok" placeholder="Tu token" autocomplete="off">
+    <button class="btn" id="btnEntrar">Entrar</button>
+    <div class="err" id="loginErr"></div>
+  </div>
+</div>
+
+<div id="app">
+  <header>
+    <div class="top">
+      <div><b>Matriz Umbral</b> <span class="sub" id="meta"></span></div>
+      <div><button class="mini" id="btnRecargar">Recargar</button> <button class="mini" id="btnSalir">Salir</button></div>
+    </div>
+    <div class="filtros">
+      <input type="text" id="fBusca" placeholder="Buscar usuario o ID">
+      <select id="fSis"><option value="">A + B</option><option value="A">Solo A (Nexus)</option><option value="B">Solo B (Vertex)</option></select>
+      <select id="fCon"><option value="">Todos los contratos</option></select>
+      <select id="fEst"><option value="">Todos</option><option value="falla">Con algún mes ❌</option><option value="racha">Racha actual &gt; 0</option></select>
+      <label><input type="checkbox" id="fTodos"> Incluir no presentes</label>
+      <span class="sub" id="cuenta"></span>
+    </div>
+    <div class="leyenda">
+      <span>✅ cumplió</span><span>❌ no cumplió (mes cerrado)</span><span>⏳ en curso (mes abierto)</span><span>— sin datos</span>
+      <span>Formato: días / horas minutos</span>
+    </div>
+  </header>
+  <div class="wrap" id="wrap"></div>
+</div>
+
+<script>
+// Token de operador/admin: clave propia (no mezclar con el token de contrato de panel-pagos)
+const LS = 'nexus_op_token';
+function lsGet(){try{return localStorage.getItem(LS)}catch(e){return null}}
+function lsSet(v){try{localStorage.setItem(LS,v)}catch(e){}}
+function lsDel(){try{localStorage.removeItem(LS)}catch(e){}}
+function limpiarURL(){try{history.replaceState(null,'',window.location.pathname)}catch(e){}}
+
+let TOKEN = null, DATA = null;
+
+function hm(n){ // minutos -> "Yh Zm" (sin pasar a dias: asi lo pide la matriz)
+  const h = Math.floor(n/60), m = n % 60;
+  return h + 'h ' + String(m).padStart(2,'0') + 'm';
+}
+function mesLabel(k){ // "2026-11" -> "Noviembre 2026"
+  const [y,m] = k.split('-'); return MESES[Number(m)-1] + ' ' + y;
+}
+
+async function cargar(){
+  const { data, error } = await sb.rpc('umbral_matriz', { p_token: TOKEN, p_solo_presentes: !document.getElementById('fTodos').checked });
+  if (error) throw error;
+  DATA = data; return data;
+}
+
+async function entrar(tok, silencioso){
+  const err = document.getElementById('loginErr'); err.textContent = '';
+  TOKEN = tok.trim();
+  if (!TOKEN) { err.textContent = 'Escribe tu token'; return; }
+  try {
+    await cargar();
+  } catch(e) {
+    const msg = String((e && e.message) || e);
+    lsDel(); TOKEN = null;
+    if (!silencioso) err.textContent = /solo operadores/i.test(msg) ? 'Este token no tiene acceso a la matriz' : (/invalido/i.test(msg) ? 'Token inválido' : 'No se pudo cargar: ' + msg);
+    return;
+  }
+  lsSet(TOKEN); limpiarURL();
+  document.getElementById('login').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  armarFiltros(); pintar();
+}
+
+function armarFiltros(){
+  const sel = document.getElementById('fCon'), prev = sel.value;
+  const cs = new Map();
+  (DATA.jugadores||[]).forEach(j => cs.set(j.c, j.n));
+  sel.innerHTML = '<option value="">Todos los contratos</option>' +
+    [...cs.entries()].sort((a,b)=>String(a[1]).localeCompare(String(b[1]))).map(([c,n]) => '<option value="'+esc(c)+'">'+esc(n)+' ('+esc(c)+')</option>').join('');
+  sel.value = prev;
+  const gen = DATA.generado ? new Date(DATA.generado) : null;
+  const act = DATA.actualizado ? new Date(DATA.actualizado) : null;
+  document.getElementById('meta').textContent = act ? '· datos subidos ' + act.toLocaleString('es-MX') : '';
+}
+
+function celda(m, abierto){
+  if (!m) return '<td class="m nd">—</td>';
+  const hay = m.d !== null && m.d !== undefined && m.n !== null && m.n !== undefined;
+  const txt = hay ? (m.d + 'd / ' + hm(m.n)) : '—';
+  if (m.c === null || m.c === undefined) return '<td class="m nd">' + txt + '</td>';
+  if (m.x !== true) return '<td class="m open">⏳ ' + txt + ' <span class="tag">en curso</span></td>';
+  if (m.c === true) return '<td class="m ok">✅ ' + txt + '</td>';
+  return '<td class="m bad">❌ ' + txt + '</td>'; // c=false y x=true
+}
+
+function pintar(){
+  if (!DATA) return;
+  const q = document.getElementById('fBusca').value.trim().toLowerCase();
+  const fs = document.getElementById('fSis').value, fc = document.getElementById('fCon').value, fe = document.getElementById('fEst').value;
+  const meses = (DATA.meses||[]).slice().sort().reverse(); // mas reciente primero
+  let js = (DATA.jugadores||[]).filter(j => {
+    if (fs && j.s !== fs) return false;
+    if (fc && j.c !== fc) return false;
+    if (q && !(String(j.u).toLowerCase().includes(q) || String(j.id).includes(q))) return false;
+    if (fe === 'falla' && !Object.values(j.m||{}).some(m => m.c === false && m.x === true)) return false;
+    if (fe === 'racha' && !(j.ra > 0)) return false;
+    return true;
+  });
+  document.getElementById('cuenta').textContent = js.length + ' jugadores';
+  const w = document.getElementById('wrap');
+  if (!js.length) { w.innerHTML = '<div class="vacio">Sin resultados</div>'; return; }
+  let h = '<table><thead><tr><th class="u">Usuario</th><th>Sist.</th><th>Contrato</th>' +
+    meses.map(k => '<th>' + esc(mesLabel(k)) + '</th>').join('') +
+    '<th>% cumpl.</th><th>Racha actual</th><th>Racha máx.</th></tr></thead><tbody>';
+  for (const j of js) {
+    h += '<tr><td class="u" title="' + esc(j.id) + '">' + esc(j.u) + (j.p ? '' : '<span class="tag">no presente</span>') + '</td>' +
+      '<td class="k" style="text-align:center">' + esc(j.s) + '</td>' +
+      '<td class="k">' + esc(j.n) + '</td>' +
+      meses.map(k => celda((j.m||{})[k])).join('') +
+      '<td class="n">' + (j.pct === null || j.pct === undefined ? '—' : Number(j.pct).toFixed(1) + '%') + '</td>' +
+      '<td class="n">' + (j.ra ?? '—') + '</td><td class="n">' + (j.rm ?? '—') + '</td></tr>';
+  }
+  w.innerHTML = h + '</tbody></table>';
+}
+
+document.getElementById('btnEntrar').onclick = () => entrar(document.getElementById('tok').value);
+document.getElementById('tok').addEventListener('keydown', e => { if (e.key === 'Enter') entrar(e.target.value); });
+document.getElementById('btnSalir').onclick = () => { lsDel(); TOKEN = null; DATA = null; location.reload(); };
+document.getElementById('btnRecargar').onclick = async () => { try { await cargar(); armarFiltros(); pintar(); } catch(e) { alert('No se pudo recargar'); } };
+document.getElementById('fTodos').onchange = async () => { try { await cargar(); armarFiltros(); pintar(); } catch(e) {} };
+['fBusca','fSis','fCon','fEst'].forEach(id => document.getElementById(id).addEventListener(id === 'fBusca' ? 'input' : 'change', pintar));
+
+window.addEventListener('DOMContentLoaded', () => {
+  let tok = null;
+  const h = new URLSearchParams((window.location.hash || '').replace(/^#/, ''));
+  if (h.get('t')) tok = h.get('t');
+  if (tok) limpiarURL(); else tok = lsGet();
+  if (tok) entrar(tok, true);
+});
+</script>
+</body>
+</html>
