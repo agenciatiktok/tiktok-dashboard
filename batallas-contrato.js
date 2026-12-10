@@ -51,7 +51,8 @@
 #bcForm input,#bcForm select,#bcForm textarea{width:100%;background:#1d1d1d;border:1px solid #444;color:#fff;font:inherit;padding:9px 11px;border-radius:10px}
 #bcForm input:focus,#bcForm select:focus,#bcForm textarea:focus{outline:2px solid #ffd400}
 #bcForm .g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-#bcForm .err{color:#ff8a9b;min-height:18px;margin-top:8px;font-size:14px}
+#bcForm .err{color:#ff8a9b;min-height:18px;margin-top:8px;font-size:15px;font-weight:700;white-space:normal;overflow-wrap:anywhere;line-height:1.35}
+#bcForm .err:not(:empty){background:rgba(254,44,85,.12);border:1px solid #fe2c55;border-radius:8px;padding:8px 10px}
 #bcAc,#bcRivAc{display:none;position:absolute;left:0;right:0;z-index:5;background:#1d1d1d;border:1px solid #00f2ea;border-radius:10px;max-height:240px;overflow:auto}
 #bcAc.on,#bcRivAc.on{display:block}
 #bcAc div,#bcRivAc div{padding:9px 11px;cursor:pointer;border-bottom:1px solid #2a2a2a}
@@ -106,6 +107,9 @@
     $('bcNueva').onclick = abrirNueva;
     $('bcCancelarForm').onclick = () => $('bcForm').classList.add('hidden');
     $('bcGuardar').onclick = guardar;
+    // [2026-12-10] el error se ve completo y la pantalla se mueve hasta el (celular)
+    new MutationObserver(() => { const e=$('bcErr'); if(e.textContent) e.scrollIntoView({block:'center', behavior:'smooth'}); })
+      .observe($('bcErr'), {childList:true, characterData:true, subtree:true});
     $('bcLista').addEventListener('click', accion);
     $('bcJugQ').addEventListener('input', () => { $('bcJug').value=''; acIdx=0; acPintar(); });
     $('bcJugQ').addEventListener('focus', () => { if(!$('bcJug').value){ acIdx=0; acPintar(); } });
