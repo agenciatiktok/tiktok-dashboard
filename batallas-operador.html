@@ -50,7 +50,7 @@ main{padding:12px 14px 60px;max-width:1100px;margin:0 auto}
 .dia{margin:16px 0 6px;font-weight:700;color:var(--cyan);font-size:14px;border-bottom:1px solid var(--border);padding-bottom:4px}
 .b{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:10px 12px;margin-bottom:8px}
 .b .l1{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.hora{font-weight:700;font-size:16px;min-width:92px}.hmx{font-size:12px;color:var(--muted)}
+.hora{font-weight:700;font-size:16px;min-width:110px}.hmx{font-size:12px;color:var(--muted)}
 .us{font-weight:700}.ap{color:var(--muted)}
 .est{font-size:12px;padding:2px 8px;border-radius:12px;border:1px solid var(--border);font-weight:700}
 .est.pendiente{color:var(--warn);border-color:var(--warn)}
@@ -184,6 +184,7 @@ function lsSet(v){try{localStorage.setItem(LS,v)}catch(e){}}
 function lsDel(){try{localStorage.removeItem(LS)}catch(e){}}
 function limpiarURL(){try{history.replaceState(null,'',window.location.pathname)}catch(e){}}
 const $ = id => document.getElementById(id);
+function escA(v){return esc(v).replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
 
 let TOKEN=null, SESION=null, CAT=null, JUGS=[], BATS=[], EDIT=null, APO=null;
 const DIAS=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
@@ -191,7 +192,7 @@ function mesLabel(k){const [y,m]=k.split('-');return MESES[Number(m)-1]+' '+y;}
 const ETQ={pendiente:'Pendiente',sin_rival:'Sin rival',confirmada:'Confirmada',hecha:'Hecha',cancelada:'Cancelada'};
 
 function toast(t,mal){const e=$('toast');e.textContent=t;e.className='toast'+(mal?' mal':'');e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',mal?6000:(t.length>40?6000:2500));}
-function msgErr(e){let m=String((e&&e.message)||e);return m.replace(/^.*?:\s*/,'')===''?m:m;}
+function msgErr(e){return String((e&&e.message)||e);}
 async function rpc(fn,args){
   const {data,error}=await sb.rpc(fn,Object.assign({p_token:TOKEN},args||{}));
   if(error) throw error;
@@ -227,8 +228,8 @@ async function entrar(tok,silencioso){
 }
 
 function armarCatalogos(){
-  $('bTipo').innerHTML=(CAT.tipos||[]).map(t=>'<option value="'+esc(t.clave)+'">'+esc(t.etiqueta)+'</option>').join('');
-  $('bZona').innerHTML=(CAT.zonas||[]).map(z=>'<option value="'+esc(z.pais)+'|'+esc(z.estado||'')+'">'+esc((z.bandera||'')+' '+z.etiqueta)+'</option>').join('');
+  $('bTipo').innerHTML=(CAT.tipos||[]).map(t=>'<option value="'+escA(t.clave)+'">'+esc(t.etiqueta)+'</option>').join('');
+  $('bZona').innerHTML=(CAT.zonas||[]).map(z=>'<option value="'+escA(z.pais)+'|'+escA(z.estado||'')+'">'+esc((z.bandera||'')+' '+z.etiqueta)+'</option>').join('');
 }
 
 /* ---------------- Batallas ---------------- */
@@ -256,8 +257,8 @@ function pintarBatallas(){
       b.duracion_min?(b.duracion_min+' min'):'',b.notas?('📝 '+b.notas):''].filter(Boolean).join(' · ');
     const activa=b.estatus!=='cancelada'&&b.estatus!=='hecha';
     h+='<div class="b"><div class="l1">'+
-      '<span class="hora">'+(b.hora_mexico?esc(hl||''):'Por confirmar')+'</span>'+
-      '<span class="hmx">'+(b.hora_mexico?'CDMX '+esc(b.hora_mexico):'')+'</span>'+
+      '<span class="hora">'+(b.hora_mexico?'🇲🇽 '+esc(b.hora_mexico):'Por confirmar')+'</span>'+
+      '<span class="hmx">'+(b.hora_mexico?esc(hl||'')+' hora de '+esc(b.pais_jugador)+(b.estado_jugador?'/'+esc(b.estado_jugador):''):'')+'</span>'+
       '<span class="us">@'+esc(String(b.usuario).replace(/^@/,''))+'</span>'+(b.apodo?'<span class="ap">'+esc(b.apodo)+'</span>':'')+
       '<span class="sub">'+esc(b.pais_jugador)+(b.estado_jugador?' / '+esc(b.estado_jugador):'')+' · '+esc(b.contrato_jugador)+'</span>'+
       '<span class="est '+esc(b.estatus)+'">'+esc(ETQ[b.estatus]||b.estatus)+'</span></div>'+
@@ -452,7 +453,7 @@ async function pintarJugadores(){
     ' · <a class="lnk" href="matriz-umbral.html">Matriz completa</a></div><div style="overflow:auto"><table><thead><tr><th>Usuario</th><th>Apodo</th><th>Contrato</th><th>Umbral '+esc(mesTxt)+'</th><th></th></tr></thead><tbody>'+
     ver.map(j=>'<tr><td>'+esc(nombreJ(j))+'</td><td>'+esc(j.apodo||'—')+'</td><td>'+esc(j.contrato)+'</td>'+
       celdaUmb(j.umb)+
-      '<td><button class="mini" data-id="'+esc(j.id_tiktok)+'">✏️ Apodo</button></td></tr>').join('')+'</tbody></table></div>';
+      '<td><button class="mini" data-id="'+escA(j.id_tiktok)+'">✏️ Apodo</button></td></tr>').join('')+'</tbody></table></div>';
 }
 $('jugs').addEventListener('click',ev=>{
   const bt=ev.target.closest('button[data-id]');if(!bt)return;
