@@ -50,8 +50,13 @@
 #bcForm label{display:block;font-size:13px;color:#bdbdbd;margin:10px 0 3px}
 #bcForm input,#bcForm select,#bcForm textarea{width:100%;background:#1d1d1d;border:1px solid #444;color:#fff;font:inherit;padding:9px 11px;border-radius:10px}
 #bcForm input:focus,#bcForm select:focus,#bcForm textarea:focus{outline:2px solid #ffd400}
+#bcMsg{position:fixed;left:10px;right:10px;top:10%;z-index:9999;background:#141414;border:2px solid #00f2ea;border-radius:14px;padding:14px;max-width:560px;margin:auto}
+#bcMsg textarea{width:100%;margin-top:8px;font-size:14px}
+#bcMsg.hidden{display:none}
+.bc-aviso{font-size:13px;font-weight:700;color:#ffd400;margin-top:6px}
 #bcForm .g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-#bcForm .err{color:#ff8a9b;min-height:18px;margin-top:8px;font-size:14px}
+#bcForm .err{color:#ff8a9b;min-height:18px;margin-top:8px;font-size:15px;font-weight:700;white-space:normal;overflow-wrap:anywhere;line-height:1.35}
+#bcForm .err:not(:empty){background:rgba(254,44,85,.12);border:1px solid #fe2c55;border-radius:8px;padding:8px 10px}
 #bcAc,#bcRivAc{display:none;position:absolute;left:0;right:0;z-index:5;background:#1d1d1d;border:1px solid #00f2ea;border-radius:10px;max-height:240px;overflow:auto}
 #bcAc.on,#bcRivAc.on{display:block}
 #bcAc div,#bcRivAc div{padding:9px 11px;cursor:pointer;border-bottom:1px solid #2a2a2a}
@@ -94,11 +99,17 @@
         <div class="g2" id="bcRivBox" style="display:none"><div style="position:relative"><label id="bcRivL">Rival</label>
             <input id="bcRival" autocomplete="off"><input type="hidden" id="bcRivalId"><div id="bcRivAc"></div></div>
           <div><label>País del rival</label><select id="bcPaisR"></select></div></div>
+        <div class="g2"><div><label>Reto</label><select id="bcRetoSi"><option value="">Sin reto</option><option value="si">Con reto</option></select></div>
+          <div><label id="bcRetosL" style="display:none">¿Cuál reto?</label><input id="bcRetos" placeholder="Ej. La Cagada de la Gaviota" style="display:none"></div></div>
+        <label id="bcConfRow" style="display:none;margin-top:10px;font-size:15px;font-weight:700;color:#ffd400;cursor:pointer">
+          <input type="checkbox" id="bcConf" style="width:auto;margin-right:8px;transform:scale(1.3)">✅ Ya está cuadrada con el rival: confirmarla yo</label>
         <label>Notas para el operador (opcional)</label><textarea id="bcNotas" rows="2"></textarea>
         <div class="err" id="bcErr"></div>
         <div style="display:flex;gap:8px;margin-top:8px"><button class="btn" id="bcGuardar" style="flex:1">Enviar</button><button class="btn btn-secondary" id="bcCancelarForm">Cancelar</button></div>
       </div>
       <div id="bcLista"></div>
+      <div id="bcMsg" class="hidden"><b>Mensaje para tu grupo</b><textarea id="bcMsgTxt" rows="10" readonly></textarea>
+        <div style="display:flex;gap:8px;margin-top:8px"><button class="btn" id="bcMsgCopy" style="flex:1">📋 Copiar</button><button class="btn btn-secondary" id="bcMsgCerrar">Cerrar</button></div></div>
     </div><div id="bcToast"></div>`;
     document.body.appendChild(v);
     if (window.HoraAMPM) HoraAMPM.montar('bcHora');   // [FIX 2026-12-09] AM/PM en celulares
@@ -106,6 +117,9 @@
     $('bcNueva').onclick = abrirNueva;
     $('bcCancelarForm').onclick = () => $('bcForm').classList.add('hidden');
     $('bcGuardar').onclick = guardar;
+    // [2026-12-10] el error se ve completo y la pantalla se mueve hasta el (celular)
+    new MutationObserver(() => { const e=$('bcErr'); if(e.textContent) e.scrollIntoView({block:'center', behavior:'smooth'}); })
+      .observe($('bcErr'), {childList:true, characterData:true, subtree:true});
     $('bcLista').addEventListener('click', accion);
     $('bcJugQ').addEventListener('input', () => { $('bcJug').value=''; acIdx=0; acPintar(); });
     $('bcJugQ').addEventListener('focus', () => { if(!$('bcJug').value){ acIdx=0; acPintar(); } });
@@ -119,6 +133,9 @@
     $('bcAc').addEventListener('mousedown', e => { const d=e.target.closest('div[data-i]'); if(d){ e.preventDefault(); acElegir(acLista[Number(d.dataset.i)]); } });
     // [V10 2026-12-10] rival: de mi grupo (buscador) o de fuera (texto)
     $('bcRivTipo').addEventListener('change', () => { $('bcRival').value=''; $('bcRivalId').value=''; rivTipo(); });
+    $('bcRetoSi').addEventListener('change', retoVer);
+    $('bcMsgCerrar').onclick = () => $('bcMsg').classList.add('hidden');
+    $('bcMsgCopy').onclick = async () => { try{ await navigator.clipboard.writeText($('bcMsgTxt').value); toast('Mensaje copiado'); }catch(e){ $('bcMsgTxt').select(); toast('Selecciona y copia a mano', true); } };
     $('bcRival').addEventListener('input', () => { $('bcRivalId').value=''; rvIdx=0; rvPintar(); });
     $('bcRival').addEventListener('focus', () => { if(!$('bcRivalId').value){ rvIdx=0; rvPintar(); } });
     $('bcRival').addEventListener('keydown', e => {
@@ -134,8 +151,10 @@
 
   // ---------- rival ----------
   let rvIdx = 0, rvLista = [];
+  function retoVer(){ const si=$('bcRetoSi').value==='si'; $('bcRetos').style.display=si?'block':'none'; $('bcRetosL').style.display=si?'block':'none'; if(!si) $('bcRetos').value=''; }
   function rivTipo(){
     const t=$('bcRivTipo').value;
+    $('bcConfRow').style.display = t ? 'block' : 'none'; if(!t) $('bcConf').checked=false;
     $('bcRivBox').style.display = t ? 'grid' : 'none';
     $('bcRivNiv').disabled = !t; if(!t) $('bcRivNiv').value='';
     $('bcRivL').textContent = t==='ag' ? 'Rival de mi grupo (escribe su usuario)' : 'Usuario del rival (NO es de la agencia)';
@@ -188,8 +207,8 @@
         $('bcZona').innerHTML='<option value="">— elige —</option>'+(CAT.zonas||[]).map(z=>'<option value="'+escA(z.pais)+'|'+escA(z.estado||'')+'">'+esc((z.bandera||'')+' '+z.etiqueta)+'</option>').join('');
         JUGS = await rpc('batallas_jugadores') || [];
       }
-      $('bcNota').innerHTML = 'Pide la batalla con al menos <b>'+ANTIC+' minutos</b> de anticipación. Si ya tienes rival, ponlo (de tu grupo o de fuera); si no, el operador lo busca. Queda <b>Pendiente</b> hasta que un operador la confirma. '
-        + 'Mientras esté Pendiente la puedes <b>cambiar o cancelar</b>; ya confirmada, cualquier cambio es con el operador.';
+      $('bcNota').innerHTML = 'Pide la batalla con al menos <b>'+ANTIC+' minutos</b> de anticipación. Si ya la cuadraste con el rival (de tu grupo o de fuera), ponlo y <b>confírmala tú</b>; si no, un operador le busca rival. '
+        + 'Pendiente: la puedes cambiar o cancelar. Confirmada: ya no se cambia; solo la cancelas si tú la confirmaste.';
       await cargar();
     }catch(e){ $('bcLista').innerHTML='<div class="bc-vacio">No se pudo cargar: '+esc(errTxt(e))+'</div>'; }
   }
@@ -207,6 +226,8 @@
       if(b.fecha!==dia){ dia=b.fecha; h+='<div class="bc-dia">'+esc(diaLabel(b.fecha))+'</div>'; }
       const loc = b.hora_local ? b.hora_local.slice(11) : null;
       const editable = b.estatus==='pendiente';
+      const conRival = !!(b.rival || b.rival_id_tiktok);
+      const confPorMi = b.estatus==='confirmada' && (b.ultimo_por_tipo==='contrato' || (!b.ultimo_por_tipo && b.asignada_por_tipo==='contrato'));
       const rival = b.rival ? 'vs '+(b.rival_apodo?esc(b.rival_apodo)+' ':'')+esc(b.rival_id_tiktok?'@'+String(b.rival).replace(/^@/,''):b.rival)+(b.pais_rival?' ('+esc(paisRival(b.pais_rival))+')':'') : '';
       const tipo = ((CAT&&CAT.tipos)||[]).find(t=>t.clave===b.tipo); const tipoTxt = tipo ? tipo.etiqueta : (b.tipo||'');
       h+='<div class="bc-b"><div class="bc-l1">'+
@@ -214,17 +235,21 @@
         (loc?'<span class="bc-s">'+esc(loc)+' hora de '+esc(b.pais_jugador)+(b.estado_jugador?'/'+esc(b.estado_jugador):'')+'</span>':'')+
         '<b>'+esc(usr(b.usuario))+'</b>'+
         '<span class="bc-est '+escA(b.estatus)+'">'+esc(ETQ[b.estatus]||b.estatus)+'</span></div>'+
-        '<div class="bc-s">'+[esc(tipoTxt), rival, b.notas?'📝 '+esc(b.notas):''].filter(Boolean).join(' · ')+'</div>'+
+        '<div class="bc-s">'+[esc(tipoTxt), rival, b.retos?'🎯 Reto: '+esc(b.retos):'', b.notas?'📝 '+esc(b.notas):''].filter(Boolean).join(' · ')+'</div>'+
+        (editable ? '<div class="bc-aviso">'+(conRival?'⏳ Rival puesto: confírmala tú o espera al operador':'⏳ Esperando que un operador le busque rival')+'</div>' : '')+
         (editable
-          ? '<div class="bc-acc"><button class="bc-mini" data-a="edit" data-id="'+b.id+'">✏️ Cambiar</button><button class="bc-mini d" data-a="cancel" data-id="'+b.id+'">Cancelar</button></div>'
-          : (b.estatus==='sin_rival'||b.estatus==='confirmada' ? '<div class="bc-s" style="margin-top:6px">Para cambios, avisa a un operador.</div>' : ''))+
+          ? '<div class="bc-acc">'+(conRival?'<button class="bc-mini" data-a="conf" data-id="'+b.id+'">✅ Confirmar</button>':'')+'<button class="bc-mini" data-a="edit" data-id="'+b.id+'">✏️ Cambiar</button><button class="bc-mini d" data-a="cancel" data-id="'+b.id+'">Cancelar</button></div>'
+          : (b.estatus==='confirmada'
+              ? '<div class="bc-acc"><button class="bc-mini" data-a="msg" data-id="'+b.id+'">📋 Mensaje</button>'+(confPorMi?'<button class="bc-mini d" data-a="cancel" data-id="'+b.id+'">Cancelar</button>':'')+'</div>'+
+                (confPorMi?'':'<div class="bc-s" style="margin-top:6px">La confirmó un operador: para cambios, avísale.</div>')
+              : (b.estatus==='sin_rival' ? '<div class="bc-s" style="margin-top:6px">Para cambios, avisa a un operador.</div>' : '')))+
         '</div>';
     }
     $('bcLista').innerHTML=h;
   }
 
   // ---------- formulario ----------
-  function limpiar(){ ['bcJug','bcJugQ','bcHora','bcNotas','bcRival','bcRivalId','bcRivNiv'].forEach(i=>$(i).value=''); $('bcRivTipo').value=''; paisesRival(''); rivTipo(); $('bcZona').value=''; $('bcErr').textContent=''; $('bcFecha').value=hoy(); if($('bcTipo').options.length) $('bcTipo').value=$('bcTipo').options[0].value; }
+  function limpiar(){ ['bcJug','bcJugQ','bcHora','bcNotas','bcRival','bcRivalId','bcRivNiv','bcRetos'].forEach(i=>$(i).value=''); $('bcRivTipo').value=''; $('bcRetoSi').value=''; retoVer(); $('bcConf').checked=false; paisesRival(''); rivTipo(); $('bcZona').value=''; $('bcErr').textContent=''; $('bcFecha').value=hoy(); if($('bcTipo').options.length) $('bcTipo').value=$('bcTipo').options[0].value; }
   function abrirNueva(){
     EDIT=null; limpiar();
     $('bcFormT').textContent='Pedir batalla'; $('bcGuardar').textContent='Enviar';
@@ -245,6 +270,7 @@
     else $('bcRival').value = b.rival || '';
     $('bcRivNiv').value = b.rival_nivel!=null ? b.rival_nivel : '';
     paisesRival(b.pais_rival||'');
+    $('bcRetoSi').value = b.retos ? 'si' : ''; retoVer(); $('bcRetos').value = b.retos || '';
     $('bcForm').classList.remove('hidden'); window.scrollTo(0,0); $('bcView').scrollTop=0;
   }
 
@@ -261,14 +287,18 @@
     if(rt==='ext' && !rtxt) return $('bcErr').textContent='Escribe el usuario del rival';
     if(nivS!=='' && !/^\d{1,3}$/.test(nivS)) return $('bcErr').textContent='Nivel del rival: número de 0 a 999';
     const niv = nivS==='' ? null : Number(nivS), pr = rt ? $('bcPaisR').value : '';
+    const reto = $('bcRetoSi').value==='si' ? $('bcRetos').value.trim() : '';
+    if($('bcRetoSi').value==='si' && !reto) return $('bcErr').textContent='Escribe cuál es el reto (o elige Sin reto)';
+    const conf = !!rt && $('bcConf').checked;
     btn.disabled=true;
     try{
       if(!EDIT){
         await rpc('batalla_crear', { p_id_tiktok:$('bcJug').value, p_fecha:$('bcFecha').value, p_hora:$('bcHora').value,
           p_pais:pais, p_estado:estado||null, p_tipo:$('bcTipo').value, p_notas:$('bcNotas').value||null,
           p_rival: rt==='ext' ? rtxt : null, p_rival_id_tiktok: rt==='ag' ? rid : null,
-          p_rival_nivel: rt ? niv : null, p_pais_rival: pr || null });
-        toast(rt ? 'Batalla pedida con rival. Queda Pendiente hasta que un operador la confirme.' : 'Batalla pedida. Queda Pendiente hasta que un operador le busque rival.');
+          p_rival_nivel: rt ? niv : null, p_pais_rival: pr || null, p_retos: reto || null,
+          p_estatus: conf ? 'confirmada' : 'pendiente' });
+        toast(conf ? 'Batalla confirmada. Ya puedes compartir el mensaje con tu grupo.' : (rt ? 'Batalla pedida con rival. Confírmala tú o espera al operador.' : 'Batalla pedida. Un operador le buscará rival.'));
       } else {
         const b=EDIT, c={};
         const fa=b.hora_local?b.hora_local.slice(0,10):b.fecha, ho=b.hora_local?b.hora_local.slice(11,16):'';
@@ -282,9 +312,11 @@
         else if(b.rival || b.rival_id_tiktok){ c.rival=''; c.rival_id_tiktok=''; }
         if(rt && niv!==(b.rival_nivel==null?null:b.rival_nivel)) c.rival_nivel = niv===null ? '' : niv;
         if(pr!==(b.pais_rival||'')) c.pais_rival=pr;
+        if(reto!==(b.retos||'')) c.retos=reto;
+        if(conf) c.estatus='confirmada';
         if(!Object.keys(c).length){ $('bcForm').classList.add('hidden'); toast('Sin cambios'); return; }
         await rpc('batalla_cambiar', { p_id:b.id, p_cambios:c });
-        toast('Cambios guardados');
+        toast(c.estatus==='confirmada' ? 'Batalla confirmada. Ya puedes compartir el mensaje con tu grupo.' : 'Cambios guardados');
       }
       $('bcForm').classList.add('hidden');
       await cargar();
@@ -296,6 +328,18 @@
     const bt=ev.target.closest('button[data-a]'); if(!bt) return;
     const b=BATS.find(x=>x.id===Number(bt.dataset.id)); if(!b) return;
     if(bt.dataset.a==='edit') return abrirEditar(b);
+    if(bt.dataset.a==='msg'){
+      try{ const t=await rpc('batalla_mensaje',{p_id:b.id}); $('bcMsgTxt').value=t||''; $('bcMsg').classList.remove('hidden'); }
+      catch(e){ toast(errTxt(e), true); }
+      return;
+    }
+    if(bt.dataset.a==='conf'){
+      if(!confirm('¿Confirmar la batalla de '+usr(b.usuario)+' vs '+(b.rival||'')+'? Ya no la podrás cambiar (solo cancelar).')) return;
+      bt.disabled=true;
+      try{ await rpc('batalla_cambiar',{p_id:b.id,p_cambios:{estatus:'confirmada'}}); toast('Batalla confirmada. Ya puedes compartir el mensaje con tu grupo.'); await cargar(); }
+      catch(e){ toast(errTxt(e), true); bt.disabled=false; }
+      return;
+    }
     if(bt.dataset.a==='cancel'){
       if(!confirm('¿Cancelar la batalla de '+usr(b.usuario)+'?')) return;
       bt.disabled=true;
