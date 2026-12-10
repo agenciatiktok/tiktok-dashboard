@@ -56,6 +56,7 @@ main{padding:12px 14px 60px;max-width:1100px;margin:0 auto}
 .us{font-weight:700}.ap{color:var(--muted)}
 .agm{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:6px;background:#e8e8e8;color:#000}
 .nom{font-size:13px;color:#fff}
+.pc{font-size:12px;font-weight:800;padding:2px 8px;border-radius:6px;background:#ffd400;color:#000}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 12px}
 .chip{border:1px solid var(--border);background:var(--surface);color:#fff;border-radius:999px;padding:7px 14px;font-size:14px;cursor:pointer}
 .chip b{margin-left:6px}
@@ -171,7 +172,8 @@ a.lnk{color:var(--cyan)}
     <div><label class="f">Duración (min)</label><input type="number" id="bDur" min="1" max="180" value="5"></div>
   </div>
   <div class="g2">
-    <div><label class="f">Retos</label><input type="text" id="bRetos"></div>
+    <div><label class="f">Reto</label><select id="bRetoSi"><option value="">Sin reto</option><option value="si">Con reto</option></select>
+      <input type="text" id="bRetos" placeholder="¿Cuál reto? (ej. La Cagada de la Gaviota)" style="display:none;margin-top:6px"></div>
     <div><label class="f">Potenciadores</label><select id="bPot"><option value="">—</option><option value="true">Sí</option><option value="false">No</option></select></div>
   </div>
   <label class="f">Notas</label><textarea id="bNotas" rows="2"></textarea>
@@ -280,14 +282,16 @@ function diaLabel(f){ // f 'YYYY-MM-DD'
 function pintarBatallas(){
   pintarChips();
   const q=$('fBusca').value.trim().toLowerCase();
-  const xs=BATS.filter(b=>enFiltro(b)).filter(b=>!q||[b.usuario,b.apodo,b.rival,b.contrato_jugador,b.contrato_nombre,b.agencia,b.rival_contrato_nombre,b.rival_agencia,b.rival_apodo].some(v=>v&&String(v).toLowerCase().includes(q)));
+  let xs=BATS.filter(b=>enFiltro(b)).filter(b=>!q||[b.usuario,b.apodo,b.rival,b.contrato_jugador,b.contrato_nombre,b.agencia,b.rival_contrato_nombre,b.rival_agencia,b.rival_apodo].some(v=>v&&String(v).toLowerCase().includes(q)));
+  if(FILTRO==='atender') xs=xs.filter(porConfirmar).concat(xs.filter(b=>!porConfirmar(b)));  // con rival primero
   if(!xs.length){$('lista').innerHTML='<div class="vacio">'+(FILTRO==='atender'?'Nada por atender en este rango 👌':'Sin batallas en este rango')+'</div>';return;}
   let h='',dia=null;
   for(const b of xs){
     if(b.fecha!==dia){dia=b.fecha;h+='<div class="dia">'+esc(diaLabel(b.fecha))+'</div>';}
     const hl=b.hora_local?b.hora_local.slice(11):'';
-    const det=[b.tipo?('Tipo: '+b.tipo):'',b.rival_id_tiktok?'':(b.rival?('vs '+b.rival+(b.pais_rival?' ('+paisCorto(b.pais_rival)+')':'')+(b.rival_nivel!=null?' · Nivel '+b.rival_nivel:'')+' · externo'):'Buscando rival'),
-      b.apoyamos_a?('Apoyamos a '+b.apoyamos_a):'',b.potenciadores===true?'Potenciadores':'',b.retos?('Retos: '+b.retos):'',
+    const tEt=((CAT&&CAT.tipos)||[]).find(t=>t.clave===b.tipo);
+    const det=[b.tipo?('Tipo: '+(tEt?tEt.etiqueta:b.tipo)):'',b.rival_id_tiktok?'':(b.rival?('vs '+b.rival+(b.pais_rival?' ('+paisCorto(b.pais_rival)+')':'')+(b.rival_nivel!=null?' · Nivel '+b.rival_nivel:'')+' · externo'):'Buscando rival'),
+      b.apoyamos_a?('Apoyamos a '+b.apoyamos_a):'',b.potenciadores===true?'Potenciadores':'',b.retos?('🎯 Reto: '+b.retos):'',
       b.duracion_min?(b.duracion_min+' min'):'',b.notas?('📝 '+b.notas):''].filter(Boolean).join(' · ');
     const activa=b.estatus!=='cancelada'&&b.estatus!=='hecha';
     h+='<div class="b"><div class="l1">'+
@@ -295,7 +299,8 @@ function pintarBatallas(){
       '<span class="hmx">'+(b.hora_mexico?esc(hl||'')+' hora de '+esc(b.pais_jugador)+(b.estado_jugador?'/'+esc(b.estado_jugador):''):'')+'</span>'+
       '<span class="us">@'+esc(String(b.usuario).replace(/^@/,''))+'</span>'+(b.apodo?'<span class="ap">'+esc(b.apodo)+'</span>':'')+
       '<span class="sub" title="'+escA(b.contrato_jugador)+'">'+esc(b.pais_jugador)+(b.estado_jugador?' / '+esc(b.estado_jugador):'')+' · </span><span class="nom" title="'+escA(b.contrato_jugador)+'">'+esc(b.contrato_nombre||b.contrato_jugador)+'</span>'+(b.agencia?'<span class="agm">'+esc(b.agencia)+'</span>':'')+
-      '<span class="est '+esc(b.estatus)+'">'+esc(ETQ[b.estatus]||b.estatus)+'</span></div>'+
+      '<span class="est '+esc(b.estatus)+'">'+esc(ETQ[b.estatus]||b.estatus)+'</span>'+
+      (porConfirmar(b)?'<span class="pc">🟢 Rival puesto: falta confirmar</span>':'')+'</div>'+
       (b.rival_id_tiktok?'<div class="l2"><span class="vs">🆚 vs</span>'+
         '<span class="us">@'+esc(String(b.rival).replace(/^@/,''))+'</span>'+(b.rival_apodo?'<span class="ap">'+esc(b.rival_apodo)+'</span>':'')+
         '<span class="sub">'+(b.pais_rival?esc(b.pais_rival)+' · ':'')+'</span><span class="nom" title="'+escA(b.rival_contrato||'')+'">'+esc(b.rival_contrato_nombre||b.rival_contrato||'')+'</span>'+(b.rival_agencia?'<span class="agm">'+esc(b.rival_agencia)+'</span>':'')+(b.rival_nivel!=null?'<span class="sub">Nivel '+b.rival_nivel+'</span>':'')+'</div>':'')+
@@ -339,13 +344,17 @@ $('msgCerrar').onclick=()=>$('mMsg').classList.remove('on');
 let FILTRO='atender';
 const FILTROS=[
   {k:'atender',t:'⚠️ Por atender',f:b=>b.estatus==='sin_rival'||b.estatus==='pendiente',urg:true},
+  {k:'porconf',t:'🟢 Con rival por confirmar',f:b=>porConfirmar(b)},
   {k:'sin_rival',t:'🔎 Sin rival',f:b=>b.estatus==='sin_rival'},
   {k:'pendiente',t:'⏳ Pendientes',f:b=>b.estatus==='pendiente'},
   {k:'confirmada',t:'✅ Confirmadas',f:b=>b.estatus==='confirmada'},
   {k:'hecha',t:'🏁 Hechas',f:b=>b.estatus==='hecha'},
   {k:'cancelada',t:'✖ Canceladas',f:b=>b.estatus==='cancelada'},
   {k:'todas',t:'Todas',f:()=>true}];
-function enFiltro(b){ return (FILTROS.find(x=>x.k===FILTRO)||FILTROS[6]).f(b); }
+function porConfirmar(b){ return b.estatus==='pendiente'&&!!(b.rival||b.rival_id_tiktok); }
+function retoVer(){ const si=$('bRetoSi').value==='si'; $('bRetos').style.display=si?'block':'none'; if(!si) $('bRetos').value=''; }
+$('bRetoSi').addEventListener('change',retoVer);
+function enFiltro(b){ return (FILTROS.find(x=>x.k===FILTRO)||FILTROS[FILTROS.length-1]).f(b); }
 function pintarChips(){
   $('chips').innerHTML=FILTROS.map(x=>{const n=BATS.filter(x.f).length;
     return '<button class="chip'+(x.k===FILTRO?' on':'')+(x.urg&&n?' urg':'')+'" data-f="'+x.k+'">'+x.t+'<b>'+n+'</b></button>';}).join('');
@@ -395,6 +404,7 @@ $('bJugRes').addEventListener('mousedown',e=>{const d=e.target.closest('div[data
 document.addEventListener('click',e=>{if(!e.target.closest('#rJug'))$('bJugRes').classList.remove('on');});
 function limpiarModal(){
   ['bFecha','bHora','bRival','bRivalId','bRivNiv','bApoy','bRetos','bNotas'].forEach(i=>$(i).value='');
+  $('bRetoSi').value='';retoVer();
   $('bRivTipo').value='';pintarPaisesRival('');rivTipo();
   $('bDur').value=5;$('bPot').value='';$('bEst').value='pendiente';$('mBatErr').textContent='';
   $('bTipo').value='oficial';
@@ -423,7 +433,7 @@ async function abrirEditar(id){
   else $('bRival').value=b.rival||'';
   $('bRivNiv').value=b.rival_nivel!=null?b.rival_nivel:'';
   pintarPaisesRival(b.pais_rival||'');$('bApoy').value=b.apoyamos_a||'';
-  $('bDur').value=b.duracion_min||5;$('bRetos').value=b.retos||'';
+  $('bDur').value=b.duracion_min||5;$('bRetos').value=b.retos||'';$('bRetoSi').value=b.retos?'si':'';retoVer();
   $('bPot').value=b.potenciadores===true?'true':(b.potenciadores===false?'false':'');
   $('bNotas').value=b.notas||'';$('bEst').value=b.estatus;
   $('mBat').classList.add('on');
@@ -445,6 +455,8 @@ $('mBatOk').onclick=async()=>{
   const niv=nivS===''?null:Number(nivS);
   if(rt==='ag'&&!rid){ $('mBatErr').textContent='Elige al rival de la lista (o cambia a "NO es de la agencia")'; return; }
   if(rt==='ext'&&!rtxt){ $('mBatErr').textContent='Escribe el usuario del rival'; return; }
+  const reto=$('bRetoSi').value==='si'?$('bRetos').value.trim():'';
+  if($('bRetoSi').value==='si'&&!reto){ $('mBatErr').textContent='Escribe cuál es el reto (o elige Sin reto)'; return; }
   $('mBatOk').disabled=true;
   try{
     if(!EDIT){
@@ -454,7 +466,7 @@ $('mBatOk').onclick=async()=>{
         p_pais:pais,p_estado:estado||null,p_tipo:$('bTipo').value,p_duracion_min:Number($('bDur').value)||null,
         p_rival:rt==='ext'?rtxt:null,p_rival_id_tiktok:rt==='ag'?rid:null,p_rival_nivel:rt?niv:null,
         p_pais_rival:rt?($('bPaisR').value||null):null,p_apoyamos_a:$('bApoy').value||null,
-        p_potenciadores:pot,p_retos:$('bRetos').value||null,p_notas:$('bNotas').value||null,p_estatus:$('bEst').value,p_canal:'web'});
+        p_potenciadores:pot,p_retos:reto||null,p_notas:$('bNotas').value||null,p_estatus:$('bEst').value,p_canal:'web'});
       toast('Batalla creada');
     }else{
       // solo se manda lo que cambio; vaciar un campo = ""
@@ -476,7 +488,7 @@ $('mBatOk').onclick=async()=>{
       if(pr!==(b.pais_rival||'')) c.pais_rival=pr;
       if($('bApoy').value!==(b.apoyamos_a||'')) c.apoyamos_a=$('bApoy').value;
       if(Number($('bDur').value)!==Number(b.duracion_min)) c.duracion_min=Number($('bDur').value);
-      if($('bRetos').value!==(b.retos||'')) c.retos=$('bRetos').value;
+      if(reto!==(b.retos||'')) c.retos=reto;
       if(pot!==(b.potenciadores===undefined?null:b.potenciadores)) c.potenciadores=pot;
       if($('bNotas').value!==(b.notas||'')) c.notas=$('bNotas').value;
       if($('bEst').value!==b.estatus) c.estatus=$('bEst').value;
