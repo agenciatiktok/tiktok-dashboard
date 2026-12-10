@@ -149,7 +149,7 @@ table.umb .tag{font-size:10px;padding:1px 5px;border-radius:6px;border:1px solid
     const lideres = raices.filter(x => x.hijos.some(h => tam(h) > 0)).sort(orden);
     const indeps = raices.filter(x => !x.hijos.some(h => tam(h) > 0)).sort(orden);
 
-    let h = '<table class="umb"><thead><tr><th class="u">Usuario</th><th>Sist.</th>' +
+    let h = '<table class="umb"><thead><tr><th class="u">Usuario</th><th>Agencia</th>' +
       meses.map(k => '<th>' + esc(mesLabel(k)) + '</th>').join('') +
       (opts.meses === 'todos' ? '<th>% cumpl.</th><th>Racha fallando</th><th>Racha máx.</th>' : (conFalta ? '<th>Le falta</th>' : '')) +
       '</tr></thead>';
@@ -161,7 +161,7 @@ table.umb .tag{font-size:10px;padding:1px 5px;border-radius:6px;border:1px solid
       const js = x.jugadores.slice().sort((a,b) => dd(b) - dd(a) || nn(b) - nn(a) || String(a.u).localeCompare(String(b.u)));
       for (const j of js) {
         r += '<tr' + (esAg ? ' class="ag"' : '') + '><td class="u" title="' + esc(j.id) + '">' + esc(j.u) + (j.p ? '' : ' <span class="tag">no presente</span>') + '</td>' +
-          '<td class="k c">' + esc(j.s) + ' · ' + esc(j.c) + '</td>' +
+          '<td class="k c" title="' + esc(j.s + ' · ' + j.c) + '">' + esc(j.ag || '—') + '</td>' +
           meses.map(k => celda((j.m||{})[k])).join('') +
           (opts.meses === 'todos'
             ? '<td class="n">' + (j.pct == null ? '—' : Number(j.pct).toFixed(1) + '%') + '</td><td class="n">' + (j.ra ?? '—') + '</td><td class="n">' + (j.rm ?? '—') + '</td>'
@@ -218,5 +218,8 @@ table.umb .tag{font-size:10px;padding:1px 5px;border-radius:6px;border:1px solid
     const rec = y => { s.add(y.nombre); y.hijos.forEach(rec); }; if (x) rec(x); else s.add(nombre); return s;
   }
 
-  window.UmbralVista = { render, grupos, opcionesContrato, redDe, mesLabel, hm, estadoMes, etiquetaMes };
+  // Agencias matriz presentes (Vertex Live, Romero, Parkson LATAM, HX...), de mas jugadores a menos
+  function agencias(data){ const m = new Map(); for (const j of (data.jugadores||[])) if (j.ag) m.set(j.ag, (m.get(j.ag)||0)+1);
+    return [...m.entries()].sort((a,b) => b[1]-a[1] || a[0].localeCompare(b[0],'es')).map(x => x[0]); }
+  window.UmbralVista = { render, grupos, opcionesContrato, redDe, agencias, mesLabel, hm, estadoMes, etiquetaMes };
 })();
