@@ -54,6 +54,8 @@ main{padding:12px 14px 60px;max-width:1100px;margin:0 auto}
 .b .l1{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .hora{font-weight:700;font-size:16px;min-width:110px}.hmx{font-size:12px;color:var(--muted)}
 .us{font-weight:700}.ap{color:var(--muted)}
+.b .l2{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:4px}
+.vs{font-weight:800;color:#ffd400;min-width:110px;font-size:15px}
 .est{font-size:12px;padding:2px 8px;border-radius:12px;border:1px solid var(--border);font-weight:700}
 .est.pendiente{color:var(--warn);border-color:var(--warn)}
 .est.sin_rival{color:var(--bad);border-color:var(--bad)}
@@ -277,7 +279,7 @@ function pintarBatallas(){
   for(const b of xs){
     if(b.fecha!==dia){dia=b.fecha;h+='<div class="dia">'+esc(diaLabel(b.fecha))+'</div>';}
     const hl=b.hora_local?b.hora_local.slice(11):'';
-    const det=[b.tipo?('Tipo: '+b.tipo):'',b.rival?('vs '+(b.rival_apodo?b.rival_apodo+' ':'')+(b.rival_id_tiktok?'@'+String(b.rival).replace(/^@/,''):b.rival)+(b.pais_rival?' ('+paisCorto(b.pais_rival)+')':'')+(b.rival_nivel!=null?' · Nivel '+b.rival_nivel:'')+(b.rival_contrato?' · agencia '+b.rival_contrato:' · externo')):'Buscando rival',
+    const det=[b.tipo?('Tipo: '+b.tipo):'',b.rival_id_tiktok?'':(b.rival?('vs '+b.rival+(b.pais_rival?' ('+paisCorto(b.pais_rival)+')':'')+(b.rival_nivel!=null?' · Nivel '+b.rival_nivel:'')+' · externo'):'Buscando rival'),
       b.apoyamos_a?('Apoyamos a '+b.apoyamos_a):'',b.potenciadores===true?'Potenciadores':'',b.retos?('Retos: '+b.retos):'',
       b.duracion_min?(b.duracion_min+' min'):'',b.notas?('📝 '+b.notas):''].filter(Boolean).join(' · ');
     const activa=b.estatus!=='cancelada'&&b.estatus!=='hecha';
@@ -287,6 +289,9 @@ function pintarBatallas(){
       '<span class="us">@'+esc(String(b.usuario).replace(/^@/,''))+'</span>'+(b.apodo?'<span class="ap">'+esc(b.apodo)+'</span>':'')+
       '<span class="sub">'+esc(b.pais_jugador)+(b.estado_jugador?' / '+esc(b.estado_jugador):'')+' · '+esc(b.contrato_jugador)+'</span>'+
       '<span class="est '+esc(b.estatus)+'">'+esc(ETQ[b.estatus]||b.estatus)+'</span></div>'+
+      (b.rival_id_tiktok?'<div class="l2"><span class="vs">🆚 vs</span>'+
+        '<span class="us">@'+esc(String(b.rival).replace(/^@/,''))+'</span>'+(b.rival_apodo?'<span class="ap">'+esc(b.rival_apodo)+'</span>':'')+
+        '<span class="sub">'+(b.pais_rival?esc(b.pais_rival)+' · ':'')+esc(b.rival_contrato||'')+(b.rival_nivel!=null?' · Nivel '+b.rival_nivel:'')+'</span></div>':'')+
       '<div class="det">'+esc(det)+'</div>'+
       '<div class="det">Pedida por '+esc(b.asignada_por_nombre||b.asignada_por)+' ('+esc(b.asignada_por_tipo)+', '+esc(b.canal)+')</div>'+
       '<div class="acc">'+
@@ -490,6 +495,7 @@ function rvElegir(x){
     const j=x.j; $('bRivalId').value=j.id_tiktok;
     $('bRival').value=(j.apodo?j.apodo+' · ':'')+nombreJ(j)+' · '+j.contrato;
     $('bRivSel').textContent='✔ Rival de la agencia'; rvPrellenar(j.usuario);
+    if(!$('bPaisR').value){ const ult=BATS.filter(x=>x.id_tiktok===j.id_tiktok&&x.pais_jugador).pop(); if(ult) pintarPaisesRival(ult.pais_jugador); }
   }else{
     $('bRival').value=x.r.usuario; $('bRivSel').textContent='Rival ya usado antes'; rvPrellenar(x.r.usuario);
   }
