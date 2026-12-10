@@ -52,10 +52,10 @@
 #bcForm input:focus,#bcForm select:focus,#bcForm textarea:focus{outline:2px solid #ffd400}
 #bcForm .g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 #bcForm .err{color:#ff8a9b;min-height:18px;margin-top:8px;font-size:14px}
-#bcAc{display:none;position:absolute;left:0;right:0;z-index:5;background:#1d1d1d;border:1px solid #00f2ea;border-radius:10px;max-height:240px;overflow:auto}
-#bcAc.on{display:block}
-#bcAc div{padding:9px 11px;cursor:pointer;border-bottom:1px solid #2a2a2a}
-#bcAc div.sel,#bcAc div:hover{background:rgba(0,242,234,.18)}
+#bcAc,#bcRivAc{display:none;position:absolute;left:0;right:0;z-index:5;background:#1d1d1d;border:1px solid #00f2ea;border-radius:10px;max-height:240px;overflow:auto}
+#bcAc.on,#bcRivAc.on{display:block}
+#bcAc div,#bcRivAc div{padding:9px 11px;cursor:pointer;border-bottom:1px solid #2a2a2a}
+#bcAc div.sel,#bcAc div:hover,#bcRivAc div.sel,#bcRivAc div:hover{background:rgba(0,242,234,.18)}
 #bcToast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#000;border:2px solid #00f2ea;padding:10px 16px;border-radius:20px;z-index:600;display:none;max-width:90vw}
 #bcToast.mal{border-color:#fe2c55;color:#ff8a9b}
 `;
@@ -86,6 +86,14 @@
           <div><label>Hora (la del país del jugador)</label><input type="time" id="bcHora"></div></div>
         <div class="g2"><div><label>País / estado del jugador</label><select id="bcZona"></select></div>
           <div><label>Tipo</label><select id="bcTipo"></select></div></div>
+        <div class="g2"><div><label>Rival</label><select id="bcRivTipo">
+            <option value="">Sin rival (que el operador lo busque)</option>
+            <option value="ag">Es de mi grupo</option>
+            <option value="ext">NO es de la agencia</option></select></div>
+          <div><label>Nivel del rival (opcional)</label><input type="number" id="bcRivNiv" min="0" max="999" placeholder="Ej. 25"></div></div>
+        <div class="g2" id="bcRivBox" style="display:none"><div style="position:relative"><label id="bcRivL">Rival</label>
+            <input id="bcRival" autocomplete="off"><input type="hidden" id="bcRivalId"><div id="bcRivAc"></div></div>
+          <div><label>País del rival</label><select id="bcPaisR"></select></div></div>
         <label>Notas para el operador (opcional)</label><textarea id="bcNotas" rows="2"></textarea>
         <div class="err" id="bcErr"></div>
         <div style="display:flex;gap:8px;margin-top:8px"><button class="btn" id="bcGuardar" style="flex:1">Enviar</button><button class="btn btn-secondary" id="bcCancelarForm">Cancelar</button></div>
@@ -109,6 +117,49 @@
       else if(e.key==='Escape'){$('bcAc').classList.remove('on');}
     });
     $('bcAc').addEventListener('mousedown', e => { const d=e.target.closest('div[data-i]'); if(d){ e.preventDefault(); acElegir(acLista[Number(d.dataset.i)]); } });
+    // [V10 2026-12-10] rival: de mi grupo (buscador) o de fuera (texto)
+    $('bcRivTipo').addEventListener('change', () => { $('bcRival').value=''; $('bcRivalId').value=''; rivTipo(); });
+    $('bcRival').addEventListener('input', () => { $('bcRivalId').value=''; rvIdx=0; rvPintar(); });
+    $('bcRival').addEventListener('focus', () => { if(!$('bcRivalId').value){ rvIdx=0; rvPintar(); } });
+    $('bcRival').addEventListener('keydown', e => {
+      if(!$('bcRivAc').classList.contains('on')) return;
+      if(e.key==='ArrowDown'){e.preventDefault();rvIdx=Math.min(rvIdx+1,rvLista.length-1);rvPintar();}
+      else if(e.key==='ArrowUp'){e.preventDefault();rvIdx=Math.max(rvIdx-1,0);rvPintar();}
+      else if(e.key==='Enter'){e.preventDefault(); if(rvLista[rvIdx]) rvElegir(rvLista[rvIdx]);}
+      else if(e.key==='Escape'){$('bcRivAc').classList.remove('on');}
+    });
+    $('bcRivAc').addEventListener('mousedown', e => { const d=e.target.closest('div[data-i]'); if(d){ e.preventDefault(); rvElegir(rvLista[Number(d.dataset.i)]); } });
+    document.addEventListener('click', e => { if(!e.target.closest('#bcRivBox')) $('bcRivAc').classList.remove('on'); });
+  }
+
+  // ---------- rival ----------
+  let rvIdx = 0, rvLista = [];
+  function rivTipo(){
+    const t=$('bcRivTipo').value;
+    $('bcRivBox').style.display = t ? 'grid' : 'none';
+    $('bcRivNiv').disabled = !t; if(!t) $('bcRivNiv').value='';
+    $('bcRivL').textContent = t==='ag' ? 'Rival de mi grupo (escribe su usuario)' : 'Usuario del rival (NO es de la agencia)';
+    $('bcRival').placeholder = t==='ag' ? 'Empieza a escribir…' : 'Ej. @usuario';
+    $('bcRivAc').classList.remove('on');
+  }
+  function rvPintar(){
+    const box=$('bcRivAc');
+    if($('bcRivTipo').value!=='ag'){ box.classList.remove('on'); return; }
+    const q=$('bcRival').value.trim().toLowerCase().replace(/^@/,''), yo = EDIT ? EDIT.id_tiktok : $('bcJug').value;
+    rvLista=JUGS.filter(j=>j.id_tiktok!==yo && (!q || [j.usuario,j.apodo,j.id_tiktok].some(v=>v&&String(v).toLowerCase().includes(q)))).slice(0,8);
+    if(!rvLista.length){ box.innerHTML='<div>Nadie de tu grupo con ese nombre</div>'; box.classList.add('on'); return; }
+    rvIdx=Math.min(Math.max(rvIdx,0),rvLista.length-1);
+    box.innerHTML=rvLista.map((j,i)=>'<div data-i="'+i+'" class="'+(i===rvIdx?'sel':'')+'">'+esc(usr(j.usuario))+(j.apodo?' · '+esc(j.apodo):'')+'</div>').join('');
+    box.classList.add('on');
+  }
+  function rvElegir(j){ $('bcRivalId').value=j.id_tiktok; $('bcRival').value=usr(j.usuario)+(j.apodo?' · '+j.apodo:''); $('bcRivAc').classList.remove('on'); }
+  function paisesRival(actual){
+    const m=new Map();
+    for(const z of ((CAT&&CAT.zonas)||[])){ if(!m.has(z.pais)) m.set(z.pais,{c:z.pais,b:z.bandera||'',n:NOM_PAIS[z.pais]||(z.estado?z.pais:z.etiqueta)}); if(!z.estado&&!NOM_PAIS[z.pais]) m.get(z.pais).n=z.etiqueta; }
+    const xs=[...m.values()].sort((a,b)=>a.n.localeCompare(b.n,'es'));
+    let h='<option value="">—</option>'+xs.map(x=>'<option value="'+escA(x.c)+'">'+esc(x.b+' '+x.n)+'</option>').join('');
+    if(actual && !m.has(actual)) h+='<option value="'+escA(actual)+'">'+esc(actual)+'</option>';
+    $('bcPaisR').innerHTML=h; $('bcPaisR').value=actual||'';
   }
 
   function acPintar(){
@@ -137,8 +188,8 @@
         $('bcZona').innerHTML='<option value="">— elige —</option>'+(CAT.zonas||[]).map(z=>'<option value="'+escA(z.pais)+'|'+escA(z.estado||'')+'">'+esc((z.bandera||'')+' '+z.etiqueta)+'</option>').join('');
         JUGS = await rpc('batallas_jugadores') || [];
       }
-      $('bcNota').innerHTML = 'Pide la batalla con al menos <b>'+ANTIC+' minutos</b> de anticipación. Queda <b>Pendiente</b> hasta que un operador le busca rival. '
-        + 'Mientras esté Pendiente la puedes <b>cambiar o cancelar</b>; ya con rival, cualquier cambio es con el operador.';
+      $('bcNota').innerHTML = 'Pide la batalla con al menos <b>'+ANTIC+' minutos</b> de anticipación. Si ya tienes rival, ponlo (de tu grupo o de fuera); si no, el operador lo busca. Queda <b>Pendiente</b> hasta que un operador la confirma. '
+        + 'Mientras esté Pendiente la puedes <b>cambiar o cancelar</b>; ya confirmada, cualquier cambio es con el operador.';
       await cargar();
     }catch(e){ $('bcLista').innerHTML='<div class="bc-vacio">No se pudo cargar: '+esc(errTxt(e))+'</div>'; }
   }
@@ -173,7 +224,7 @@
   }
 
   // ---------- formulario ----------
-  function limpiar(){ ['bcJug','bcJugQ','bcHora','bcNotas'].forEach(i=>$(i).value=''); $('bcZona').value=''; $('bcErr').textContent=''; $('bcFecha').value=hoy(); if($('bcTipo').options.length) $('bcTipo').value=$('bcTipo').options[0].value; }
+  function limpiar(){ ['bcJug','bcJugQ','bcHora','bcNotas','bcRival','bcRivalId','bcRivNiv'].forEach(i=>$(i).value=''); $('bcRivTipo').value=''; paisesRival(''); rivTipo(); $('bcZona').value=''; $('bcErr').textContent=''; $('bcFecha').value=hoy(); if($('bcTipo').options.length) $('bcTipo').value=$('bcTipo').options[0].value; }
   function abrirNueva(){
     EDIT=null; limpiar();
     $('bcFormT').textContent='Pedir batalla'; $('bcGuardar').textContent='Enviar';
@@ -189,6 +240,11 @@
     $('bcZona').value  = (b.pais_jugador||'')+'|'+(b.estado_jugador||'');
     $('bcTipo').value  = b.tipo || $('bcTipo').value;
     $('bcNotas').value = b.notas || '';
+    $('bcRivTipo').value = b.rival_id_tiktok ? 'ag' : (b.rival ? 'ext' : ''); rivTipo();
+    if(b.rival_id_tiktok){ $('bcRivalId').value=b.rival_id_tiktok; $('bcRival').value=usr(b.rival)+(b.rival_apodo?' · '+b.rival_apodo:''); }
+    else $('bcRival').value = b.rival || '';
+    $('bcRivNiv').value = b.rival_nivel!=null ? b.rival_nivel : '';
+    paisesRival(b.pais_rival||'');
     $('bcForm').classList.remove('hidden'); window.scrollTo(0,0); $('bcView').scrollTop=0;
   }
 
@@ -200,12 +256,19 @@
     if(!$('bcHora').value) return $('bcErr').textContent='Falta la hora';
     if(!$('bcZona').value) return $('bcErr').textContent='Elige el país (y estado si aplica) del jugador';
     const [pais, estado] = $('bcZona').value.split('|');
+    const rt=$('bcRivTipo').value, rid=$('bcRivalId').value, rtxt=$('bcRival').value.trim(), nivS=$('bcRivNiv').value.trim();
+    if(rt==='ag' && !rid) return $('bcErr').textContent='Elige al rival de la lista (o cambia a "NO es de la agencia")';
+    if(rt==='ext' && !rtxt) return $('bcErr').textContent='Escribe el usuario del rival';
+    if(nivS!=='' && !/^\d{1,3}$/.test(nivS)) return $('bcErr').textContent='Nivel del rival: número de 0 a 999';
+    const niv = nivS==='' ? null : Number(nivS), pr = rt ? $('bcPaisR').value : '';
     btn.disabled=true;
     try{
       if(!EDIT){
         await rpc('batalla_crear', { p_id_tiktok:$('bcJug').value, p_fecha:$('bcFecha').value, p_hora:$('bcHora').value,
-          p_pais:pais, p_estado:estado||null, p_tipo:$('bcTipo').value, p_notas:$('bcNotas').value||null });
-        toast('Batalla pedida. Queda Pendiente hasta que un operador le busque rival.');
+          p_pais:pais, p_estado:estado||null, p_tipo:$('bcTipo').value, p_notas:$('bcNotas').value||null,
+          p_rival: rt==='ext' ? rtxt : null, p_rival_id_tiktok: rt==='ag' ? rid : null,
+          p_rival_nivel: rt ? niv : null, p_pais_rival: pr || null });
+        toast(rt ? 'Batalla pedida con rival. Queda Pendiente hasta que un operador la confirme.' : 'Batalla pedida. Queda Pendiente hasta que un operador le busque rival.');
       } else {
         const b=EDIT, c={};
         const fa=b.hora_local?b.hora_local.slice(0,10):b.fecha, ho=b.hora_local?b.hora_local.slice(11,16):'';
@@ -214,6 +277,11 @@
         if(pais!==b.pais_jugador || (estado||'')!==(b.estado_jugador||'')){ c.pais=pais; c.estado=estado||''; }
         if($('bcTipo').value!==(b.tipo||'')) c.tipo=$('bcTipo').value;
         if($('bcNotas').value!==(b.notas||'')) c.notas=$('bcNotas').value;
+        if(rt==='ag'){ if(rid!==(b.rival_id_tiktok||'')) c.rival_id_tiktok=rid; }
+        else if(rt==='ext'){ if(rtxt!==(b.rival||'') || b.rival_id_tiktok){ c.rival=rtxt; c.rival_id_tiktok=''; } }
+        else if(b.rival || b.rival_id_tiktok){ c.rival=''; c.rival_id_tiktok=''; }
+        if(rt && niv!==(b.rival_nivel==null?null:b.rival_nivel)) c.rival_nivel = niv===null ? '' : niv;
+        if(pr!==(b.pais_rival||'')) c.pais_rival=pr;
         if(!Object.keys(c).length){ $('bcForm').classList.add('hidden'); toast('Sin cambios'); return; }
         await rpc('batalla_cambiar', { p_id:b.id, p_cambios:c });
         toast('Cambios guardados');
