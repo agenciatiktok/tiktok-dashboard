@@ -100,7 +100,7 @@ a.lnk{color:var(--cyan)}
     </div>
     <div class="tabs">
       <button class="tab on" data-t="bat">Batallas</button>
-      <button class="tab" data-t="jug">Jugadores (mes en curso)</button>
+      <button class="tab" data-t="jug">Jugadores</button>
     </div>
   </header>
   <main>
@@ -121,7 +121,6 @@ a.lnk{color:var(--cyan)}
       <div class="barra">
         <div><label>Buscar jugador</label><input type="text" id="jBusca" placeholder="usuario o ID"></div>
         <div><label>Contrato</label><select id="jCon"><option value="">Todos</option></select></div>
-        <div><label>Mostrar</label><select id="jEst"><option value="">Todos</option><option value="falla">Solo los que no cumplen</option></select></div>
         <div style="min-width:0"><span class="sub" id="jCuenta"></span></div>
       </div>
       <div id="jugs" style="overflow:auto;max-height:calc(100vh - 200px)"></div>
@@ -404,7 +403,7 @@ $('mBatOk').onclick=async()=>{
   finally{$('mBatOk').disabled=false;}
 };
 
-/* ---------------- Jugadores (mes en curso) ----------------
+/* ---------------- Jugadores ----------------
    Solo jugadores presentes, solo el ultimo mes con datos, agrupados por contrato
    unido (A + su par B). Vista compartida: umbral-vista.js. Sin diamantes. */
 let UMB=null;
@@ -419,15 +418,15 @@ async function pintarJugadores(){
     $('jCon').innerHTML='<option value="">Todos</option>'+[...cs.entries()].sort((a,b)=>String(a[0]).localeCompare(String(b[0]),'es'))
       .map(([n,c])=>'<option value="'+escA(n)+'">'+esc(n)+' ('+[...c].sort().map(esc).join(' + ')+')</option>').join('');
   }
-  const q=$('jBusca').value.trim().toLowerCase(), fc=$('jCon').value, fe=$('jEst').value;
+  const q=$('jBusca').value.trim().toLowerCase(), fc=$('jCon').value;
   const ult=(UMB.meses||[]).slice().sort().pop();
   const js=(UMB.jugadores||[]).filter(j=>{
     if(fc && (j.n||j.c)!==fc) return false;
     if(q && !(String(j.u).toLowerCase().includes(q)||String(j.id).includes(q))) return false;
-    if(fe==='falla'){ const x=(j.m||{})[ult]; if(!x || x.c!==false) return false; }
     return true;
   });
-  $('jCuenta').textContent=js.length+' jugadores'+(ult?' · '+UmbralVista.mesLabel(ult):'');
+  const act=UMB.actualizado?new Date(UMB.actualizado).toLocaleString('es-MX',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'';
+  $('jCuenta').textContent=js.length+' jugadores · '+UmbralVista.etiquetaMes(UMB)+(act?' · actualizado '+act:'');
   UmbralVista.render(el, UMB, js, {meses:'ultimo'});
 }
 
@@ -446,7 +445,6 @@ $('btnRec').onclick=cargarBatallas;
 $('fBusca').addEventListener('input',pintarBatallas);
 $('jBusca').addEventListener('input',pintarJugadores);
 $('jCon').addEventListener('change',pintarJugadores);
-$('jEst').addEventListener('change',pintarJugadores);
 
 window.addEventListener('DOMContentLoaded',()=>{
   let tok=null;

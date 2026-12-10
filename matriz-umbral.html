@@ -154,7 +154,7 @@ function armarFiltros(){
   sel.value = prev;
   const gen = DATA.generado ? new Date(DATA.generado) : null;
   const act = DATA.actualizado ? new Date(DATA.actualizado) : null;
-  document.getElementById('meta').textContent = act ? '· datos subidos ' + act.toLocaleString('es-MX') : '';
+  document.getElementById('meta').textContent = act ? '· actualizado por admin ' + act.toLocaleString('es-MX',{day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'}) : '';
 }
 
 function pintar(){
@@ -162,6 +162,7 @@ function pintar(){
   const q = document.getElementById('fBusca').value.trim().toLowerCase();
   const fs = document.getElementById('fSis').value, fc = document.getElementById('fCon').value, fe = document.getElementById('fEst').value;
   const todos = ROL === 'admin';
+  document.getElementById('fEst').style.display = todos ? '' : 'none';  // filtros de historial: solo admin
   const ult = (DATA.meses||[]).slice().sort().pop();
   let js = (DATA.jugadores||[]).filter(j => {
     if (fs && j.s !== fs) return false;
@@ -172,7 +173,7 @@ function pintar(){
     if (fe === 'racha' && !(j.ra > 0)) return false;
     return true;
   });
-  document.getElementById('cuenta').textContent = js.length + ' jugadores' + (todos ? '' : ' · ' + (ult ? UmbralVista.mesLabel(ult) : ''));
+  document.getElementById('cuenta').textContent = js.length + ' jugadores · ' + UmbralVista.etiquetaMes(DATA);
   UmbralVista.render(document.getElementById('wrap'), DATA, js, { meses: todos ? 'todos' : 'ultimo' });
 }
 

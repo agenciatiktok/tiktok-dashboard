@@ -57,6 +57,21 @@ table.umb .tag{font-size:10px;padding:1px 5px;border-radius:6px;border:1px solid
     return '<td class="falta">' + (fd ? fd + 'd' : '') + (fd && fm ? ' / ' : '') + (fm ? hm(fm) : '') + '</td>';
   }
 
+  // Estado del ultimo mes con datos: {mes, abierto, corte}. Abierto = algun renglon con cerrado=false.
+  function estadoMes(data){
+    const ult = (data.meses || []).slice().sort().pop() || null;
+    let abierto = false;
+    for (const j of (data.jugadores || [])) { const x = (j.m||{})[ult]; if (x && x.x === false) { abierto = true; break; } }
+    let corte = null;
+    for (const k in (data.corte || {})) { const c = data.corte[k]; if (c && c.mes === ult && c.corte_dia) corte = Math.max(corte || 0, c.corte_dia); }
+    return { mes: ult, abierto, corte };
+  }
+  function etiquetaMes(data){
+    const e = estadoMes(data); if (!e.mes) return '';
+    return e.abierto ? mesLabel(e.mes) + ' · en curso' + (e.corte ? ' (datos al día ' + e.corte + ')' : '')
+                     : mesLabel(e.mes) + ' · mes cerrado';
+  }
+
   // Agrupa jugadores por contrato unido (n). Devuelve [{nombre, codigos[], jugadores[]}]
   function grupos(jugs){
     const g = new Map();
@@ -76,14 +91,15 @@ table.umb .tag{font-size:10px;padding:1px 5px;border-radius:6px;border:1px solid
     const todos = (data.meses || []).slice().sort();
     const ult = todos[todos.length - 1];
     const meses = opts.meses === 'todos' ? todos.slice().reverse() : (ult ? [ult] : []);
+    const conFalta = opts.meses !== 'todos' && estadoMes(data).abierto;  // 'Le falta' solo sirve con el mes abierto
     if (!jugs.length) { el.innerHTML = '<div class="vacio">Sin resultados</div>'; return; }
     const gs = grupos(jugs);
     // los codigos del encabezado salen de TODO el contrato, no solo de lo filtrado
     const codsTodos = new Map(); for (const g of grupos(data.jugadores || [])) codsTodos.set(g.nombre, g.codigos);
-    const ncol = 2 + meses.length + (opts.meses === 'todos' ? 3 : 1);
+    const ncol = 2 + meses.length + (opts.meses === 'todos' ? 3 : (conFalta ? 1 : 0));
     let h = '<table class="umb"><thead><tr><th class="u">Usuario</th><th>Sist.</th>' +
       meses.map(k => '<th>' + esc(mesLabel(k)) + '</th>').join('') +
-      (opts.meses === 'todos' ? '<th>% cumpl.</th><th>Racha fallando</th><th>Racha máx.</th>' : '<th>Le falta</th>') +
+      (opts.meses === 'todos' ? '<th>% cumpl.</th><th>Racha fallando</th><th>Racha máx.</th>' : (conFalta ? '<th>Le falta</th>' : '')) +
       '</tr></thead>';
     for (const g of gs) {
       let ok = 0, bad = 0, open = 0;
@@ -98,7 +114,7 @@ table.umb .tag{font-size:10px;padding:1px 5px;border-radius:6px;border:1px solid
           meses.map(k => celda((j.m||{})[k])).join('') +
           (opts.meses === 'todos'
             ? '<td class="n">' + (j.pct == null ? '—' : Number(j.pct).toFixed(1) + '%') + '</td><td class="n">' + (j.ra ?? '—') + '</td><td class="n">' + (j.rm ?? '—') + '</td>'
-            : faltan((j.m||{})[ult])) +
+            : (conFalta ? faltan((j.m||{})[ult]) : '')) +
           '</tr>';
       }
       h += '</tbody>';
@@ -106,5 +122,5 @@ table.umb .tag{font-size:10px;padding:1px 5px;border-radius:6px;border:1px solid
     el.innerHTML = h + '</table>';
   }
 
-  window.UmbralVista = { render, grupos, mesLabel, hm };
+  window.UmbralVista = { render, grupos, mesLabel, hm, estadoMes, etiquetaMes };
 })();
