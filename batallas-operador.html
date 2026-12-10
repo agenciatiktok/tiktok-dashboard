@@ -67,6 +67,12 @@ main{padding:12px 14px 60px;max-width:1100px;margin:0 auto}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#000;border:2px solid var(--cyan);padding:10px 16px;border-radius:20px;z-index:99;display:none;max-width:90vw}
 .toast.mal{border-color:var(--pink);color:var(--bad)}
+.ac{display:none;position:absolute;left:0;right:0;top:100%;z-index:60;background:var(--surface2);border:1px solid var(--cyan);border-radius:var(--radius);max-height:260px;overflow:auto;margin-top:2px}
+.ac.on{display:block}
+.ac div{padding:9px 11px;cursor:pointer;border-bottom:1px solid var(--border);font-size:14px}
+.ac div:last-child{border-bottom:0}
+.ac div.sel,.ac div:hover{background:rgba(0,242,234,.18)}
+.ac small{color:var(--muted)}
 table{border-collapse:collapse;width:100%}
 th,td{padding:7px 9px;border-bottom:1px solid var(--border);text-align:left;font-size:14px}
 th{color:var(--muted);font-size:12px}
@@ -122,7 +128,11 @@ a.lnk{color:var(--cyan)}
 <!-- Modal batalla (crear / editar) -->
 <div class="modal" id="mBat"><div class="in">
   <h2 id="mBatT">Nueva batalla</h2><div class="sub" id="mBatS"></div>
-  <div id="rJug"><label class="f">Jugador</label><select id="bJug"></select></div>
+  <div id="rJug" style="position:relative"><label class="f">Jugador (escribe usuario, apodo o contrato)</label>
+    <input type="text" id="bJugQ" autocomplete="off" placeholder="Empieza a escribir…">
+    <input type="hidden" id="bJug">
+    <div id="bJugRes" class="ac"></div>
+    <div class="sub" id="bJugSel" style="margin-top:4px"></div></div>
   <div class="g2">
     <div><label class="f">Fecha</label><input type="date" id="bFecha"></div>
     <div><label class="f" id="bHoraL">Hora (en el país del jugador)</label><input type="time" id="bHora"></div>
@@ -290,9 +300,34 @@ async function asegurarJugadores(){
   if(JUGS.length) return;
   JUGS=await rpc('batallas_jugadores')||[];
 }
-function opcionesJugadores(){
-  $('bJug').innerHTML='<option value="">— elige jugador —</option>'+JUGS.map(j=>'<option value="'+esc(j.id_tiktok)+'">'+esc((j.apodo?j.apodo+' · ':'')+'@'+String(j.usuario).replace(/^@/,'')+' · '+j.contrato)+'</option>').join('');
+/* Autocompletado de jugador: filtra mientras escribes (usuario, apodo, contrato, ID) */
+let acIdx=-1, acLista=[];
+function nombreJ(j){const u=String(j.usuario||'').replace(/^@/,'');return u?'@'+u:'(sin usuario) '+j.id_tiktok;}
+function acPintar(){
+  const q=$('bJugQ').value.trim().toLowerCase();
+  acLista=(q?JUGS.filter(j=>[j.usuario,j.apodo,j.contrato,j.id_tiktok].some(v=>v&&String(v).toLowerCase().includes(q))):JUGS).slice(0,8);
+  const box=$('bJugRes');
+  if(!acLista.length){box.innerHTML='<div><small>Sin coincidencias</small></div>';box.classList.add('on');acIdx=-1;return;}
+  acIdx=Math.min(Math.max(acIdx,0),acLista.length-1);
+  box.innerHTML=acLista.map((j,i)=>'<div data-i="'+i+'" class="'+(i===acIdx?'sel':'')+'">'+(j.apodo?'<b>'+esc(j.apodo)+'</b> · ':'')+esc(nombreJ(j))+' <small>· '+esc(j.contrato)+'</small></div>').join('');
+  box.classList.add('on');
 }
+function acElegir(j){
+  $('bJug').value=j.id_tiktok;$('bJugQ').value=(j.apodo?j.apodo+' · ':'')+nombreJ(j)+' · '+j.contrato;
+  $('bJugSel').textContent='✔ Jugador elegido';$('bJugRes').classList.remove('on');
+}
+function opcionesJugadores(){$('bJug').value='';$('bJugQ').value='';$('bJugSel').textContent='';$('bJugRes').classList.remove('on');acIdx=-1;}
+$('bJugQ').addEventListener('input',()=>{$('bJug').value='';$('bJugSel').textContent='';acIdx=0;acPintar();});
+$('bJugQ').addEventListener('focus',()=>{if(!$('bJug').value){acIdx=0;acPintar();}});
+$('bJugQ').addEventListener('keydown',e=>{
+  if(!$('bJugRes').classList.contains('on')) return;
+  if(e.key==='ArrowDown'){e.preventDefault();acIdx=Math.min(acIdx+1,acLista.length-1);acPintar();}
+  else if(e.key==='ArrowUp'){e.preventDefault();acIdx=Math.max(acIdx-1,0);acPintar();}
+  else if(e.key==='Enter'){e.preventDefault();if(acLista[acIdx])acElegir(acLista[acIdx]);}
+  else if(e.key==='Escape'){$('bJugRes').classList.remove('on');}
+});
+$('bJugRes').addEventListener('mousedown',e=>{const d=e.target.closest('div[data-i]');if(d){e.preventDefault();acElegir(acLista[Number(d.dataset.i)]);}});
+document.addEventListener('click',e=>{if(!e.target.closest('#rJug'))$('bJugRes').classList.remove('on');});
 function limpiarModal(){
   ['bFecha','bHora','bRival','bPaisR','bApoy','bRetos','bNotas'].forEach(i=>$(i).value='');
   $('bDur').value=5;$('bPot').value='';$('bEst').value='pendiente';$('mBatErr').textContent='';
