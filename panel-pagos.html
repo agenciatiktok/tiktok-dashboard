@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <title>Panel de Pagos — Nexus/Vertex</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="comun.js?v=20261205a"></script>
+<script src="comun.js?v=20261210a"></script>
 <style>
   :root{
     --bg:#000000;
@@ -410,21 +410,16 @@ async function cargarContratosYEquivalencias(){
   //      tiene actividad reciente, aunque tenga historial antiguo)
   const VENTANA_DIAS_ACTIVO = 35;
   try{
-    const data = await fetchAllPaged(
-      'usuarios_tiktok',
-      'contrato, fecha_periodo, fecha_datos, periodo_archivo',
-      q => q.not('contrato', 'is', null)
-    );
+    // [V16 2026-12-10] antes bajaba toda usuarios_tiktok; ahora la RPC ya trae el último corte por contrato
+    const data = await rpcTodo('datos_contratos_ultimo_corte', { p_token: ESTADO.token });
 
     const maxPorContrato = {};
     let maxGlobal = '';
     (data||[]).forEach(r => {
-      const k = periodoKeyDe(r);
+      const k = r.ultimo;
       if(!k || !r.contrato) return;
       if(k > maxGlobal) maxGlobal = k;
-      if(!maxPorContrato[r.contrato] || k > maxPorContrato[r.contrato]){
-        maxPorContrato[r.contrato] = k;
-      }
+      maxPorContrato[r.contrato] = k;
     });
 
     const fechaLimite = new Date(maxGlobal);
@@ -516,7 +511,7 @@ let VAL_CACHE = null;
 async function cargarDatosValidacion(){
   if(VAL_CACHE) return VAL_CACHE;
   const [resumen, jer, eq] = await Promise.all([
-    fetchAllPaged('resumen_contratos', 'contrato, periodo, total_final, observaciones'),
+    rpcTodo('datos_resumen_admin', { p_token: ESTADO.token }),   // [V16 2026-12-10] antes: resumen_contratos directo
     fetchAllPaged('jerarquia_contratos', 'contrato, reporta_a, notas'),
     fetchAllPaged('contratos_equivalencias', 'nexus_codigo, vertex_codigo'),
   ]);
@@ -764,10 +759,9 @@ async function cargarParArriba(contrato, periodo){
       const per = (c === contrato && periodo) ? periodo
         : ((await obtenerPeriodosDeContrato(c)).find(p => p.slice(0, 7) === mes) || null);
       if(!per) { filas[c] = null; continue; }
-      const { data } = await sb.from('resumen_contratos')
-        .select('contrato,total_final,pagado_por,pago_lider_usd,observaciones')
-        .eq('contrato', c).eq('periodo', per).maybeSingle();
-      filas[c] = data || null;
+      // [V16 2026-12-10] antes: resumen_contratos directo
+      const { data } = await sb.rpc('datos_resumen_contratos', { p_token: ESTADO.token, p_contratos: [c], p_periodo: per });
+      filas[c] = (data && data[0]) || null;
     }catch(e){ filas[c] = null; }
   }
   const [nb, na] = await Promise.all([nombreConPar(b, a), nombreConPar(a, b)]);
@@ -824,11 +818,8 @@ function agruparPorMesUltimoCorte(periodosArray){
 
 async function obtenerPeriodosDeContrato(codigo){
   try{
-    const data = await fetchAllPaged(
-      'usuarios_tiktok',
-      'fecha_periodo, fecha_datos, periodo_archivo',
-      q => q.eq('contrato', codigo)
-    );
+    // [V16 2026-12-10] antes: usuarios_tiktok directo. Regresa {fecha_datos} (periodoKeyDe lo toma igual)
+    const data = await rpcTodo('datos_periodos_contrato', { p_token: ESTADO.token, p_contrato: codigo });
 
     const set = new Set();
     (data||[]).forEach(r => {
@@ -849,32 +840,16 @@ async function cargarPeriodo(periodo){
 
   try{
     // 1) Filas crudas del periodo (dias/horas/diamantes/pagado)
-    let { data, error } = await sb
-      .from('usuarios_tiktok')
-      .select('*')
-      .eq('contrato', ESTADO.contratoAbierto)
-      .eq('fecha_periodo', periodo);
-
-    if(error) throw error;
-
-    if(!data || data.length === 0){
-      const r2 = await sb
-        .from('usuarios_tiktok')
-        .select('*')
-        .eq('contrato', ESTADO.contratoAbierto)
-        .eq('fecha_datos', periodo);
-      if(r2.error) throw r2.error;
-      data = r2.data;
-    }
+    // [V16 2026-12-10] antes: usuarios_tiktok directo (fecha_periodo y luego fecha_datos; hoy son iguales)
+    const data = await rpcTodo('datos_jugadores_contrato',
+      { p_token: ESTADO.token, p_contrato: ESTADO.contratoAbierto, p_periodo: periodo });
 
     // 2) Sueldo del CONTRATO (manager) este periodo — resumen_contratos completo
     let resumenContrato = null;
     try{
-      const { data: resumen, error: errResumen } = await sb
-        .from('resumen_contratos')
-        .select('*')
-        .eq('contrato', ESTADO.contratoAbierto)
-        .eq('periodo', periodo);
+      // [V16 2026-12-10] antes: resumen_contratos directo
+      const { data: resumen, error: errResumen } = await sb.rpc('datos_resumen_contratos',
+        { p_token: ESTADO.token, p_contratos: [ESTADO.contratoAbierto], p_periodo: periodo });
       if(!errResumen && resumen && resumen.length){
         resumenContrato = resumen[0];
       }
@@ -887,10 +862,9 @@ async function cargarPeriodo(periodo){
     let incentivoPorUsuario = {};
     if(!esSerieB(ESTADO.contratoAbierto)){
       try{
-        const rep = await fetchAllPaged(
-          'reportes_contratos', '*',
-          q => q.eq('contrato', ESTADO.contratoAbierto).eq('periodo', periodo)
-        );
+        // [V16 2026-12-10] antes: reportes_contratos directo
+        const rep = await rpcTodo('datos_reportes_contrato',
+          { p_token: ESTADO.token, p_contrato: ESTADO.contratoAbierto, p_periodos: [periodo] });
         (rep||[]).forEach(r => { incentivoPorUsuario[r.usuario] = r; });
       }catch(e){ /* silencioso */ }
     }
@@ -910,11 +884,8 @@ async function resolverUsuariosFaltantes(rows){
   if(faltantes.length === 0) return {};
 
   try{
-    const { data, error } = await sb
-      .from('usuarios_tiktok')
-      .select('id_tiktok, usuario, fecha_periodo, fecha_datos')
-      .in('id_tiktok', faltantes)
-      .not('usuario', 'is', null);
+    // [V16 2026-12-10] antes: usuarios_tiktok directo
+    const { data, error } = await sb.rpc('datos_usuarios_por_id', { p_token: ESTADO.token, p_ids: faltantes.map(String) });
     if(error) throw error;
 
     const masReciente = {};
@@ -1213,8 +1184,8 @@ function pintarNota(box, f){
 }
 async function cargarSumaPar(f, contrato){
   try{
-    const { data } = await sb.from('resumen_contratos').select('contrato,total_final')
-      .in('contrato', [f.a, f.b]).eq('periodo', f.periodo);
+    // [V16 2026-12-10] antes: resumen_contratos directo
+    const { data } = await sb.rpc('datos_resumen_contratos', { p_token: ESTADO.token, p_contratos: [f.a, f.b], p_periodo: f.periodo });
     if(ESTADO.contratoAbierto !== contrato) return;
     const mb = (data || []).find(r => r.contrato === f.b), ma = (data || []).find(r => r.contrato === f.a);
     const el = document.getElementById('notaSuma');
@@ -1411,12 +1382,9 @@ async function cargarResumenEquipo(){
         }
       }
       if(periodoDelMes){
-        const { data } = await sb
-          .from('resumen_contratos')
-          .select('total_final, total_coins')
-          .eq('contrato', c)
-          .eq('periodo', periodoDelMes)
-          .maybeSingle();
+        // [V16 2026-12-10] antes: resumen_contratos directo
+        const { data: filasRes } = await sb.rpc('datos_resumen_contratos', { p_token: ESTADO.token, p_contratos: [c], p_periodo: periodoDelMes });
+        const data = (filasRes && filasRes[0]) || null;
         if(data){
           if(data.total_final !== null && data.total_final !== undefined) montoPaypal = Number(data.total_final);
           if(data.total_coins !== null && data.total_coins !== undefined) montoCoins = Number(data.total_coins);
@@ -1545,7 +1513,8 @@ async function toggleMatrizMultiMes(contrato){
   wrap.innerHTML = '<p class="loading">Cargando historial completo del contrato...</p>';
 
   try{
-    const rows = await fetchAllPaged('usuarios_tiktok', '*', q => q.eq('contrato', contrato));
+    // [V16 2026-12-10] antes: usuarios_tiktok directo (p_periodo null = todo el historial)
+    const rows = await rpcTodo('datos_jugadores_contrato', { p_token: ESTADO.token, p_contrato: contrato, p_periodo: null });
 
     if(!rows || rows.length === 0){
       wrap.innerHTML = '<p class="smallNote">Sin historial.</p>';
@@ -1570,10 +1539,8 @@ async function toggleMatrizMultiMes(contrato){
     const incentivoPorPeriodoUsuario = {};
     if(!esSerieB(contrato)){
       try{
-        const rep = await fetchAllPaged(
-          'reportes_contratos', 'periodo,usuario,paypal_incentivo,coins_incentivo',
-          q => q.eq('contrato', contrato).in('periodo', periodos)
-        );
+        // [V16 2026-12-10] antes: reportes_contratos directo
+        const rep = await rpcTodo('datos_reportes_contrato', { p_token: ESTADO.token, p_contrato: contrato, p_periodos: periodos });
         (rep||[]).forEach(r => { incentivoPorPeriodoUsuario[`${r.periodo}|${r.usuario}`] = r; });
       }catch(e){ /* silencioso */ }
     }
@@ -1732,11 +1699,8 @@ async function abrirHistorial(idTiktok){
     <h3>📜 Historial — ${idTiktok}</h3><p class="loading">Cargando...</p></div>`;
 
   try{
-    const { data, error } = await sb
-      .from('usuarios_tiktok')
-      .select('*')
-      .eq('id_tiktok', idTiktok);
-    if(error) throw error;
+    // [V16 2026-12-10] antes: usuarios_tiktok directo (ahora solo filas de contratos que el token puede ver)
+    const data = await rpcTodo('datos_historial_jugador', { p_token: ESTADO.token, p_id_tiktok: String(idTiktok) });
 
     // Incentivo real de A-series vive en reportes_contratos. Cruce por
     // periodo+usuario, IGUAL que mi-progreso.html (no por usuario_id) --
@@ -1746,10 +1710,8 @@ async function abrirHistorial(idTiktok){
     const incentivoPorPeriodo = {}; // clave: `${periodo}|${usuario}`
     for(const c of contratosA){
       try{
-        const rep = await fetchAllPaged(
-          'reportes_contratos', 'periodo,usuario,paypal_incentivo,coins_incentivo',
-          q => q.eq('contrato', c).in('periodo', periodosPresentes)
-        );
+        // [V16 2026-12-10] antes: reportes_contratos directo
+        const rep = await rpcTodo('datos_reportes_contrato', { p_token: ESTADO.token, p_contrato: c, p_periodos: periodosPresentes });
         (rep||[]).forEach(r => { incentivoPorPeriodo[`${r.periodo}|${r.usuario}`] = r; });
       }catch(e){ /* silencioso */ }
     }
@@ -1901,22 +1863,14 @@ async function buscarUsuario(q){
   resultsBox.innerHTML = '<div class="searchItem loading">Buscando...</div>';
 
   try{
-    let query = sb.from('usuarios_tiktok').select('*');
-
-    // Si parece ID numérico largo, busca exacto; si no, busca por usuario (ilike)
-    if(/^\d{6,}$/.test(q)){
-      query = query.eq('id_tiktok', q);
-    } else {
-      query = query.ilike('usuario', `%${q}%`);
-    }
-
-    // Si es manager, restringir a su propio contrato
-    if(ESTADO.tipo !== 'admin' && ESTADO.contrato){
-      query = query.eq('contrato', ESTADO.contrato);
-    }
-
-    const { data, error } = await query.range(0, 999);
+    // [V16 2026-12-10] antes: usuarios_tiktok directo. La RPC busca id exacto (6+ dígitos) o @ parcial,
+    // solo en contratos que el token puede ver, máx 1000.
+    const { data: encontrados, error } = await sb.rpc('datos_buscar_jugador', { p_token: ESTADO.token, p_q: q });
     if(error) throw error;
+    // Igual que antes: el manager busca solo en SU contrato
+    const data = (ESTADO.tipo !== 'admin' && ESTADO.contrato)
+      ? (encontrados || []).filter(r => r.contrato === ESTADO.contrato)
+      : (encontrados || []);
 
     if(!data || data.length === 0){
       resultsBox.innerHTML = '<div class="searchItem">Sin resultados.</div>';

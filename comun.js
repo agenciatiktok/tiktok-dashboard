@@ -15,6 +15,22 @@ const SUPA_URL = 'https://lequmcmudzzilxlessoz.supabase.co';
 const SUPA_KEY = 'sb_publishable_1-Oy5oE0ZUUIZzphlJwCQg_l84NuR3T';
 const sb = supabase.createClient(SUPA_URL, SUPA_KEY);
 
+// ---- [V16 2026-12-10] Lectura por RPC con token. usuarios_tiktok, reportes_contratos y
+// resumen_contratos se cierran a la llave pública (v16b): las páginas ya no leen esas tablas
+// directo. Pagina de 1000 en 1000 igual que antes. Si la RPC falla (token, permiso), lanza error.
+async function rpcTodo(fn, args) {
+    let all = [], off = 0;
+    while (true) {
+        const { data, error } = await sb.rpc(fn, args).range(off, off + 999);
+        if (error) throw error;
+        if (!data || !data.length) break;
+        all = all.concat(data);
+        if (data.length < 1000) break;
+        off += 1000;
+    }
+    return all;
+}
+
 const MESES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
 
 // ---- Escapar texto antes de pintarlo con innerHTML
