@@ -80,7 +80,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>TikTok Live — Mi Progreso</title>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="comun.js?v=20261205a"></script>
+    <script src="comun.js?v=20261210a"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
     <style>
         :root {
@@ -249,6 +249,7 @@
 // [COMUN 2026-12-05] SUPA_URL, SUPA_KEY, sb, moneda, esc y MESES viven en comun.js
 
 let idTiktok = null;
+let tokenJugador = null; // [V16 2026-12-10] las lecturas de datos van por RPC con este token
 let modoOscuro = true;
 let historialCompleto = [];
 let nombresAnteriores = [];
@@ -404,6 +405,7 @@ async function validarYEntrar(token) {
         return;
     }
     idTiktok = data.id_tiktok;
+    tokenJugador = token; // [V16 2026-12-10]
     const url = new URL(window.location);
     url.searchParams.set('token', token);
     window.history.replaceState({}, '', url);
@@ -420,38 +422,25 @@ async function precargarTodo() {
     initMoneda();                // [MONEDA 2026-12-04]
     await cargarCapricho();
 
+    // [V16 2026-12-10] antes: from('usuarios_tiktok') directo. Mismas columnas.
     let todas = [];
-    let off = 0;
-    while (true) {
-        const { data } = await sb.from('usuarios_tiktok')
-            .select('usuario,dias,duracion,diamantes,fecha_datos,contrato,agente,nivel,partidas,nuevos_seguidores,nuevos_fans,fans_totales,fans_activos_club,fecha_incorporacion,paypal_incentivo,coins_incentivo,cumple,agencia')
-            .eq('id_tiktok', idTiktok)
-            .range(off, off + 999);
-        if (!data || !data.length) break;
-        todas = todas.concat(data);
-        if (data.length < 1000) break;
-        off += 1000;
-    }
+    try { todas = await rpcTodo('datos_mi_historial', { p_token: tokenJugador }); }
+    catch (e) { console.error('historial:', e); }
     historialCompleto = filtrarCierres(todas);
 
     // Cruce con reportes_contratos (igual que index.html) -- el pago real de
     // muchos tipos de contrato (%, MEVAK, etc.) vive ahi, no en usuarios_tiktok directo
-    const contratosPresentes = [...new Set(historialCompleto.map(f => f.contrato).filter(Boolean))];
-    const fechasPresentes = historialCompleto.map(f => f.fecha_datos);
+    // [V16 2026-12-10] antes bajaba los reportes de TODO el contrato (se veían los de los compañeros).
+    // Ahora la RPC regresa solo los renglones de su @ en cada corte de su historial.
     const reportesMap = {};
-    for (const c of contratosPresentes) {
-        if (c.toString().toUpperCase().startsWith('B')) continue; // Vertex no usa este mecanismo de Nexus
-        try {
-            const { data: reps } = await sb.from('reportes_contratos')
-                .select('periodo,usuario,paypal_bruto,paypal_incentivo,coins_bruto,coins_incentivo')
-                .eq('contrato', c)
-                .in('periodo', fechasPresentes);
-            (reps || []).forEach(r => { reportesMap[`${r.periodo}|${r.usuario}`] = r; });
-        } catch (e) { console.error('Error cruzando reportes_contratos para', c, ':', e); }
-    }
+    try {
+        const reps = await rpcTodo('datos_mis_reportes', { p_token: tokenJugador });
+        reps.forEach(r => { reportesMap[`${r.periodo}|${r.usuario}`] = r; });
+    } catch (e) { console.error('Error cruzando reportes_contratos:', e); }
     historialCompleto = historialCompleto.map(f => {
         const rep = reportesMap[`${f.fecha_datos}|${f.usuario}`];
-        if (!rep) return f;
+        // Vertex (B) no usa este mecanismo de Nexus: igual que antes, no se cruza
+        if (!rep || String(f.contrato || '').toUpperCase().startsWith('B')) return f;
         return {
             ...f,
             paypal_bruto: parseFloat(rep.paypal_bruto || 0),
