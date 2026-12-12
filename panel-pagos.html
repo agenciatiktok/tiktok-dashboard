@@ -1369,6 +1369,7 @@ async function cargarResumenEquipo(){
   for(const c of todos){
     let montoPaypal = null;
     let montoCoins = null;
+    let pagoLider = null;
     try{
       const periodos = await obtenerPeriodosDeContrato(c);
       const periodoDelMes = periodos.find(p => p.slice(0, 7) === mesObjetivo);
@@ -1388,6 +1389,8 @@ async function cargarResumenEquipo(){
         if(data){
           if(data.total_final !== null && data.total_final !== undefined) montoPaypal = Number(data.total_final);
           if(data.total_coins !== null && data.total_coins !== undefined) montoCoins = Number(data.total_coins);
+          // [EQUIPO PAGO LIDER 2026-12-12] agente que cobra por su lider (total_final = 0)
+          if(montoPaypal === 0) pagoLider = detectarPagoLider(data);
         }
       }
     }catch(e){ /* silencioso */ }
@@ -1396,7 +1399,7 @@ async function cargarResumenEquipo(){
     if(montoCoins !== null) totalCoinsGeneral += montoCoins;
     if(montoPaypal === null && montoCoins === null) faltanDatos = true;
 
-    filas.push({ contrato:c, montoPaypal, montoCoins });
+    filas.push({ contrato:c, montoPaypal, montoCoins, pagoLider });
   }
 
   // [NOMBRES 2026-12-04] "B027 · Los Lobos": notas de jerarquia_contratos; si no hay (o es el equivalente / el propio) -> nombre_display via RPC
@@ -1409,15 +1412,40 @@ async function cargarResumenEquipo(){
     if(n) nombreDe[f.contrato] = n;
   }
 
+  // [EQUIPO PAGO LIDER 2026-12-12] Solo visual: los totales NO cambian. Nexus no calcula pagos:
+  // el monto del agente es el que sube Vertex. Se reparte en el renglon del lider unicamente si
+  // lider y agente estan en este cuadro y el monto viene de pago_lider_usd (exacto).
+  const enCuadro = new Set(filas.map(f => f.contrato));
+  const deAgentes = {};
+  for(const f of filas){
+    const pl = f.pagoLider;
+    if(pl && pl.exacto && enCuadro.has(pl.lider)) deAgentes[pl.lider] = (deAgentes[pl.lider] || 0) + pl.sueldo;
+  }
+  const soyYo = (c) => ESTADO.tipo !== 'admin' && (c === codigoBase || c === parBase);
+  const textoAgente = (pl) => {
+    const quien = soyYo(pl.lider) ? 'tú se lo pagas'
+      : `se lo paga ${pl.lider}${nombreDe[pl.lider] ? ' ' + escTxt(nombreDe[pl.lider]) : ''}`;
+    return `${fmtMoney(pl.sueldo)} <span class="smallNote">(${pl.exacto ? '' : 'solo sueldo · '}${quien})</span>`;
+  };
+  const repartoLider = (f) => {
+    if(!deAgentes[f.contrato] || f.montoPaypal === null) return '';
+    const yo = soyYo(f.contrato);
+    return `
+    <div class="smallNote" style="max-width:480px; text-align:right; padding-bottom:4px;">
+      Se ${yo ? 'te' : 'le'} deposita ${fmtMoney(f.montoPaypal)}<br>
+      ${yo ? 'Tuyo' : 'Suyo'} (antes de regalos): <b>${fmtMoney(f.montoPaypal - deAgentes[f.contrato])}</b> · de ${yo ? 'tus' : 'sus'} agentes: <b>${fmtMoney(deAgentes[f.contrato])}</b>
+    </div>`;
+  };
+
   const filasHtml = filas.map(f => `
-    <div style="display:flex; justify-content:space-between; max-width:480px; padding:4px 0;">
+    <div style="display:flex; justify-content:space-between; gap:12px; max-width:480px; padding:4px 0;">
       <span>${f.contrato}${nombreDe[f.contrato] ? ' · ' + escTxt(nombreDe[f.contrato]) : ''}${(f.contrato === codigoBase || f.contrato === parBase) ? ' (tú)' : ''}</span>
       <span>
-        ${f.montoPaypal !== null ? fmtMoney(f.montoPaypal) : '—'}
+        ${f.pagoLider ? textoAgente(f.pagoLider) : (f.montoPaypal !== null ? fmtMoney(f.montoPaypal) : '—')}
         ${f.montoCoins !== null && f.montoCoins > 0 ? ` · ${f.montoCoins.toLocaleString('es-MX')} coins` : ''}
         ${f.montoPaypal === null && (f.montoCoins === null || f.montoCoins === 0) ? 'Sin dato' : ''}
       </span>
-    </div>
+    </div>${repartoLider(f)}
   `).join('');
 
   wrap.innerHTML = `
