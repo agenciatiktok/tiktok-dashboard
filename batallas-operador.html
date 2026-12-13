@@ -19,7 +19,7 @@
 <title>Batallas — Operador</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="comun.js?v=20261210a"></script>
-<script src="hora-ampm.js?v=20261209a"></script>
+<script src="hora-ampm.js?v=20261212a"></script>
 <script src="umbral-vista.js?v=20261210c"></script>
 <style>
 :root{--bg:#0a0a0a;--surface:#141414;--surface2:#1e1e1e;--border:rgba(255,255,255,.16);--text:#fff;--muted:#b5b5b5;
@@ -148,7 +148,7 @@ a.lnk{color:var(--cyan)}
     <div class="sub" id="bJugSel" style="margin-top:4px"></div></div>
   <div class="g2">
     <div><label class="f">Fecha</label><input type="date" id="bFecha"></div>
-    <div><label class="f" id="bHoraL">Hora (en el país del jugador)</label><input type="time" id="bHora"></div>
+    <div><label class="f" id="bHoraL">Hora en el país del jugador (opcional)</label><input type="time" id="bHora"></div>
   </div>
   <div class="g2">
     <div><label class="f">País / estado</label><select id="bZona"></select></div>
@@ -278,6 +278,9 @@ function diaLabel(f){ // f 'YYYY-MM-DD'
   const [y,m,d]=f.split('-').map(Number);const dt=new Date(y,m-1,d);
   return DIAS[dt.getDay()].replace(/^./,c=>c.toUpperCase())+' '+d+' de '+MESES[m-1]+' '+y;
 }
+// [2026-12-12] pendiente sin hora con fecha pasada: no se cancela sola, solo se marca
+function hoyMX(){ return new Intl.DateTimeFormat('en-CA',{timeZone:'America/Mexico_City'}).format(new Date()); }
+function vencidaSinHora(b){ return !b.hora_utc && ['pendiente','sin_rival'].includes(b.estatus) && b.fecha < hoyMX(); }
 function pintarBatallas(){
   pintarChips();
   const q=$('fBusca').value.trim().toLowerCase();
@@ -294,7 +297,7 @@ function pintarBatallas(){
       b.duracion_min?(b.duracion_min+' min'):'',b.notas?('📝 '+b.notas):''].filter(Boolean).join(' · ');
     const activa=b.estatus!=='cancelada'&&b.estatus!=='hecha';
     h+='<div class="b"><div class="l1">'+
-      '<span class="hora">'+(b.hora_mexico?'🇲🇽 '+esc(b.hora_mexico):'Por confirmar')+'</span>'+
+      '<span class="hora">'+(b.hora_mexico?'🇲🇽 '+esc(b.hora_mexico):(vencidaSinHora(b)?'⚠️ Vencida (sin hora)':'Falta hora'))+'</span>'+
       '<span class="hmx">'+(b.hora_mexico?esc(hl||'')+' hora de '+esc(b.pais_jugador)+(b.estado_jugador?'/'+esc(b.estado_jugador):''):'')+'</span>'+
       '<span class="us">@'+esc(String(b.usuario).replace(/^@/,''))+'</span>'+(b.apodo?'<span class="ap">'+esc(b.apodo)+'</span>':'')+
       '<span class="sub" title="'+escA(b.contrato_jugador)+'">'+esc(b.pais_jugador)+(b.estado_jugador?' / '+esc(b.estado_jugador):'')+' · </span><span class="nom" title="'+escA(b.contrato_jugador)+'">'+esc(b.contrato_nombre||b.contrato_jugador)+'</span>'+(b.agencia?'<span class="agm">'+esc(b.agencia)+'</span>':'')+
@@ -446,6 +449,8 @@ $('mBatOk').onclick=async()=>{
   const dur=Number($('bDur').value);
   if(!Number.isInteger(dur)||dur<1||dur>180){ $('mBatErr').textContent='Duración: de 1 a 180 minutos'; return; }
   if(!$('bFecha').value){ $('mBatErr').textContent='Falta la fecha'; return; }
+  if(window.HoraAMPM&&HoraAMPM.incompleta('bHora')){ $('mBatErr').textContent='Completa la hora (hora, minutos y AM/PM) o déjala vacía'; return; }
+  if(['confirmada','hecha'].includes($('bEst').value)&&!$('bHora').value){ $('mBatErr').textContent='Para marcarla '+$('bEst').value+' falta la hora'; return; }
   const [pais,estado]=$('bZona').value.split('|');
   const pot=$('bPot').value===''?null:$('bPot').value==='true';
   // [V7] rival

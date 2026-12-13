@@ -88,7 +88,7 @@
         <div id="bcJugRow" style="position:relative"><label>Jugador (escribe su usuario)</label>
           <input id="bcJugQ" autocomplete="off" placeholder="Empieza a escribir…"><input type="hidden" id="bcJug"><div id="bcAc"></div></div>
         <div class="g2"><div><label>Fecha</label><input type="date" id="bcFecha"></div>
-          <div><label>Hora (la del país del jugador)</label><input type="time" id="bcHora"></div></div>
+          <div><label>Hora del país del jugador (opcional)</label><input type="time" id="bcHora"></div></div>
         <div class="g2"><div><label>País / estado del jugador</label><select id="bcZona"></select></div>
           <div><label>Tipo</label><select id="bcTipo"></select></div></div>
         <div class="g2"><div><label>Rival</label><select id="bcRivTipo">
@@ -232,7 +232,7 @@
       const rival = b.rival ? 'vs '+(b.rival_apodo?esc(b.rival_apodo)+' ':'')+esc(b.rival_id_tiktok?'@'+String(b.rival).replace(/^@/,''):b.rival)+(b.pais_rival?' ('+esc(paisRival(b.pais_rival))+')':'') : '';
       const tipo = ((CAT&&CAT.tipos)||[]).find(t=>t.clave===b.tipo); const tipoTxt = tipo ? tipo.etiqueta : (b.tipo||'');
       h+='<div class="bc-b"><div class="bc-l1">'+
-        '<span class="bc-h">'+(b.hora_mexico?'🇲🇽 '+esc(b.hora_mexico):'Hora por confirmar')+'</span>'+
+        '<span class="bc-h">'+(b.hora_mexico?'🇲🇽 '+esc(b.hora_mexico):(!b.hora_utc && b.estatus==='pendiente' && b.fecha < new Intl.DateTimeFormat('en-CA',{timeZone:'America/Mexico_City'}).format(new Date()) ? '⚠️ Vencida (sin hora)' : 'Hora por confirmar'))+'</span>'+
         (loc?'<span class="bc-s">'+esc(loc)+' hora de '+esc(b.pais_jugador)+(b.estado_jugador?'/'+esc(b.estado_jugador):'')+'</span>':'')+
         '<b>'+esc(usr(b.usuario))+'</b>'+
         '<span class="bc-est '+escA(b.estatus)+'">'+esc(ETQ[b.estatus]||b.estatus)+'</span></div>'+
@@ -280,7 +280,7 @@
     $('bcErr').textContent='';
     if(!EDIT && !$('bcJug').value) return $('bcErr').textContent='Elige el jugador de la lista';
     if(!$('bcFecha').value) return $('bcErr').textContent='Falta la fecha';
-    if(!$('bcHora').value) return $('bcErr').textContent='Falta la hora';
+    if(window.HoraAMPM && HoraAMPM.incompleta('bcHora')) return $('bcErr').textContent='Completa la hora (hora, minutos y AM/PM) o déjala vacía';
     if(!$('bcZona').value) return $('bcErr').textContent='Elige el país (y estado si aplica) del jugador';
     const [pais, estado] = $('bcZona').value.split('|');
     const rt=$('bcRivTipo').value, rid=$('bcRivalId').value, rtxt=$('bcRival').value.trim(), nivS=$('bcRivNiv').value.trim();
@@ -291,10 +291,11 @@
     const reto = $('bcRetoSi').value==='si' ? $('bcRetos').value.trim() : '';
     if($('bcRetoSi').value==='si' && !reto) return $('bcErr').textContent='Escribe cuál es el reto (o elige Sin reto)';
     const conf = !!rt && $('bcConf').checked;
+    if(conf && !$('bcHora').value) return $('bcErr').textContent='Para confirmarla falta la hora';
     btn.disabled=true;
     try{
       if(!EDIT){
-        await rpc('batalla_crear', { p_id_tiktok:$('bcJug').value, p_fecha:$('bcFecha').value, p_hora:$('bcHora').value,
+        await rpc('batalla_crear', { p_id_tiktok:$('bcJug').value, p_fecha:$('bcFecha').value, p_hora:$('bcHora').value||null,
           p_pais:pais, p_estado:estado||null, p_tipo:$('bcTipo').value, p_notas:$('bcNotas').value||null,
           p_rival: rt==='ext' ? rtxt : null, p_rival_id_tiktok: rt==='ag' ? rid : null,
           p_rival_nivel: rt ? niv : null, p_pais_rival: pr || null, p_retos: reto || null,

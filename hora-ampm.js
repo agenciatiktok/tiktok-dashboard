@@ -41,7 +41,10 @@
     Object.defineProperty(inp, 'value', { configurable: true,
       get(){ return leer(); },
       set(v){ poner(v); proto.set.call(inp, leer()); } });
+    inp.hampmIncompleta = () => !!(sh.value || sm.value || sa.value) && !leer();
     [sh, sm, sa].forEach(s => s.addEventListener('change', () => { proto.set.call(inp, leer()); inp.dispatchEvent(new Event('change', {bubbles:true})); }));
   }
-  window.HoraAMPM = { montar };
+  // [2026-12-12] hora a medias: no se debe guardar como "sin hora"
+  const incompleta = id => { const i = document.getElementById(id); return !!(i && i.hampmIncompleta && i.hampmIncompleta()); };
+  window.HoraAMPM = { montar, incompleta };
 })();
