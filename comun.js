@@ -33,6 +33,51 @@ async function rpcTodo(fn, args) {
 
 const MESES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
 
+// ---- [V18 2026-12-13] Cinta de versión y última actualización (todas las páginas)
+// Lee datos_ultima_actualizacion() (pública: solo lado, corte y hora; sin datos sensibles).
+// "Datos al" = fecha del corte. "Actualizado" = momento real en que se subieron los datos
+// (hora de Mérida), aunque el corte sea de un día antes. Si la RPC falla NO se muestra
+// la cinta y la página sigue normal. Para cambiar la versión: solo VERSION_PAGINA.
+const VERSION_PAGINA = 'V18';
+function _cintaFecha(iso) { // 'YYYY-MM-DD' -> '30 nov 2026' (sin zona horaria: es una fecha, no un momento)
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ''));
+    if (!m) return '—';
+    return `${Number(m[3])} ${MESES[Number(m[2]) - 1].slice(0, 3).toLowerCase()} ${m[1]}`;
+}
+function _cintaMomento(ts) { // timestamptz -> '2 dic 2026, 5:01 p. m.' en hora de Mérida
+    const d = new Date(ts);
+    if (isNaN(d)) return '—';
+    const fecha = d.toLocaleDateString('es-MX', { timeZone: 'America/Merida', day: 'numeric', month: 'short', year: 'numeric' }).replace(/\./g, '');
+    const hora = d.toLocaleTimeString('es-MX', { timeZone: 'America/Merida', hour: 'numeric', minute: '2-digit', hour12: true });
+    return `${fecha}, ${hora}`;
+}
+async function cintaVersion(soloLado) { // soloLado: 'A' | 'B' | undefined (ambos)
+    try {
+        if (document.getElementById('cintaVersion')) return;
+        const { data, error } = await sb.rpc('datos_ultima_actualizacion');
+        if (error || !data || !data.length) return;
+        const NOMBRE = { A: 'Nexus', B: 'Vertex' };
+        const filas = data.filter(r => !soloLado || r.lado === soloLado);
+        if (!filas.length) return;
+        if (!document.getElementById('cintaVersionCss')) {
+            const st = document.createElement('style');
+            st.id = 'cintaVersionCss';
+            st.textContent = '#cintaVersion{background:#1d1d1d;color:#fff;border-bottom:2px solid #00f2ea;padding:8px 12px;'
+                + 'font:15px/1.5 -apple-system,Segoe UI,Roboto,Arial,sans-serif;display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center}'
+                + '#cintaVersion b{color:#00f2ea}#cintaVersion .cv-ver{color:#000;background:#00f2ea;font-weight:bold;padding:1px 8px;border-radius:6px}';
+            document.head.appendChild(st);
+        }
+        const div = document.createElement('div');
+        div.id = 'cintaVersion';
+        const partes = filas.map(r =>
+            `<span>${NOMBRE[r.lado] || r.lado}: datos al <b>${esc(_cintaFecha(r.corte))}</b> · actualizado <b>${esc(_cintaMomento(r.actualizado_en))}</b></span>`);
+        div.innerHTML = `<span class="cv-ver">${esc(VERSION_PAGINA)}</span>${partes.join('')}`;
+        document.body.insertBefore(div, document.body.firstChild);
+    } catch (e) { console.warn('cintaVersion:', e && e.message); }
+}
+// Cada página puede pasar su lado antes de DOMContentLoaded: window.CINTA_LADO = 'A' | 'B'
+document.addEventListener('DOMContentLoaded', () => { cintaVersion(window.CINTA_LADO); });
+
 // ---- Escapar texto antes de pintarlo con innerHTML
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
 // panel-pagos lo llama escTxt (mismo código)
