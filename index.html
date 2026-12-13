@@ -19,9 +19,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>TikTok Live — Mi Progreso</title>
+    <title>MI EQUIPO</title>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="comun.js?v=20261213a"></script>
+    <script>window.CINTA_DIFERIDA = true; // [V18.1] la cinta se pide al entrar, con el lado del contrato</script>
+    <script src="comun.js?v=20261213b"></script>
     <style>
         :root {
             --bg: #0a0a0a; --surface: #141414; --surface2: #1e1e1e;
@@ -252,6 +253,8 @@ async function validarYEntrar(token) {
     tokenContrato = token; // [V16 2026-12-10]
     nombreContrato = data.nombre_display || data.nombre || contrato;
     esVertex = contrato.startsWith('B');
+    ponerTitulo('MI EQUIPO', nombreContrato); // [V18.1]
+    cintaVersion(ladoDeContrato(contrato)); // [V18.1] solo su lado
     const { data: cfgRows } = await sb.rpc('datos_contrato_cfg', { p_token: token, p_contrato: contrato }); // [V17b 2026-12-12] antes: from('contratos')
     const cfgContrato = (cfgRows || [])[0] || null;
     nivel1Tabla3 = cfgContrato?.nivel1_tabla3 === true;

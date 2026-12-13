@@ -78,9 +78,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>TikTok Live — Mi Progreso</title>
+    <title>MI PROGRESO</title>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="comun.js?v=20261213a"></script>
+    <script>window.CINTA_DIFERIDA = true; // [V18.1] la cinta se pide cuando ya se conoce el contrato del jugador</script>
+    <script src="comun.js?v=20261213b"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
     <style>
         :root {
@@ -542,6 +543,7 @@ async function aceptarReglas() {
     }
 
     if (!historialCompleto.length) {
+        cintaVersion(); // [V18.1] sin historial no sabemos su lado: ambos
         document.getElementById('cards-container').innerHTML = '<div class="center-msg"><b>Sin datos</b>Todavía no hay historial disponible.</div>';
         document.querySelector('.chart-card').style.display = 'none';
         document.getElementById('info-card').style.display = 'none';
@@ -549,6 +551,11 @@ async function aceptarReglas() {
     }
 
     document.getElementById('header-nombre').textContent = historialCompleto[historialCompleto.length - 1].usuario || 'Jugador';
+    { // [V18.1] título de pestaña y cinta solo de su lado
+        const ult = historialCompleto[historialCompleto.length - 1];
+        ponerTitulo('MI PROGRESO', ult.usuario ? '@' + String(ult.usuario).replace(/^@/, '') : '');
+        cintaVersion(ladoDeContrato(ult.contrato));
+    }
     renderInfoCard();
     renderGrafica();
     await renderTablaIncentivos();

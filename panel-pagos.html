@@ -4,9 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="referrer" content="no-referrer">
-<title>Panel de Pagos — Nexus/Vertex</title>
+<title>PAGOS</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="comun.js?v=20261213a"></script>
+<script src="comun.js?v=20261213b"></script>
 <style>
   :root{
     --bg:#000000;
@@ -176,7 +176,7 @@
 <!-- ============ APP ============ -->
 <div id="app" class="hidden">
   <header>
-    <h1>📊 Panel de Pagos</h1>
+    <h1 id="tituloPagina">📊 PAGOS</h1>
     <span class="who" id="whoAmI"></span>
     <div id="searchBox">
       <input id="searchInput" placeholder="Buscar por ID o @usuario (A o B, cualquier periodo)...">
@@ -361,6 +361,11 @@ async function intentarLogin(){
     document.getElementById('app').classList.remove('hidden');
     document.getElementById('whoAmI').textContent =
       ESTADO.tipo === 'admin' ? '👑 Admin' : `👔 ${ESTADO.nombreDisplay}`;
+    { // [V18.1] título de pestaña y encabezado: PAGOS - ADMIN / PAGOS - <nombre>
+      const quien = ESTADO.tipo === 'admin' ? 'ADMIN' : ESTADO.nombreDisplay;
+      ponerTitulo('PAGOS', quien);
+      document.getElementById('tituloPagina').textContent = '📊 PAGOS - ' + quien;
+    }
 
     await iniciarApp();
   }catch(e){
@@ -375,6 +380,8 @@ function cerrarSesion(){
   document.getElementById('app').classList.add('hidden');
   document.getElementById('gate').classList.remove('hidden');
   document.getElementById('tokenInput').value = '';
+  ponerTitulo('PAGOS'); // [V18.1]
+  document.getElementById('tituloPagina').textContent = '📊 PAGOS';
   lsDel();
   limpiarURL();
 }
