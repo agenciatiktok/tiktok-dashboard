@@ -470,7 +470,8 @@ async function precargarTodo() {
 
         if (!esVertexActual && contratoActual) {
             try {
-                const { data: cfg } = await sb.from('contratos').select('nivel1_tabla3,tipo_logica').eq('codigo', contratoActual).maybeSingle();
+                const { data: cfgRows } = await sb.rpc('datos_mi_contrato_cfg', { p_token: tokenJugador, p_contrato: contratoActual }); // [V17b 2026-12-12]
+                const cfg = (cfgRows || [])[0] || null;
                 nivel1Tabla3Actual = cfg?.nivel1_tabla3 === true;
                 tipoLogicaActual = cfg?.tipo_logica || null;
                 // [2026-12-09] + COMPLETO_5PCT_TABLA (A004): su regalo también sale de incentivos_horizontales (módulo 23)
