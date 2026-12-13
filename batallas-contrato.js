@@ -232,14 +232,14 @@
       const rival = b.rival ? 'vs '+(b.rival_apodo?esc(b.rival_apodo)+' ':'')+esc(b.rival_id_tiktok?'@'+String(b.rival).replace(/^@/,''):b.rival)+(b.pais_rival?' ('+esc(paisRival(b.pais_rival))+')':'') : '';
       const tipo = ((CAT&&CAT.tipos)||[]).find(t=>t.clave===b.tipo); const tipoTxt = tipo ? tipo.etiqueta : (b.tipo||'');
       h+='<div class="bc-b"><div class="bc-l1">'+
-        '<span class="bc-h">'+(b.hora_mexico?'🇲🇽 '+esc(b.hora_mexico):(!b.hora_utc && b.estatus==='pendiente' && b.fecha < new Intl.DateTimeFormat('en-CA',{timeZone:'America/Mexico_City'}).format(new Date()) ? '⚠️ Vencida (sin hora)' : 'Hora por confirmar'))+'</span>'+
+        '<span class="bc-h">'+(b.hora_mexico?'🇲🇽 '+esc(b.hora_mexico):(!b.hora_utc && ['pendiente','sin_rival'].includes(b.estatus) && b.fecha < new Intl.DateTimeFormat('en-CA',{timeZone:'America/Mexico_City'}).format(new Date()) ? '⚠️ Vencida (sin hora)' : 'Hora por confirmar'))+'</span>'+
         (loc?'<span class="bc-s">'+esc(loc)+' hora de '+esc(b.pais_jugador)+(b.estado_jugador?'/'+esc(b.estado_jugador):'')+'</span>':'')+
         '<b>'+esc(usr(b.usuario))+'</b>'+
         '<span class="bc-est '+escA(b.estatus)+'">'+esc(ETQ[b.estatus]||b.estatus)+'</span></div>'+
         '<div class="bc-s">'+[esc(tipoTxt), rival, b.retos?'🎯 Reto: '+esc(b.retos):'', b.notas?'📝 '+esc(b.notas):''].filter(Boolean).join(' · ')+'</div>'+
-        (editable ? '<div class="bc-aviso">'+(conRival?'⏳ Rival puesto: confírmala tú o espera al operador':'⏳ Esperando que un operador le busque rival')+'</div>' : '')+
+        (editable ? '<div class="bc-aviso">'+(conRival?(b.hora_utc?'⏳ Rival puesto: confírmala tú o espera al operador':'⏳ Rival puesto: ponle hora para poder confirmarla'):'⏳ Esperando que un operador le busque rival')+'</div>' : '')+
         (editable
-          ? '<div class="bc-acc">'+(conRival?'<button class="bc-mini" data-a="conf" data-id="'+b.id+'">✅ Confirmar</button>':'')+'<button class="bc-mini" data-a="edit" data-id="'+b.id+'">✏️ Cambiar</button><button class="bc-mini d" data-a="cancel" data-id="'+b.id+'">Cancelar</button></div>'
+          ? '<div class="bc-acc">'+(conRival&&b.hora_utc?'<button class="bc-mini" data-a="conf" data-id="'+b.id+'">✅ Confirmar</button>':'')+'<button class="bc-mini" data-a="edit" data-id="'+b.id+'">✏️ Cambiar</button><button class="bc-mini d" data-a="cancel" data-id="'+b.id+'">Cancelar</button></div>'
           : (b.estatus==='confirmada'
               ? '<div class="bc-acc"><button class="bc-mini" data-a="msg" data-id="'+b.id+'">📋 Mensaje</button>'+(confPorMi?'<button class="bc-mini d" data-a="cancel" data-id="'+b.id+'">Cancelar</button>':'')+'</div>'+
                 (confPorMi?'':'<div class="bc-s" style="margin-top:6px">La confirmó un operador: para cambios, avísale.</div>')
