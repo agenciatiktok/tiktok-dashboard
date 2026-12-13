@@ -7,7 +7,7 @@
 // escalera siguen en cada página.
 //
 // Se carga justo después de supabase-js y ANTES del <script> de la página.
-// Al cambiar este archivo, sube el ?v= en las 3 páginas (caché de GitHub Pages).
+// Al cambiar este archivo, sube el ?v= en las 5 páginas que lo cargan (index, panel-pagos, mi-progreso, matriz-umbral, batallas-operador) (caché de GitHub Pages).
 // =====================================================================
 
 // ---- Cliente Supabase (llave publishable: es pública, la misma de siempre)
@@ -38,7 +38,7 @@ const MESES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto'
 // "Datos al" = fecha del corte. "Actualizado" = momento real en que se subieron los datos
 // (hora de Mérida), aunque el corte sea de un día antes. Si la RPC falla NO se muestra
 // la cinta y la página sigue normal. Para cambiar la versión: solo VERSION_PAGINA.
-const VERSION_PAGINA = 'V18';
+const VERSION_PAGINA = 'V18.1';
 function _cintaFecha(iso) { // 'YYYY-MM-DD' -> '30 nov 2026' (sin zona horaria: es una fecha, no un momento)
     const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ''));
     if (!m) return '—';
@@ -75,8 +75,22 @@ async function cintaVersion(soloLado) { // soloLado: 'A' | 'B' | undefined (ambo
         document.body.insertBefore(div, document.body.firstChild);
     } catch (e) { console.warn('cintaVersion:', e && e.message); }
 }
+// Lado (A = Nexus, B = Vertex) según el prefijo del contrato. Otro prefijo -> undefined (la cinta muestra ambos lados).
+function ladoDeContrato(c) {
+    const p = String(c || '').trim().charAt(0).toUpperCase();
+    return (p === 'A' || p === 'B') ? p : undefined;
+}
+// [V18.1] Título de la pestaña: "PAGOS - JAVACO", "MI PROGRESO - @usuario". Sin 'quien' queda solo el nombre de la página.
+function ponerTitulo(pagina, quien) {
+    try {
+        const q = String(quien == null ? '' : quien).trim();
+        document.title = q ? (pagina + ' - ' + q) : pagina;
+    } catch (e) { console.warn('ponerTitulo:', e && e.message); }
+}
 // Cada página puede pasar su lado antes de DOMContentLoaded: window.CINTA_LADO = 'A' | 'B'
-document.addEventListener('DOMContentLoaded', () => { cintaVersion(window.CINTA_LADO); });
+// [V18.1] Si la página todavía no sabe su lado (jugador/contrato), define window.CINTA_DIFERIDA = true y
+// llama cintaVersion(lado) ella misma cuando ya cargó sus datos.
+document.addEventListener('DOMContentLoaded', () => { if (window.CINTA_DIFERIDA) return; cintaVersion(window.CINTA_LADO); });
 
 // ---- Escapar texto antes de pintarlo con innerHTML
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
