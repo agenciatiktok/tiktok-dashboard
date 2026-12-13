@@ -232,7 +232,7 @@
       const rival = b.rival ? 'vs '+(b.rival_apodo?esc(b.rival_apodo)+' ':'')+esc(b.rival_id_tiktok?'@'+String(b.rival).replace(/^@/,''):b.rival)+(b.pais_rival?' ('+esc(paisRival(b.pais_rival))+')':'') : '';
       const tipo = ((CAT&&CAT.tipos)||[]).find(t=>t.clave===b.tipo); const tipoTxt = tipo ? tipo.etiqueta : (b.tipo||'');
       h+='<div class="bc-b"><div class="bc-l1">'+
-        '<span class="bc-h">'+(b.hora_mexico?'🇲🇽 '+esc(b.hora_mexico):'Hora por confirmar')+'</span>'+
+        '<span class="bc-h">'+(b.hora_mexico?'🇲🇽 '+esc(b.hora_mexico):(!b.hora_utc && b.estatus==='pendiente' && b.fecha < new Intl.DateTimeFormat('en-CA',{timeZone:'America/Mexico_City'}).format(new Date()) ? '⚠️ Vencida (sin hora)' : 'Hora por confirmar'))+'</span>'+
         (loc?'<span class="bc-s">'+esc(loc)+' hora de '+esc(b.pais_jugador)+(b.estado_jugador?'/'+esc(b.estado_jugador):'')+'</span>':'')+
         '<b>'+esc(usr(b.usuario))+'</b>'+
         '<span class="bc-est '+escA(b.estatus)+'">'+esc(ETQ[b.estatus]||b.estatus)+'</span></div>'+

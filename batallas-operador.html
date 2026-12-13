@@ -279,6 +279,9 @@ function diaLabel(f){ // f 'YYYY-MM-DD'
   const [y,m,d]=f.split('-').map(Number);const dt=new Date(y,m-1,d);
   return DIAS[dt.getDay()].replace(/^./,c=>c.toUpperCase())+' '+d+' de '+MESES[m-1]+' '+y;
 }
+// [2026-12-12] pendiente sin hora con fecha pasada: no se cancela sola, solo se marca
+function hoyMX(){ return new Intl.DateTimeFormat('en-CA',{timeZone:'America/Mexico_City'}).format(new Date()); }
+function vencidaSinHora(b){ return !b.hora_utc && ['pendiente','sin_rival'].includes(b.estatus) && b.fecha < hoyMX(); }
 function pintarBatallas(){
   pintarChips();
   const q=$('fBusca').value.trim().toLowerCase();
@@ -295,7 +298,7 @@ function pintarBatallas(){
       b.duracion_min?(b.duracion_min+' min'):'',b.notas?('📝 '+b.notas):''].filter(Boolean).join(' · ');
     const activa=b.estatus!=='cancelada'&&b.estatus!=='hecha';
     h+='<div class="b"><div class="l1">'+
-      '<span class="hora">'+(b.hora_mexico?'🇲🇽 '+esc(b.hora_mexico):'Por confirmar')+'</span>'+
+      '<span class="hora">'+(b.hora_mexico?'🇲🇽 '+esc(b.hora_mexico):(vencidaSinHora(b)?'⚠️ Vencida (sin hora)':'Falta hora'))+'</span>'+
       '<span class="hmx">'+(b.hora_mexico?esc(hl||'')+' hora de '+esc(b.pais_jugador)+(b.estado_jugador?'/'+esc(b.estado_jugador):''):'')+'</span>'+
       '<span class="us">@'+esc(String(b.usuario).replace(/^@/,''))+'</span>'+(b.apodo?'<span class="ap">'+esc(b.apodo)+'</span>':'')+
       '<span class="sub" title="'+escA(b.contrato_jugador)+'">'+esc(b.pais_jugador)+(b.estado_jugador?' / '+esc(b.estado_jugador):'')+' · </span><span class="nom" title="'+escA(b.contrato_jugador)+'">'+esc(b.contrato_nombre||b.contrato_jugador)+'</span>'+(b.agencia?'<span class="agm">'+esc(b.agencia)+'</span>':'')+
