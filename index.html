@@ -252,7 +252,8 @@ async function validarYEntrar(token) {
     tokenContrato = token; // [V16 2026-12-10]
     nombreContrato = data.nombre_display || data.nombre || contrato;
     esVertex = contrato.startsWith('B');
-    const { data: cfgContrato } = await sb.from('contratos').select('nivel1_tabla3').eq('codigo',contrato).maybeSingle();
+    const { data: cfgRows } = await sb.rpc('datos_contrato_cfg', { p_token: token, p_contrato: contrato }); // [V17b 2026-12-12] antes: from('contratos')
+    const cfgContrato = (cfgRows || [])[0] || null;
     nivel1Tabla3 = cfgContrato?.nivel1_tabla3 === true;
     const url = new URL(window.location);
     url.searchParams.set('token', token);
@@ -274,7 +275,8 @@ async function iniciarApp() {
 }
 
 async function precargarDatos() {
-    const { data: eq } = await sb.from('contratos_equivalencias').select('nexus_codigo,vertex_codigo').or(`nexus_codigo.eq.${contrato},vertex_codigo.eq.${contrato}`).maybeSingle();
+    const { data: eqRows } = await sb.rpc('datos_equivalencia', { p_token: tokenContrato, p_codigo: contrato }); // [V17b 2026-12-12]
+    const eq = (eqRows || [])[0] || null;
     if (eq) {
         contratoEquiv = eq.nexus_codigo === contrato ? eq.vertex_codigo : eq.nexus_codigo;
     }
@@ -376,7 +378,7 @@ function renderMesButtons(periodos) {
 }
 
 async function obtenerColumnasOcultas() {
-    const { data } = await sb.from('config_columnas_ocultas').select('columna,contrato');
+    const { data } = await sb.rpc('datos_columnas_ocultas', { p_token: tokenContrato }); // [V17b 2026-12-12]
     if (!data) return [];
     return data
         .filter(r => !r.contrato || r.contrato === contrato || r.contrato === contratoEquiv)

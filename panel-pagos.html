@@ -438,7 +438,7 @@ async function cargarContratosYEquivalencias(){
   // 2) contratos_equivalencias: nombres de columna CONFIRMADOS (index.html linea 320)
   //    nexus_codigo / vertex_codigo -- ya no se adivinan por introspeccion
   try{
-    const { data, error } = await sb.from('contratos_equivalencias').select('nexus_codigo,vertex_codigo');
+    const { data, error } = await sb.rpc('datos_equivalencias_admin', { p_token: ESTADO.token }); // [V17b 2026-12-12]
     if(error) throw error;
 
     (data || []).forEach(row => {
@@ -512,8 +512,8 @@ async function cargarDatosValidacion(){
   if(VAL_CACHE) return VAL_CACHE;
   const [resumen, jer, eq] = await Promise.all([
     rpcTodo('datos_resumen_admin', { p_token: ESTADO.token }),   // [V16 2026-12-10] antes: resumen_contratos directo
-    fetchAllPaged('jerarquia_contratos', 'contrato, reporta_a, notas'),
-    fetchAllPaged('contratos_equivalencias', 'nexus_codigo, vertex_codigo'),
+    rpcTodo('datos_jerarquia_admin', { p_token: ESTADO.token }),       // [V17b 2026-12-12] antes: jerarquia_contratos directo
+    rpcTodo('datos_equivalencias_admin', { p_token: ESTADO.token }),   // [V17b 2026-12-12]
   ]);
   // ultimo corte por contrato y mes
   const ultimo = {}; // `${contrato}|${YYYY-MM}` -> fila
@@ -659,10 +659,7 @@ async function abrirContrato(codigo){
 
   try{
     const codigosABuscar = equivalenteDe ? [codigo, equivalenteDe] : [codigo];
-    const { data: subs, error: errSubs } = await sb
-      .from('jerarquia_contratos')
-      .select('contrato, notas')
-      .in('reporta_a', codigosABuscar);
+    const { data: subs, error: errSubs } = await sb.rpc('datos_subordinados', { p_token: ESTADO.token, p_codigos: codigosABuscar }); // [V17b 2026-12-12]
     ESTADO.subordinadosActuales = ((!errSubs && subs) ? subs : []).filter(x => x.contrato !== codigo && x.contrato !== equivalenteDe);
   }catch(e){ ESTADO.subordinadosActuales = []; }
 
@@ -729,11 +726,10 @@ async function parDeContrato(codigo){
   ESTADO.equivMap = ESTADO.equivMap || {};
   if(ESTADO.equivMap[codigo]) return ESTADO.equivMap[codigo];
   try{
-    const { data: eq } = await sb
-      .from('contratos_equivalencias')
-      .select('nexus_codigo,vertex_codigo')
-      .or(`nexus_codigo.eq.${codigo},vertex_codigo.eq.${codigo}`)
-      .maybeSingle();
+    // [V17b 2026-12-12] por RPC; si el código no es visible para el token, la RPC da error → sin par
+    const { data: eqRows, error: errEq } = await sb.rpc('datos_equivalencia', { p_token: ESTADO.token, p_codigo: codigo });
+    if(errEq) return null;
+    const eq = (eqRows || [])[0] || null;
     if(eq && eq.nexus_codigo && eq.vertex_codigo){
       ESTADO.equivMap[eq.nexus_codigo] = eq.vertex_codigo;
       ESTADO.equivMap[eq.vertex_codigo] = eq.nexus_codigo;
