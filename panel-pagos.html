@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <title>Panel de Pagos — Nexus/Vertex</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="comun.js?v=20261210a"></script>
+<script src="comun.js?v=20261213a"></script>
 <style>
   :root{
     --bg:#000000;
@@ -556,8 +556,11 @@ async function renderValidacionPares(){
   const dupSet = new Set(D.duplicados);
   let alertas = 0;
 
-  const celdaTotal = (c, r) => {
-    if(!r){ alertas++; return valRojo('sin dato en el mes'); }
+  const celdaTotal = (c, r, inactivo) => {
+    if(!r){
+      if(inactivo) return '<span class="smallNote">⚪ sin dato (par inactivo)</span>'; // [V18 2026-12-13] no cuenta como alerta
+      alertas++; return valRojo('sin dato en el mes');
+    }
     return `<span class="${num(r) < 0 ? 'negativo' : ''}">${fmtMoney(num(r))}</span> <span class="smallNote">(${fmtFecha(r.periodo)})</span>`;
   };
 
@@ -579,13 +582,14 @@ async function renderValidacionPares(){
     const A = p.nexus_codigo, B = p.vertex_codigo;
     const rA = fila(A), rB = fila(B);
     const antes = alertas;
-    const tA = celdaTotal(A, rA), tB = celdaTotal(B, rB);
+    const inactivo = p.par_inactivo === true; // [V18 2026-12-13] flag DEL PAR (contratos_equivalencias.par_inactivo)
+    const tA = celdaTotal(A, rA, inactivo), tB = celdaTotal(B, rB, inactivo);
     const extra = [];
     if(dobleAlerta(B, rB)){ alertas++; extra.push(valRojo(`${B}: total_final > 0 pero "se lo paga su líder" → posible doble pago`)); }
     [A, B].forEach(c => { if(dupSet.has(c)){ alertas++; extra.push(valRojo(`${c} aparece en el equipo de 2+ líderes: ${[...D.lideresDe[c]].join(', ')}`)); } });
     const suma = (num(rA) ?? 0) + (num(rB) ?? 0);
     const sumaTxt = (rA && rB) ? `<b style="color:var(--cyan);">${fmtMoney(suma)}</b>`
-                               : `<b>${fmtMoney(suma)}</b> ${valRojo('incompleto: falta un lado')}`;
+                               : `<b>${fmtMoney(suma)}</b> ${inactivo ? '<span class="smallNote">⚪ falta un lado (par inactivo)</span>' : valRojo('incompleto: falta un lado')}`;
     const eqA = D.equipoDe[A] || [], eqB = D.equipoDe[B] || [];
     const tablaEq = (lista, lado) => lista.length ? `
       <div class="smallNote" style="margin:8px 0 4px;">Equipo de ${lado} (informativo, NO se suma)</div>
@@ -593,8 +597,12 @@ async function renderValidacionPares(){
       <tbody>${lista.map(filaEquipo).join('')}</tbody></table>` : '';
     const htmlEqA = tablaEq(eqA, A), htmlEqB = tablaEq(eqB, B);
     const conAlerta = alertas > antes;
-    return `<div style="grid-column:1/-1; border:${conAlerta ? '2px solid var(--pink)' : '1px solid var(--border)'}; border-radius:10px; padding:12px; margin-bottom:12px;">
-      <div style="font-size:16px; margin-bottom:6px;"><b>${escTxt(A)} ↔ ${escTxt(B)}</b> ${conAlerta ? valRojo('revisar') : '<span style="color:var(--cyan);">✅ OK</span>'}</div>
+    // [V18 2026-12-13] par inactivo: "⚪ inactivo"; si además hay doble pago / equipo duplicado / subordinado sin dato, también "revisar"
+    const etiqueta = inactivo
+      ? `<span style="color:#ffffff; font-weight:bold;">⚪ inactivo</span> ${conAlerta ? valRojo('revisar') : ''}`
+      : (conAlerta ? valRojo('revisar') : '<span style="color:var(--cyan);">✅ OK</span>');
+    return `<div style="grid-column:1/-1; border:${conAlerta ? '2px solid var(--pink)' : '1px solid var(--border)'}; border-radius:10px; padding:12px; margin-bottom:12px;${inactivo ? ' opacity:.85;' : ''}">
+      <div style="font-size:16px; margin-bottom:6px;"><b>${escTxt(A)} ↔ ${escTxt(B)}</b> ${etiqueta}</div>
       <div style="display:flex; justify-content:space-between; max-width:620px; padding:2px 0;"><span class="smallNote">Total ${escTxt(A)} (Nexus)</span><span>${tA}</span></div>
       <div style="display:flex; justify-content:space-between; max-width:620px; padding:2px 0;"><span class="smallNote">Total ${escTxt(B)} (Vertex)</span><span>${tB}</span></div>
       <div style="display:flex; justify-content:space-between; max-width:620px; padding:4px 0; border-top:1px solid var(--border); margin-top:4px;"><span>= A pagar a la persona (A + B)</span><span>${sumaTxt}</span></div>
@@ -610,7 +618,7 @@ async function renderValidacionPares(){
       <select onchange="ESTADO.mesActual=this.value; renderValidacionPares();">${opciones}</select>
       <button class="btn btn-secondary" style="margin-left:8px;" onclick="VAL_CACHE=null; renderValidacionPares();">↻ Recargar</button>
       <div style="margin-top:8px;">${alertas ? valRojo(`${alertas} alerta(s) en ${nombreMes(mes)}`) : '<span style="color:var(--cyan); font-weight:bold;">✅ Sin alertas en ' + nombreMes(mes) + '</span>'}
-        <span class="smallNote"> · ${D.pares.length} pares · último corte del mes de cada contrato (resumen_contratos)</span></div>
+        <span class="smallNote"> · ${D.pares.length} pares${D.pares.some(x => x.par_inactivo === true) ? ' (' + D.pares.filter(x => x.par_inactivo === true).length + ' inactivos ⚪)' : ''} · último corte del mes de cada contrato (resumen_contratos)</span></div>
       <div class="smallNote" style="margin-top:4px;">"A pagar a la persona" = total_final del A + total_final del B. En B, el total del líder ya incluye transfers y sueldos de sus agentes; el equipo se muestra solo para revisar y no se suma.</div>
     </div>
     ${bloques || '<p class="smallNote" style="grid-column:1/-1;">No hay pares en contratos_equivalencias.</p>'}`;
