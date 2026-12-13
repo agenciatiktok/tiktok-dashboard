@@ -279,7 +279,7 @@ let VERTEX_ENTREGA_REGALO = {}; // [ENTREGA 2026-12-04] codigo B -> entrega_rega
 
 async function cargarEscalera() {
     try {
-        const { data, error } = await sb.from('escalera_tiktok').select('*').order('nivel');
+        const { data, error } = await sb.rpc('datos_mi_escalera', { p_token: tokenJugador }); // [V17b-2 2026-12-12]
         ESCALERA_NIVELES = (!error && data) ? data : [];
     } catch (e) { ESCALERA_NIVELES = []; }
 }
@@ -327,9 +327,8 @@ let precargaPromise = null;
 
 async function cargarCapricho() {
     try {
-        const { data } = await sb.from('excepciones_calculo_jugador')
-            .select('*').eq('id_tiktok', idTiktok).maybeSingle();
-        capricho = data || null;
+        const { data } = await sb.rpc('datos_mi_excepcion', { p_token: tokenJugador }); // [V17b-2 2026-12-12] id_tiktok sale del token
+        capricho = (data || [])[0] || null;
     } catch (e) {
         capricho = null; // tabla vacia, RLS aun no listo, o sin fila -- comportamiento seguro
     }
@@ -346,7 +345,7 @@ function caprichoActivo() {
 
 async function cargarUmbralesVertex() {
     try {
-        const { data } = await sb.from('incentivos_custom_vertex').select('*');
+        const { data } = await sb.rpc('datos_mi_umbrales_vertex', { p_token: tokenJugador }); // [V17b-2 2026-12-12]
         if (data) {
             data.forEach(row => {
                 if (row.entrega_regalo_nombre) VERTEX_ENTREGA_REGALO[String(row.codigo).toUpperCase()] = row.entrega_regalo_nombre; // [ENTREGA 2026-12-04]
@@ -853,7 +852,7 @@ async function renderTablaIncentivos() {
         return; // % o Vertex -- esta tabla no le aplica, se omite por completo
     }
 
-    const { data } = await sb.from('incentivos_horizontales').select('*').order('acumulado');
+    const { data } = await sb.rpc('datos_mi_incentivos', { p_token: tokenJugador }); // [V17b-2 2026-12-12]
     if (!data || !data.length) return;
 
     umbralMinimoDiamantes = Math.min(...data.map(r => Number(r.acumulado)));
