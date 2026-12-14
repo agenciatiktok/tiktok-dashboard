@@ -211,7 +211,10 @@
                 <div class="header-sub" id="header-sub">Tu historial completo</div>
             </div>
         </div>
-        <button class="theme-btn" id="theme-btn" onclick="toggleTheme()">☀ Claro</button>
+        <div style="display:flex;gap:8px;align-items:center;">
+            <a class="theme-btn" id="btn-batallas" href="mis-batallas.html" style="display:none;text-decoration:none;color:var(--cyan);border-color:var(--cyan);">⚔️ Mis batallas</a>
+            <button class="theme-btn" id="theme-btn" onclick="toggleTheme()">☀ Claro</button>
+        </div>
     </div>
     <div class="main">
         <div class="info-card" id="info-card">
@@ -415,6 +418,10 @@ async function validarYEntrar(token) {
     }
     idTiktok = data.id_tiktok;
     tokenJugador = token; // [V16 2026-12-10]
+    { // [V19b 2026-12-14] acceso a mis-batallas.html con el mismo token
+        const lb = document.getElementById('btn-batallas');
+        if (lb) { lb.href = 'mis-batallas.html?token=' + encodeURIComponent(token); lb.style.display = 'inline-block'; }
+    }
     const url = new URL(window.location);
     url.searchParams.set('token', token);
     window.history.replaceState({}, '', url);
