@@ -338,6 +338,26 @@ async function pedirApodo(token) {
     } catch (e) { return null; } // sin apodo o con error: el encabezado queda como hoy
 }
 
+let entregasPromise = null; // [V20e 2026-12-14] meses con regalo entregado (RPC datos_mi_entregas); si falla, Map vacío
+let entregasMap = new Map();
+async function pedirEntregas(token) {
+    try {
+        const r = await sb.rpc('datos_mi_entregas', { p_token: token });
+        const m = new Map();
+        ((r && r.data) || []).forEach(x => {
+            if (x && x.regalo_pagado === true && x.fecha_datos && x.fecha_pago_regalo) m.set(String(x.fecha_datos), String(x.fecha_pago_regalo));
+        });
+        return m;
+    } catch (e) { return new Map(); } // sin dato o con error: la tarjeta queda como hoy
+}
+function textoEntregado(fechaPago) {
+    const d = new Date(String(fechaPago).slice(0, 10) + 'T00:00:00');
+    if (isNaN(d)) return '';
+    const mes = MESES[d.getMonth()].slice(0, 3).toLowerCase();
+    const anio = d.getFullYear() !== new Date().getFullYear() ? ' ' + d.getFullYear() : '';
+    return `<div class="entregado" style="margin-top:8px;font-size:12px;font-weight:600;color:var(--text);">✅ Entregado el ${d.getDate()} ${mes}${anio}</div>`;
+}
+
 async function cargarCapricho() {
     try {
         const { data } = await sb.rpc('datos_mi_excepcion', { p_token: tokenJugador }); // [V17b-2 2026-12-12] id_tiktok sale del token
@@ -429,6 +449,7 @@ async function validarYEntrar(token) {
     document.getElementById('token-screen').style.display = 'none';
     document.getElementById('reglas-screen').style.display = 'flex';
     apodoPromise = pedirApodo(token); // [V19a 2026-12-14]
+    entregasPromise = pedirEntregas(token); // [V20e 2026-12-14]
     precargaPromise = precargarTodo();
 }
 
@@ -584,6 +605,7 @@ async function aceptarReglas() {
     renderInfoCard();
     renderGrafica();
     await renderTablaIncentivos();
+    entregasMap = entregasPromise ? await entregasPromise : new Map(); // [V20e 2026-12-14]
     renderCards();
 }
 
@@ -867,6 +889,7 @@ function renderCards() {
                     <div class="month-item"><div class="month-item-label">Nuevos fans</div><div class="month-item-val">${val(f.nuevos_fans)}</div></div>
                 </div>
                 ${regaloHtml}
+                ${entregasMap.has(f.fecha_datos) ? textoEntregado(entregasMap.get(f.fecha_datos)) : ''}
                 ${notaMinimo}
             </div>
         </div>`;
