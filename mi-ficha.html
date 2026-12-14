@@ -37,6 +37,11 @@
         input, select { width: 100%; background: var(--surface2); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 10px; font-size: 15px; font-family: var(--font); }
         input:focus, select:focus, button:focus-visible, a:focus-visible { outline: 2px solid #ffcc00; outline-offset: 1px; }
         .fila2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .franjas { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 4px; }
+        .franja { display: flex; align-items: center; gap: 8px; margin: 0; padding: 10px; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; font-size: 14px; color: var(--text); cursor: pointer; }
+        .franja input { width: 20px; height: 20px; padding: 0; flex: none; }
+        .franja small { display: block; color: var(--muted); font-size: 11px; }
+        .nuevo { margin-top: 14px; padding: 8px 10px; border-radius: 8px; background: var(--green); border: 1px solid var(--green-t); font-size: 13px; line-height: 1.5; }
         .tel { display: grid; grid-template-columns: auto 1fr; gap: 8px; align-items: center; }
         .lada { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; font-size: 15px; font-weight: 600; min-width: 64px; text-align: center; }
         .btn { display: block; width: 100%; margin-top: 16px; background: var(--cyan); color: #000; border: 0; border-radius: 8px; padding: 12px; font-size: 15px; font-weight: 700; cursor: pointer; }
@@ -105,12 +110,34 @@
                 <select id="f-mes" aria-label="Mes"></select>
             </div>
 
+            <!-- [V20A2] nivel de donador y horario preferido -->
+            <div class="nuevo">🆕 Nuevo: ahora puedes poner tu nivel de donador y tu horario preferido. Es opcional.</div>
+
+            <label for="f-nivel">Nivel de donador (el que ves en TikTok, de 0 a 50)</label>
+            <input type="number" id="f-nivel" min="0" max="50" step="1" inputmode="numeric">
+
+            <label>Horario preferido para tus batallas</label>
+            <div class="nota" id="hor-nota">Elige primero tu país y estado.</div>
+            <div class="franjas" id="hor-franjas" role="group" aria-label="Franjas del día">
+                <label class="franja"><input type="checkbox" value="manana" data-franja> <span>🌅 Mañana<small>6 am a 12 pm</small></span></label>
+                <label class="franja"><input type="checkbox" value="tarde" data-franja> <span>☀️ Tarde<small>12 pm a 7 pm</small></span></label>
+                <label class="franja"><input type="checkbox" value="noche" data-franja> <span>🌙 Noche<small>7 pm a 12 am</small></span></label>
+                <label class="franja"><input type="checkbox" value="madrugada" data-franja> <span>🌌 Madrugada<small>12 am a 6 am</small></span></label>
+            </div>
+            <label>Si quieres, un rango de horas (opcional)</label>
+            <div class="fila2">
+                <select id="f-hdesde" aria-label="Desde la hora"></select>
+                <select id="f-hhasta" aria-label="Hasta la hora"></select>
+            </div>
+            <div class="nota" style="margin-top:4px;">Una hora sola cuenta como rango de una hora (de 9 pm a 10 pm). Puede cruzar la medianoche (de 10 pm a 2 am).</div>
+            <div class="acciones" id="hor-quitar" style="display:none"><button class="enlace" type="button" id="btn-quitar-hor">Quitar mi horario</button></div>
+
             <!-- [V20A] Aviso de privacidad (texto de Vertex, 2026-12-14). Los datos del responsable se llenan en UN solo lugar: const RESP en el script. -->
             <div id="aviso-privacidad">
                 <div id="aviso-privacidad-texto">
                     <b>🔐 Aviso de privacidad</b>
                     <p><b>Quién:</b> <span data-resp="nombre"></span>, <span data-resp="domicilio"></span>.</p>
-                    <p><b>Qué datos pides aquí:</b> nombre, país y estado, teléfono, cumpleaños (día y mes). Todos son opcionales.</p>
+                    <p><b>Qué datos pides aquí:</b> nombre, país y estado, teléfono, cumpleaños (día y mes), nivel de donador y horario preferido para batallas. Todos son opcionales.</p>
                     <p><b>Para qué:</b> que tu agente y la agencia te ubiquen, te contacten y organicen tus batallas.</p>
                     <p><b>Qué más guardamos:</b> cuándo abres tu página y cuántas veces.</p>
                     <p>No pedimos datos sensibles, ni identificación, ni datos bancarios.</p>
@@ -129,7 +156,7 @@
 
                 <div class="av-h">Qué datos tratamos</div>
                 <div>De tu ficha (los escribes tú):</div>
-                <ul><li>Nombre</li><li>País y estado</li><li>Teléfono (con la lada de tu país)</li><li>Cumpleaños (solo día y mes, sin año)</li></ul>
+                <ul><li>Nombre</li><li>País y estado</li><li>Teléfono (con la lada de tu país)</li><li>Cumpleaños (solo día y mes, sin año)</li><li>Nivel de donador (el que ves en TikTok)</li><li>Horario preferido para batallas (franjas y, si quieres, un rango de horas, en la hora de tu zona)</li></ul>
                 <div style="margin-top:6px;">Que se guardan al cambiar tu ficha:</div>
                 <ul><li>Historial de tus cambios: qué campo cambió, el valor anterior, quién y cuándo. Al borrar tu ficha se quitan los valores.</li></ul>
                 <div style="margin-top:6px;">Que llegan de TikTok (no los escribes tú):</div>
@@ -151,6 +178,7 @@
                     <li>Ubicarte y contactarte a ti y a tu agente.</li>
                     <li>Precargar tu país y estado cuando pides una batalla.</li>
                     <li>Felicitarte en tu cumpleaños.</li>
+                    <li>Proponerte horarios para tus batallas.</li>
                     <li>Calcular y organizar tus pagos.</li>
                     <li>Saber si ya abriste tu página, para que tu agente o la agencia puedan avisarte. Tu agente verá cuándo entraste y cuántas veces.</li>
                     <li>Cuidar la seguridad de los enlaces y detectar usos raros.</li>
@@ -219,12 +247,13 @@ const RESP = {
     domicilio: 'Paseo de la Reforma 42, primer piso, oficina A, Colonia Centro, Alcaldía Cuauhtémoc, C.P. 06040, Ciudad de México, México',
     correo:    'vertexliveagency@gmail.com'
 };
-const AVISO_FECHA = '2026-12-14';
+const AVISO_FECHA = '2026-12-15';   // ⚠️ poner la fecha del día en que se mergea este PR
 const AVISO_COMPLETO = !Object.values(RESP).some(v => String(v).indexOf('🔴') !== -1);
 let TOKEN = null;
 let D = null;            // respuesta de personas_mi_ficha
 let enviando = false;    // una llamada a la vez
 let modoOscuro = true;
+const FRANJAS_ORDEN = ['madrugada', 'manana', 'tarde', 'noche'];
 const MESES_TXT = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
 
 function $(id) { return document.getElementById(id); }
@@ -327,6 +356,13 @@ function armarSelects() {
     $('f-dia').innerHTML = dias;
     $('f-mes').innerHTML = '<option value="">Mes</option>' + MESES_TXT.map((m, i) => '<option value="' + (i + 1) + '">' + m + '</option>').join('');
     $('f-zona').addEventListener('change', pintarLada);
+    // [V20A2] horas en formato am/pm. Desde 0 a 23; hasta 1 a 24 (24 = fin del día)
+    const h12 = function(h) { const x = h % 24; return (x % 12 === 0 ? 12 : x % 12) + (x < 12 ? ' am' : ' pm'); };
+    let od = '<option value="">De…</option>', oh = '<option value="">A…</option>';
+    for (let h = 0; h <= 23; h++) od += '<option value="' + h + '">' + h12(h) + '</option>';
+    for (let h = 1; h <= 24; h++) oh += '<option value="' + h + '">' + h12(h) + (h === 24 ? ' (fin del día)' : '') + '</option>';
+    $('f-hdesde').innerHTML = od;
+    $('f-hhasta').innerHTML = oh;
 }
 
 function zonaSel() {
@@ -341,6 +377,14 @@ function pintarLada() {
     if (f && f.tiene_telefono) txt += ' Guardado: ' + f.telefono + '. Déjalo vacío para conservarlo.';
     $('tel-nota').textContent = txt;
     $('f-tel').disabled = !z;
+    pintarHorarioEstado();
+}
+// [V20A2] el horario va en la hora de la zona elegida: sin zona se bloquea
+function pintarHorarioEstado() {
+    const z = zonaSel();
+    const quitarHor = document.querySelectorAll('#hor-franjas input, #f-hdesde, #f-hhasta');
+    quitarHor.forEach(function(el) { el.disabled = !z; });
+    $('hor-nota').textContent = z ? 'Hora de tu zona: ' + z.etiqueta + '. Puedes marcar varias franjas.' : 'Elige primero tu país y estado.';
 }
 function llenarFormulario() {
     const f = D.ficha || {};
@@ -350,6 +394,13 @@ function llenarFormulario() {
     $('f-dia').value = f.cumple_dia != null ? String(f.cumple_dia) : '';
     $('f-mes').value = f.cumple_mes != null ? String(f.cumple_mes) : '';
     $('tel-quitar').style.display = f.tiene_telefono ? 'flex' : 'none';
+    // [V20A2]
+    $('f-nivel').value = f.nivel_donador != null ? String(f.nivel_donador) : '';
+    const fr = f.horario_franjas || [];
+    document.querySelectorAll('#hor-franjas input').forEach(function(el) { el.checked = fr.indexOf(el.value) !== -1; });
+    $('f-hdesde').value = f.horario_desde != null ? String(f.horario_desde) : '';
+    $('f-hhasta').value = f.horario_hasta != null ? String(f.horario_hasta) : '';
+    $('hor-quitar').style.display = (fr.length || f.horario_desde != null) ? 'flex' : 'none';
     pintarLada();
 }
 
@@ -368,6 +419,25 @@ function camposCambiados() {
         if ((dia === '') !== (mes === '')) return { error: 'Para el cumpleaños elige día y mes.' };
         c.cumple_dia = dia === '' ? null : Number(dia);
         c.cumple_mes = mes === '' ? null : Number(mes);
+    }
+    // [V20A2] nivel de donador
+    const nivel = $('f-nivel').value.trim();
+    if (nivel !== (f.nivel_donador != null ? String(f.nivel_donador) : '')) {
+        if (nivel !== '' && (!/^[0-9]{1,2}$/.test(nivel) || Number(nivel) > 50)) return { error: 'El nivel de donador va de 0 a 50.' };
+        c.nivel_donador = nivel === '' ? null : Number(nivel);
+    }
+    // [V20A2] horario
+    const marcadas = FRANJAS_ORDEN.filter(function(v) { const el = document.querySelector('#hor-franjas input[value="' + v + '"]'); return el && el.checked; });
+    const antes = FRANJAS_ORDEN.filter(function(v) { return (f.horario_franjas || []).indexOf(v) !== -1; });
+    const hd = $('f-hdesde').value, hh = $('f-hhasta').value;
+    const hayHorario = marcadas.length > 0 || hd !== '' || hh !== '';
+    if (!$('f-zona').value && hayHorario) return { error: 'Quita tu horario antes de borrar tu país y estado.' };
+    if (marcadas.join() !== antes.join()) c.horario_franjas = marcadas.length ? marcadas : null;
+    if (hd !== (f.horario_desde != null ? String(f.horario_desde) : '') || hh !== (f.horario_hasta != null ? String(f.horario_hasta) : '')) {
+        if ((hd === '') !== (hh === '')) return { error: 'Para el rango de horas elige la hora de inicio y la de fin.' };
+        if (hd !== '' && Number(hd) === Number(hh)) return { error: 'El rango necesita dos horas distintas.' };
+        c.horario_desde = hd === '' ? null : Number(hd);
+        c.horario_hasta = hh === '' ? null : Number(hh);
     }
     return { campos: c };
 }
@@ -397,6 +467,7 @@ $('btn-guardar').addEventListener('click', function() {
     guardar(x.campos);
 });
 $('btn-quitar-tel').addEventListener('click', function() { guardar({ telefono: null }); });
+$('btn-quitar-hor').addEventListener('click', function() { guardar({ horario_franjas: null, horario_desde: null, horario_hasta: null }); });
 $('btn-privacidad').addEventListener('click', function() {
     const a = $('aviso-completo');
     const abrir = a.style.display === 'none';
