@@ -51,6 +51,13 @@
         .aviso.info { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
         #aviso-privacidad { margin-top: 10px; font-size: 13px; line-height: 1.6; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
         .acciones { margin-top: 10px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+        #aviso-privacidad { margin-top: 16px; font-size: 13px; line-height: 1.6; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
+        #aviso-privacidad p { margin-top: 6px; }
+        #aviso-completo { margin-top: 10px; font-size: 13px; line-height: 1.6; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
+        #aviso-completo .av-h { font-weight: 700; margin-top: 12px; }
+        #aviso-completo ul { margin: 4px 0 0 18px; }
+        #aviso-completo li { margin-top: 2px; }
+        .resp-pendiente { background: #ffcc00; color: #000; font-weight: 700; padding: 0 4px; border-radius: 3px; }
     </style>
     <link rel="stylesheet" href="estilos.css?v=20261205a">
 </head>
@@ -98,27 +105,120 @@
                 <select id="f-mes" aria-label="Mes"></select>
             </div>
 
+            <!-- [V20A] Aviso de privacidad (texto de Vertex, 2026-12-14). Los datos del responsable se llenan en UN solo lugar: const RESP en el script. -->
+            <div id="aviso-privacidad">
+                <div id="aviso-privacidad-texto">
+                    <b>🔐 Aviso de privacidad</b>
+                    <p><b>Quién:</b> <span data-resp="nombre"></span>, <span data-resp="domicilio"></span>.</p>
+                    <p><b>Qué datos pides aquí:</b> nombre, país y estado, teléfono, cumpleaños (día y mes). Todos son opcionales.</p>
+                    <p><b>Para qué:</b> que tu agente y la agencia te ubiquen, te contacten y organicen tus batallas.</p>
+                    <p><b>Qué más guardamos:</b> cuándo abres tu página y cuántas veces.</p>
+                    <p>No pedimos datos sensibles, ni identificación, ni datos bancarios.</p>
+                    <p><b>Tú decides:</b> puedes borrar tu ficha cuando quieras con "Borrar mis datos". Eso borra tu ficha, no el registro de tus visitas (para eso, escribe a <span data-resp="correo"></span>).</p>
+                </div>
+                <p><button class="enlace" type="button" id="btn-privacidad" aria-expanded="false" aria-controls="aviso-completo">👉 Aviso completo</button></p>
+            </div>
+            <div id="aviso-completo" style="display:none">
+                <b>Aviso de privacidad completo</b>
+
+                <div class="av-h">Quién es el responsable</div>
+                <ul>
+                    <li><span data-resp="nombre"></span>, con domicilio en <span data-resp="domicilio"></span>.</li>
+                    <li>Contacto para tus datos: <span data-resp="correo"></span>.</li>
+                </ul>
+
+                <div class="av-h">Qué datos tratamos</div>
+                <div>De tu ficha (los escribes tú):</div>
+                <ul><li>Nombre</li><li>País y estado</li><li>Teléfono (con la lada de tu país)</li><li>Cumpleaños (solo día y mes, sin año)</li></ul>
+                <div style="margin-top:6px;">Que llegan de TikTok (no los escribes tú):</div>
+                <ul><li>Tu apodo y tu usuario de TikTok. Solo se leen; la ficha no los cambia.</li></ul>
+                <div style="margin-top:6px;">De tu cuenta de TikTok LIVE:</div>
+                <ul><li>Usuario, contrato, diamantes y datos de tu actividad. La agencia ya los usa para calcular tus pagos.</li></ul>
+                <div style="margin-top:6px;">De tus visitas a tu página:</div>
+                <ul>
+                    <li>Quién eres (tu usuario o tu contrato), qué página abriste, la fecha y la hora.</li>
+                    <li>Una huella codificada de tu conexión. No guardamos tu IP tal cual.</li>
+                    <li>La fecha de tu primera y de tu última visita, y cuántas veces has entrado.</li>
+                    <li>No guardamos tu enlace ni tu clave de acceso.</li>
+                </ul>
+                <div style="margin-top:6px;">Datos sensibles: no pedimos ninguno.</div>
+
+                <div class="av-h">Para qué los usamos</div>
+                <div>Necesarias para el servicio:</div>
+                <ul>
+                    <li>Ubicarte y contactarte a ti y a tu agente.</li>
+                    <li>Precargar tu país y estado cuando pides una batalla.</li>
+                    <li>Felicitarte en tu cumpleaños.</li>
+                    <li>Calcular y organizar tus pagos.</li>
+                    <li>Saber si ya abriste tu página, para que tu agente o la agencia puedan avisarte. Tu agente verá cuándo entraste y cuántas veces.</li>
+                    <li>Cuidar la seguridad de los enlaces y detectar usos raros.</li>
+                </ul>
+                <div style="margin-top:6px;">Otras finalidades: no hay. No vendemos tus datos ni los usamos para publicidad.</div>
+
+                <div class="av-h">Quién los ve</div>
+                <ul>
+                    <li>La agencia (administración): todo lo anterior.</li>
+                    <li>Tu agente o líder: si tu contrato es suyo, ve cuándo entraste y cuántas veces, y si tu ficha está llena o falta.</li>
+                    <li>Proveedores de almacenamiento y hospedaje que trabajan por nuestra cuenta y no pueden usarlos para otra cosa.</li>
+                    <li>No pasamos tus datos a nadie más.</li>
+                </ul>
+
+                <div class="av-h">Tu consentimiento</div>
+                <ul>
+                    <li>Llenar la ficha es voluntario. Al guardarla aceptas este aviso.</li>
+                    <li>Puedes retirar tu consentimiento cuando quieras. No afecta lo que ya se hizo.</li>
+                    <li>Puedes dejar campos vacíos. Sin ficha, todo lo demás sigue funcionando.</li>
+                </ul>
+
+                <div class="av-h">Tus derechos (ARCO)</div>
+                <ul>
+                    <li>Acceder a tus datos, rectificarlos, cancelarlos u oponerte a su uso.</li>
+                    <li>Borrar tu ficha tú mismo: botón "Borrar mis datos" en esta página. Borra tu ficha. Del historial de cambios queda solo qué campo, quién y cuándo, sin los valores. No borra el registro de tus visitas: eso se pide por correo.</li>
+                    <li>Para lo demás (por ejemplo, tus visitas): escribe a <span data-resp="correo"></span> con tu nombre y tu usuario de TikTok.</li>
+                    <li>Respondemos en máximo 20 días hábiles, y si procede lo hacemos efectivo en 15 días hábiles más.</li>
+                    <li>Es gratis. Solo podrían cobrarte copias o envío.</li>
+                    <li>Si no te contestan o no estás de acuerdo, puedes acudir a la Secretaría Anticorrupción y Buen Gobierno. Tienes 15 días hábiles desde nuestra respuesta.</li>
+                </ul>
+
+                <div class="av-h">Cuánto tiempo los guardamos</div>
+                <ul>
+                    <li>Ficha: hasta que la borres o dejes de usar el servicio.</li>
+                    <li>Detalle de cada visita: 180 días.</li>
+                    <li>Primera y última visita y total de visitas: mientras tengas enlace activo.</li>
+                </ul>
+
+                <div class="av-h">Mayores de edad</div>
+                <ul><li>Este servicio es solo para personas mayores de 18 años.</li></ul>
+
+                <div class="av-h">Cambios a este aviso</div>
+                <ul><li>Si cambia, se publica aquí con la nueva fecha. Si cambia para pedirte más datos o usarlos distinto, te lo avisamos en tu página antes de usarlos.</li></ul>
+
+                <div class="nota" style="margin-top:12px;">Última actualización: <span id="aviso-fecha"></span></div>
+            </div>
+
             <button class="btn" id="btn-guardar" type="button">Guardar</button>
-            <div style="margin-top:10px;text-align:center;">
-                <button class="enlace" type="button" id="btn-privacidad" aria-expanded="false" aria-controls="aviso-privacidad">🔒 Aviso de privacidad</button>
-            </div>
-            <!-- [V20A] Lugar fijo del aviso de privacidad. Vertex redacta el texto; va dentro de este div. -->
-            <div id="aviso-privacidad" style="display:none">
-                <b>Aviso de privacidad</b><br>
-                <span id="aviso-privacidad-texto">El aviso de privacidad se publicará aquí antes de activar esta sección.</span>
-            </div>
+            <div class="nota" style="text-align:center;margin-top:8px;">Al guardar aceptas este aviso.</div>
             <div id="aviso-form" role="status" aria-live="polite"></div>
         </div>
 
         <div class="card">
             <div class="card-title">Borrar mis datos</div>
-            <div class="nota">Borra todo lo que guardaste en esta página. No afecta tus pagos ni tu historial de TikTok.</div>
+            <div class="nota">Borra tu ficha. No borra el registro de tus visitas: para eso escribe a <span data-resp="correo"></span>. No afecta tus pagos ni tu historial de TikTok.</div>
             <div class="acciones" id="borrar-caja"><button class="btn btn-sec" type="button" id="btn-borrar">Borrar mis datos</button></div>
         </div>
     </div>
 </div>
 
 <script>
+// [V20A 2026-12-14] DATOS DEL RESPONSABLE: se llenan AQUÍ y solo aquí (Ángel los pasa a Vertex).
+// Mientras alguno tenga 🔴 el aviso se ve marcado y NO se puede guardar (solo borrar/quitar).
+const RESP = {
+    nombre:    '🔴[NOMBRE LEGAL DEL RESPONSABLE]',
+    domicilio: '🔴[DOMICILIO]',
+    correo:    '🔴[CORREO PARA DERECHOS ARCO]'
+};
+const AVISO_FECHA = '2026-12-14';
+const AVISO_COMPLETO = !Object.values(RESP).some(v => String(v).indexOf('🔴') !== -1);
 let TOKEN = null;
 let D = null;            // respuesta de personas_mi_ficha
 let enviando = false;    // una llamada a la vez
@@ -140,6 +240,18 @@ function pantallaMensaje(html) {
     $('app').style.display = 'none';
     $('msg-screen').style.display = 'block';
     $('msg-texto').innerHTML = html;
+}
+function aplicarResponsable() {
+    document.querySelectorAll('[data-resp]').forEach(function(el) {
+        const v = String(RESP[el.getAttribute('data-resp')] || '');
+        el.textContent = v;
+        if (v.indexOf('🔴') !== -1) el.classList.add('resp-pendiente');
+    });
+    $('aviso-fecha').textContent = AVISO_FECHA;
+    if (!AVISO_COMPLETO) {
+        $('btn-guardar').disabled = true;
+        $('btn-guardar').textContent = 'Guardar (se activa cuando el aviso esté completo)';
+    }
 }
 function mostrarAviso(tipo, texto) {
     const ic = tipo === 'ok' ? '✅ ' : (tipo === 'error' ? '❌ ' : 'ℹ️ ');
@@ -260,12 +372,17 @@ function camposCambiados() {
 
 async function guardar(campos) {
     if (enviando) return;
+    // con el aviso incompleto solo se permite quitar datos (null); guardar valores nuevos, no
+    if (!AVISO_COMPLETO && Object.keys(campos).some(function(k) { return campos[k] !== null; })) {
+        mostrarAviso('info', 'Esta sección se activa cuando el aviso de privacidad esté completo.');
+        return;
+    }
     if (!Object.keys(campos).length) { mostrarAviso('info', 'No hay cambios que guardar.'); return; }
     enviando = true;
     $('btn-guardar').disabled = true;
     const r = await llamar('personas_guardar', { p_token: TOKEN, p_clave: '', p_campos: campos });
     enviando = false;
-    $('btn-guardar').disabled = false;
+    $('btn-guardar').disabled = !AVISO_COMPLETO;
     if (!r.ok) { mostrarAviso('error', r.error || 'No se pudo guardar.'); return; }
     if (r.cambios === false) { mostrarAviso('info', 'No había cambios que guardar.'); return; }
     await cargar(false);
@@ -279,7 +396,7 @@ $('btn-guardar').addEventListener('click', function() {
 });
 $('btn-quitar-tel').addEventListener('click', function() { guardar({ telefono: null }); });
 $('btn-privacidad').addEventListener('click', function() {
-    const a = $('aviso-privacidad');
+    const a = $('aviso-completo');
     const abrir = a.style.display === 'none';
     a.style.display = abrir ? 'block' : 'none';
     this.setAttribute('aria-expanded', abrir ? 'true' : 'false');
@@ -290,7 +407,7 @@ document.addEventListener('click', async function(ev) {
     const t = ev.target;
     if (!(t instanceof HTMLElement)) return;
     if (t.id === 'btn-borrar') {
-        $('borrar-caja').innerHTML = '<span class="nota">¿Seguro? Se borra todo lo de esta página.</span> '
+        $('borrar-caja').innerHTML = '<span class="nota">¿Seguro? Se borra tu ficha. El registro de tus visitas no se borra: para eso escribe a ' + esc(RESP.correo) + '.</span> '
             + '<button class="btn btn-peligro" type="button" id="btn-borrar-si">Sí, borrar</button> '
             + '<button class="btn btn-sec" type="button" id="btn-borrar-no">No</button>';
         return;
@@ -311,6 +428,8 @@ document.addEventListener('click', async function(ev) {
 function restaurarBorrar() {
     $('borrar-caja').innerHTML = '<button class="btn btn-sec" type="button" id="btn-borrar">Borrar mis datos</button>';
 }
+
+aplicarResponsable();
 
 function toggleTheme() {
     modoOscuro = !modoOscuro;
