@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MIS BATALLAS</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script>window.CINTA_DIFERIDA = true; // [V19b 2026-12-14] el jugador no ve la cinta de corte aquí (no se sabe su lado)</script>
+    <script src="comun.js?v=20261213b"></script>
+    <style>
+        :root {
+            --bg: #0a0a0a; --surface: #141414; --surface2: #1e1e1e;
+            --border: rgba(255,255,255,0.07); --text: #ffffff; --muted: #888888;
+            --cyan: #00f2ea; --pink: #fe2c55;
+            --green: rgba(37,244,238,0.12); --red: rgba(255,77,103,0.12);
+            --green-t: #25f4ee; --red-t: #ff4d67; --radius: 10px;
+            --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        }
+        body.light {
+            --bg: #f2f2f2; --surface: #ffffff; --surface2: #ebebeb;
+            --border: rgba(0,0,0,0.09); --text: #111111; --muted: #666666;
+            --green: rgba(0,180,170,0.10); --red: rgba(220,50,70,0.10);
+            --green-t: #00918b; --red-t: #cc2a3e;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { background: var(--bg); color: var(--text); font-family: var(--font); font-size: 14px; min-height: 100vh; transition: background .2s, color .2s; }
+        .main { max-width: 640px; margin: 0 auto; padding: 14px 12px 40px; }
+        .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; margin-bottom: 12px; }
+        .card-title { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; margin-bottom: 10px; }
+        .nota { font-size: 12px; color: var(--muted); line-height: 1.5; }
+        a.volver { color: var(--cyan); font-size: 12px; text-decoration: underline; }
+
+        .cupos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+        .cupo { background: var(--surface2); border-radius: 6px; padding: 8px; text-align: center; }
+        .cupo-n { font-size: 18px; font-weight: 700; }
+        .cupo-l { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .4px; margin-top: 2px; }
+        .cupo.lleno { outline: 2px solid var(--red-t); }
+        .cupo.lleno .cupo-n { color: var(--red-t); }
+
+        label { display: block; font-size: 12px; color: var(--muted); margin: 10px 0 4px; }
+        input, select, textarea { width: 100%; background: var(--surface2); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 10px; font-size: 15px; font-family: var(--font); }
+        textarea { resize: vertical; min-height: 64px; }
+        input:focus, select:focus, textarea:focus, button:focus-visible { outline: 2px solid #ffcc00; outline-offset: 1px; }
+        .fila2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .btn { display: block; width: 100%; margin-top: 14px; background: var(--cyan); color: #000; border: 0; border-radius: 8px; padding: 12px; font-size: 15px; font-weight: 700; cursor: pointer; }
+        .btn:disabled { opacity: .45; cursor: not-allowed; }
+        .btn-sec { background: var(--surface2); color: var(--text); border: 1px solid var(--border); font-weight: 500; margin-top: 0; padding: 8px 12px; font-size: 13px; width: auto; display: inline-block; }
+        .btn-peligro { background: var(--red-t); color: #fff; margin-top: 0; padding: 8px 12px; font-size: 13px; width: auto; display: inline-block; }
+
+        .aviso { border-radius: 8px; padding: 10px 12px; margin-top: 12px; font-size: 13px; line-height: 1.5; }
+        .aviso.ok { background: var(--green); color: var(--green-t); border: 1px solid var(--green-t); }
+        .aviso.error { background: var(--red); color: var(--red-t); border: 1px solid var(--red-t); }
+        .aviso.info { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+
+        .bat { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 14px; margin-bottom: 8px; }
+        .bat.activa { border-left: 3px solid var(--cyan); }
+        .bat-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+        .bat-fecha { font-size: 14px; font-weight: 600; }
+        .bat-hora { font-size: 13px; margin-top: 2px; }
+        .bat-sub { font-size: 12px; color: var(--muted); margin-top: 3px; line-height: 1.5; }
+        .badge { font-size: 11px; padding: 3px 9px; border-radius: 12px; font-weight: 600; white-space: nowrap; background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+        .badge.ok { background: var(--green); color: var(--green-t); border-color: var(--green-t); }
+        .badge.mal { background: var(--red); color: var(--red-t); border-color: var(--red-t); }
+        .badge.aviso-b { background: rgba(255,204,0,0.12); color: #ffcc00; border-color: #ffcc00; }
+        .acciones { margin-top: 10px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+        .titulo-seccion { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; margin: 16px 2px 8px; }
+        details > summary { cursor: pointer; font-size: 12px; color: var(--muted); margin: 14px 2px 8px; }
+    </style>
+    <link rel="stylesheet" href="estilos.css?v=20261205a">
+</head>
+<body>
+<div id="msg-screen" style="display:none"><div class="center-msg" id="msg-texto"></div></div>
+
+<div id="app" style="display:none">
+    <div class="header">
+        <div class="header-left">
+            <div class="logo">T</div>
+            <div>
+                <div class="header-name" id="header-nombre">—</div>
+                <div class="header-sub" id="header-sub">Mis batallas</div>
+            </div>
+        </div>
+        <button class="theme-btn" id="theme-btn" onclick="toggleTheme()">☀ Claro</button>
+    </div>
+
+    <div class="main">
+        <div style="margin-bottom:10px;"><a class="volver" id="volver" href="mi-progreso.html">← Volver a Mi progreso</a></div>
+
+        <div class="card">
+            <div class="card-title">Tus solicitudes</div>
+            <div class="cupos" id="cupos"></div>
+            <div class="nota" id="reglas-txt" style="margin-top:10px;"></div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">Pedir una batalla</div>
+            <div class="nota">Pides una fecha y tu contrato te busca el rival. Queda <b>pendiente</b> hasta que la atiendan.</div>
+            <label for="f-fecha">Fecha</label>
+            <input type="date" id="f-fecha">
+            <label for="f-zona">Tu zona (la hora que pongas es de esta zona)</label>
+            <select id="f-zona"></select>
+            <label for="f-hora">Hora (opcional)</label>
+            <input type="time" id="f-hora">
+            <div class="nota" style="margin-top:4px;">Si no sabes la hora, déjala vacía y tu contrato te la cuadra.</div>
+            <label for="f-tipo">Tipo de batalla</label>
+            <select id="f-tipo"></select>
+            <label for="f-notas">Notas (opcional, máximo 300 letras)</label>
+            <textarea id="f-notas" maxlength="300"></textarea>
+            <button class="btn" id="btn-pedir" onclick="pedirBatalla()">Pedir batalla</button>
+            <div id="aviso-form" role="status" aria-live="polite"></div>
+        </div>
+
+        <div id="lista"></div>
+        <div style="text-align:center;margin-top:14px;"><button class="btn btn-sec" id="btn-actualizar" onclick="cargar()">↻ Actualizar</button></div>
+    </div>
+</div>
+
+<script>
+let TOKEN = null;
+let D = null;            // respuesta de batallas_mis_jugador
+let enviando = false;    // evita doble clic: una llamada a la vez
+let modoOscuro = true;
+const DIAS3 = ['dom','lun','mar','mié','jue','vie','sáb'];
+const MESES3 = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const ESTATUS = {
+    pendiente:  { txt: '⏳ Pendiente',          cls: 'aviso-b', activa: true  },
+    confirmada: { txt: '✅ Confirmada',          cls: 'ok',      activa: true  },
+    sin_rival:  { txt: '⚠️ Sin rival por ahora', cls: 'aviso-b', activa: true  },
+    hecha:      { txt: '🏁 Hecha',               cls: 'ok',      activa: false },
+    cancelada:  { txt: '🚫 Cancelada',           cls: 'mal',     activa: false }
+};
+
+function $(id) { return document.getElementById(id); }
+
+function fmtFecha(f) { // 'YYYY-MM-DD' -> 'lun 14 dic' (sin zona horaria: es una fecha)
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(f || ''));
+    if (!m) return String(f || '');
+    const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    return DIAS3[d.getDay()] + ' ' + d.getDate() + ' ' + MESES3[d.getMonth()];
+}
+function fmt12(hhmm) { // '20:30' -> '8:30 p. m.'
+    const m = /^(\d{1,2}):(\d{2})/.exec(String(hhmm || ''));
+    if (!m) return '';
+    const h = Number(m[1]);
+    return ((h % 12) || 12) + ':' + m[2] + (h >= 12 ? ' p. m.' : ' a. m.');
+}
+function horaLocalTxt(b) { // hora de la zona del jugador (viene del servidor); si no, la del celular
+    if (b.hora_local) return fmt12(String(b.hora_local).slice(11, 16)) + ' (tu zona)';
+    if (b.hora_utc) {
+        const d = new Date(b.hora_utc);
+        if (!isNaN(d)) return d.toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' }) + ' (hora de tu celular)';
+    }
+    return '';
+}
+
+async function llamar(fn, args) {
+    try {
+        const { data, error } = await sb.rpc(fn, args);
+        if (error) return { ok: false, error: 'No se pudo conectar. Intenta de nuevo en un momento.' };
+        return data || { ok: false, error: 'No llegó respuesta. Intenta de nuevo en un momento.' };
+    } catch (e) {
+        return { ok: false, error: 'No se pudo conectar. Intenta de nuevo en un momento.' };
+    }
+}
+
+function pantallaMensaje(html) {
+    $('app').style.display = 'none';
+    $('msg-screen').style.display = 'block';
+    $('msg-texto').innerHTML = html;
+}
+
+window.onload = async function() {
+    TOKEN = new URLSearchParams(window.location.search).get('token');
+    if (!TOKEN) {
+        pantallaMensaje('<b>Falta tu enlace</b>Abre esta página desde tu enlace personal.');
+        return;
+    }
+    $('volver').href = 'mi-progreso.html?token=' + encodeURIComponent(TOKEN);
+    await cargar(true);
+};
+
+async function cargar(primera) {
+    const btn = $('btn-actualizar'); btn.disabled = true;
+    const r = await llamar('batallas_mis_jugador', { p_token: TOKEN });
+    btn.disabled = false;
+    if (!r.ok) {
+        if (primera) {
+            pantallaMensaje('<b>No pudimos abrir tus batallas</b>' + esc(r.error || '') + '<br><br>Si el problema sigue, avisa a tu contrato.');
+        } else {
+            mostrarAviso('error', r.error || 'No se pudo actualizar.');
+        }
+        return;
+    }
+    D = r;
+    if (primera) {
+        $('msg-screen').style.display = 'none';
+        $('app').style.display = 'block';
+        const usr = String(D.usuario || '').replace(/^@/, '');
+        ponerTitulo('MIS BATALLAS', usr ? '@' + usr : '');
+        const apodo = D.apodo ? String(D.apodo).trim() : '';
+        if (apodo && apodo.toLowerCase() !== usr.toLowerCase()) {
+            $('header-nombre').textContent = apodo;
+            $('header-sub').textContent = (usr ? '@' + usr + ' · ' : '') + 'Mis batallas';
+        } else {
+            $('header-nombre').textContent = usr || 'Jugador';
+        }
+        armarFormulario();
+    }
+    pintarCupos();
+    pintarLista();
+}
+
+function armarFormulario() {
+    const zonas = D.zonas || [];
+    const dz = D.zona || null;
+    let opts = '<option value="">Elige tu zona…</option>';
+    zonas.forEach((z, i) => {
+        const sel = dz && dz.pais === z.pais && (dz.estado || '') === (z.estado || '') ? ' selected' : '';
+        opts += '<option value="' + i + '"' + sel + '>' + esc(z.etiqueta) + '</option>';
+    });
+    $('f-zona').innerHTML = opts;
+    const tipos = D.tipos || [];
+    $('f-tipo').innerHTML = tipos.map(t => '<option value="' + esc(t.clave) + '"' + (t.clave === 'oficial' ? ' selected' : '') + '>' + esc(t.etiqueta) + '</option>').join('');
+}
+
+function pintarCupos() {
+    const c = D.cupos || {}, r = D.reglas || {};
+    const items = [
+        ['abiertas', 'Pendientes', r.max_abiertas],
+        ['hoy', 'Hoy', r.max_dia],
+        ['semana', '7 días', r.max_semana]
+    ];
+    $('cupos').innerHTML = items.map(([k, l, max]) => {
+        const n = Number(c[k] || 0), m = Number(max || 0);
+        const lleno = m > 0 && n >= m;
+        return '<div class="cupo' + (lleno ? ' lleno' : '') + '"><div class="cupo-n">' + n + ' / ' + m + '</div><div class="cupo-l">' + l + (lleno ? ' · lleno' : '') + '</div></div>';
+    }).join('');
+    $('reglas-txt').textContent = 'Pídela con al menos ' + (r.anticipacion_min || 60) + ' minutos de anticipación y hasta ' + (r.max_dias || 14) + ' días antes. Las canceladas también cuentan en "Hoy" y "7 días".';
+    const lleno = items.some(([k, , max]) => Number(max || 0) > 0 && Number(c[k] || 0) >= Number(max));
+    $('btn-pedir').disabled = enviando || lleno;
+    if (lleno) mostrarAviso('info', 'Ya llegaste a uno de tus límites. Espera a que atiendan tus pendientes o vuelve más tarde.');
+}
+
+function mostrarAviso(tipo, texto) {
+    $('aviso-form').innerHTML = '<div class="aviso ' + tipo + '">' + esc(texto) + '</div>';
+}
+
+function tarjeta(b) {
+    const e = ESTATUS[b.estatus] || { txt: esc(b.estatus), cls: '', activa: false };
+    const horaTxt = horaLocalTxt(b);
+    let h = '<div class="bat' + (e.activa ? ' activa' : '') + '" data-id="' + Number(b.id) + '">';
+    h += '<div class="bat-top"><div><div class="bat-fecha">' + esc(fmtFecha(b.fecha)) + '</div>';
+    h += '<div class="bat-hora">' + (horaTxt ? '🕒 ' + esc(horaTxt) : '🕒 Sin hora todavía') + '</div></div>';
+    h += '<span class="badge ' + e.cls + '">' + e.txt + '</span></div>';
+    if (b.hora_mexico) h += '<div class="bat-sub">Hora de México: ' + esc(b.hora_mexico) + '</div>';
+    const sub = [];
+    if (b.tipo) sub.push(esc(b.tipo));
+    if (b.zona) sub.push(esc(b.zona));
+    if (sub.length) h += '<div class="bat-sub">' + sub.join(' · ') + '</div>';
+    if (b.soy_rival) h += '<div class="bat-sub">⚔️ Te toca contra ' + esc(b.rival || '') + '</div>';
+    else if (b.rival) h += '<div class="bat-sub">⚔️ Rival: <b>' + esc(b.rival) + '</b></div>';
+    if (b.retos) h += '<div class="bat-sub">🎯 Retos: ' + esc(b.retos) + '</div>';
+    if (b.notas) h += '<div class="bat-sub">📝 ' + esc(b.notas) + '</div>';
+    if (b.puede_cancelar) h += '<div class="acciones" data-acc="' + Number(b.id) + '"><button class="btn btn-sec" data-cancelar="' + Number(b.id) + '">Cancelar mi solicitud</button></div>';
+    else if (b.pedida_por_mi && b.estatus === 'pendiente') h += '<div class="bat-sub">Para cancelarla ahora, avisa a tu contrato.</div>';
+    return h + '</div>';
+}
+
+function pintarLista() {
+    const todas = D.batallas || [];
+    const activas = todas.filter(b => (ESTATUS[b.estatus] || {}).activa);
+    const pasadas = todas.filter(b => !(ESTATUS[b.estatus] || {}).activa);
+    let h = '<div class="titulo-seccion">Tus batallas</div>';
+    h += activas.length ? activas.map(tarjeta).join('') : '<div class="card nota">No tienes batallas pendientes ni próximas.</div>';
+    if (pasadas.length) h += '<details><summary>Historial reciente (' + pasadas.length + ')</summary>' + pasadas.map(tarjeta).join('') + '</details>';
+    $('lista').innerHTML = h;
+}
+
+document.addEventListener('click', function(ev) {
+    const t = ev.target;
+    if (!(t instanceof HTMLElement)) return;
+    const idC = t.getAttribute('data-cancelar');
+    if (idC) { // paso 1: pedir confirmación en la misma tarjeta (sin ventanas emergentes)
+        const caja = document.querySelector('[data-acc="' + Number(idC) + '"]');
+        if (caja) caja.innerHTML = '<span class="nota">¿Seguro?</span> <button class="btn btn-peligro" data-confirmar="' + Number(idC) + '">Sí, cancelar</button> <button class="btn btn-sec" data-no="1">No</button>';
+        return;
+    }
+    const idOk = t.getAttribute('data-confirmar');
+    if (idOk) { cancelarBatalla(Number(idOk)); return; }
+    if (t.getAttribute('data-no')) pintarLista();
+});
+
+async function cancelarBatalla(id) {
+    if (enviando) return;
+    enviando = true;
+    document.querySelectorAll('.bat button').forEach(b => b.disabled = true);
+    $('btn-pedir').disabled = true;
+    const r = await llamar('batalla_cancelar_jugador', { p_token: TOKEN, p_id: id });
+    enviando = false;
+    if (!r.ok) { // sin reintentos ni consultas automáticas: solo se muestra el motivo
+        mostrarAviso('error', r.error || 'No se pudo cancelar.');
+        pintarCupos(); pintarLista();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+    }
+    await cargar();
+    mostrarAviso('ok', '✅ Solicitud cancelada. Recuerda que las canceladas cuentan en tus límites de hoy y de 7 días.');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+async function pedirBatalla() {
+    if (enviando) return;
+    const fecha = $('f-fecha').value;
+    const zi = $('f-zona').value;
+    if (!fecha) { mostrarAviso('error', 'Elige la fecha.'); return; }
+    if (zi === '') { mostrarAviso('error', 'Elige tu zona.'); return; }
+    const z = (D.zonas || [])[Number(zi)];
+    if (!z) { mostrarAviso('error', 'Elige tu zona.'); return; }
+    const hora = $('f-hora').value || null;
+    const notas = $('f-notas').value.trim();
+    enviando = true;
+    $('btn-pedir').disabled = true; $('btn-pedir').textContent = 'Enviando…';
+    const r = await llamar('batalla_pedir_jugador', {
+        p_token: TOKEN, p_fecha: fecha, p_hora: hora,
+        p_pais: z.pais, p_estado: z.estado || null,
+        p_tipo: $('f-tipo').value || 'oficial', p_notas: notas || null
+    });
+    enviando = false;
+    $('btn-pedir').textContent = 'Pedir batalla';
+    if (!r.ok) { // sin reintentos ni consultas automáticas: solo se muestra el motivo
+        mostrarAviso('error', r.error || 'No se pudo pedir la batalla.');
+        pintarCupos();
+        return;
+    }
+    $('f-notas').value = ''; $('f-hora').value = '';
+    let msg = '✅ Pedida para el ' + fmtFecha(r.fecha || fecha);
+    if (r.hora_local) msg += ' a las ' + fmt12(String(r.hora_local).slice(11, 16)) + ' (tu zona)';
+    msg += '. Quedó pendiente: tu contrato la va a atender.';
+    await cargar();
+    mostrarAviso('ok', msg); // después de cargar: pintarCupos() puede poner su propio aviso
+}
+
+function toggleTheme() {
+    modoOscuro = !modoOscuro;
+    document.body.classList.toggle('light', !modoOscuro);
+    $('theme-btn').textContent = modoOscuro ? '☀ Claro' : '☾ Oscuro';
+}
+</script>
+</body>
+</html>
