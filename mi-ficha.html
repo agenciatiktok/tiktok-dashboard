@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MIS DATOS</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script>window.CINTA_DIFERIDA = true; // [V20A 2026-12-14] aquí no se muestra la cinta de corte</script>
+    <script src="comun.js?v=20261213b"></script>
+    <style>
+        :root {
+            --bg: #0a0a0a; --surface: #141414; --surface2: #1e1e1e;
+            --border: rgba(255,255,255,0.07); --text: #ffffff; --muted: #888888;
+            --cyan: #00f2ea; --pink: #fe2c55;
+            --green: rgba(37,244,238,0.12); --red: rgba(255,77,103,0.12);
+            --green-t: #25f4ee; --red-t: #ff4d67; --radius: 10px;
+            --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        }
+        body.light {
+            --bg: #f2f2f2; --surface: #ffffff; --surface2: #ebebeb;
+            --border: rgba(0,0,0,0.09); --text: #111111; --muted: #666666;
+            --green: rgba(0,180,170,0.10); --red: rgba(220,50,70,0.10);
+            --green-t: #00918b; --red-t: #cc2a3e;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { background: var(--bg); color: var(--text); font-family: var(--font); font-size: 14px; min-height: 100vh; transition: background .2s, color .2s; }
+        .main { max-width: 640px; margin: 0 auto; padding: 14px 12px 40px; }
+        .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; margin-bottom: 12px; }
+        .card-title { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; margin-bottom: 10px; }
+        .nota { font-size: 12px; color: var(--muted); line-height: 1.5; }
+        a.volver { color: var(--cyan); font-size: 12px; text-decoration: underline; }
+        .dato { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+        .dato:last-child { border-bottom: 0; }
+        .dato span:first-child { color: var(--muted); }
+
+        label { display: block; font-size: 12px; color: var(--muted); margin: 12px 0 4px; }
+        input, select { width: 100%; background: var(--surface2); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 10px; font-size: 15px; font-family: var(--font); }
+        input:focus, select:focus, button:focus-visible, a:focus-visible { outline: 2px solid #ffcc00; outline-offset: 1px; }
+        .fila2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .tel { display: grid; grid-template-columns: auto 1fr; gap: 8px; align-items: center; }
+        .lada { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; font-size: 15px; font-weight: 600; min-width: 64px; text-align: center; }
+        .btn { display: block; width: 100%; margin-top: 16px; background: var(--cyan); color: #000; border: 0; border-radius: 8px; padding: 12px; font-size: 15px; font-weight: 700; cursor: pointer; }
+        .btn:disabled { opacity: .45; cursor: not-allowed; }
+        .btn-sec { background: var(--surface2); color: var(--text); border: 1px solid var(--border); font-weight: 500; margin-top: 0; padding: 8px 12px; font-size: 13px; width: auto; display: inline-block; }
+        .btn-peligro { background: var(--red-t); color: #fff; margin-top: 0; padding: 8px 12px; font-size: 13px; width: auto; display: inline-block; }
+        .enlace { background: none; border: 0; color: var(--cyan); text-decoration: underline; font-size: 13px; cursor: pointer; padding: 0; font-family: var(--font); }
+
+        .aviso { border-radius: 8px; padding: 10px 12px; margin-top: 12px; font-size: 13px; line-height: 1.5; }
+        .aviso.ok { background: var(--green); color: var(--text); border: 1px solid var(--green-t); }
+        .aviso.error { background: var(--red); color: var(--text); border: 1px solid var(--red-t); }
+        .aviso.info { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+        #aviso-privacidad { margin-top: 10px; font-size: 13px; line-height: 1.6; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
+        .acciones { margin-top: 10px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    </style>
+    <link rel="stylesheet" href="estilos.css?v=20261205a">
+</head>
+<body>
+<div id="msg-screen" style="display:none"><div class="center-msg" id="msg-texto"></div></div>
+
+<div id="app" style="display:none">
+    <div class="header">
+        <div class="header-left">
+            <div class="logo">T</div>
+            <div>
+                <div class="header-name" id="header-nombre">—</div>
+                <div class="header-sub" id="header-sub">Mis datos</div>
+            </div>
+        </div>
+        <button class="theme-btn" id="theme-btn" onclick="toggleTheme()">☀ Claro</button>
+    </div>
+
+    <div class="main">
+        <div style="margin-bottom:10px;"><a class="volver" id="volver" href="mi-progreso.html">← Volver</a></div>
+
+        <div class="card" id="card-lectura" style="display:none">
+            <div class="card-title">De TikTok y de tu contrato (no se editan aquí)</div>
+            <div id="lectura"></div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">Tus datos</div>
+            <div class="nota">Todo es opcional. Llena solo lo que quieras compartir.</div>
+
+            <label for="f-nombre">Nombre real</label>
+            <input type="text" id="f-nombre" maxlength="80" autocomplete="name">
+
+            <label for="f-zona">País y estado</label>
+            <select id="f-zona"></select>
+
+            <label for="f-tel">Teléfono (WhatsApp)</label>
+            <div class="tel"><div class="lada" id="f-lada">—</div><input type="tel" id="f-tel" inputmode="numeric" autocomplete="tel-national" maxlength="20"></div>
+            <div class="nota" id="tel-nota" style="margin-top:4px;">Elige primero tu país.</div>
+            <div class="acciones" id="tel-quitar" style="display:none"><button class="enlace" type="button" id="btn-quitar-tel">Quitar mi teléfono</button></div>
+
+            <label>Cumpleaños (sin año)</label>
+            <div class="fila2">
+                <select id="f-dia" aria-label="Día"></select>
+                <select id="f-mes" aria-label="Mes"></select>
+            </div>
+
+            <button class="btn" id="btn-guardar" type="button">Guardar</button>
+            <div style="margin-top:10px;text-align:center;">
+                <button class="enlace" type="button" id="btn-privacidad" aria-expanded="false" aria-controls="aviso-privacidad">🔒 Aviso de privacidad</button>
+            </div>
+            <!-- [V20A] Lugar fijo del aviso de privacidad. Vertex redacta el texto; va dentro de este div. -->
+            <div id="aviso-privacidad" style="display:none">
+                <b>Aviso de privacidad</b><br>
+                <span id="aviso-privacidad-texto">El aviso de privacidad se publicará aquí antes de activar esta sección.</span>
+            </div>
+            <div id="aviso-form" role="status" aria-live="polite"></div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">Borrar mis datos</div>
+            <div class="nota">Borra todo lo que guardaste en esta página. No afecta tus pagos ni tu historial de TikTok.</div>
+            <div class="acciones" id="borrar-caja"><button class="btn btn-sec" type="button" id="btn-borrar">Borrar mis datos</button></div>
+        </div>
+    </div>
+</div>
+
+<script>
+let TOKEN = null;
+let D = null;            // respuesta de personas_mi_ficha
+let enviando = false;    // una llamada a la vez
+let modoOscuro = true;
+const MESES_TXT = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+
+function $(id) { return document.getElementById(id); }
+
+async function llamar(fn, args) {
+    try {
+        const { data, error } = await sb.rpc(fn, args);
+        if (error) return { ok: false, error: 'No se pudo conectar. Intenta de nuevo en un momento.', _sinFuncion: true };
+        return data || { ok: false, error: 'No llegó respuesta. Intenta de nuevo en un momento.' };
+    } catch (e) {
+        return { ok: false, error: 'No se pudo conectar. Intenta de nuevo en un momento.', _sinFuncion: true };
+    }
+}
+function pantallaMensaje(html) {
+    $('app').style.display = 'none';
+    $('msg-screen').style.display = 'block';
+    $('msg-texto').innerHTML = html;
+}
+function mostrarAviso(tipo, texto) {
+    const ic = tipo === 'ok' ? '✅ ' : (tipo === 'error' ? '❌ ' : 'ℹ️ ');
+    $('aviso-form').innerHTML = '<div class="aviso ' + tipo + '">' + ic + esc(texto) + '</div>';
+}
+
+window.onload = async function() {
+    TOKEN = new URLSearchParams(window.location.search).get('token');
+    if (!TOKEN) {
+        pantallaMensaje('<b>Falta tu enlace</b>Abre esta página desde tu enlace personal.');
+        return;
+    }
+    await cargar(true);
+};
+
+async function cargar(primera) {
+    const r = await llamar('personas_mi_ficha', { p_token: TOKEN });
+    if (!r.ok) {
+        if (primera) {
+            // sin la función (antes de V20A) o sin conexión: mensaje neutro, no un error
+            if (r._sinFuncion) pantallaMensaje('<b>Esta sección todavía no está disponible</b>Vuelve pronto.');
+            else pantallaMensaje('<b>No pudimos abrir tus datos</b>' + esc(r.error || '') + '<br><br>Si el problema sigue, avisa a tu contrato.');
+        } else {
+            mostrarAviso('error', r.error || 'No se pudo actualizar.');
+        }
+        return false;
+    }
+    D = r;
+    if (primera) {
+        $('msg-screen').style.display = 'none';
+        $('app').style.display = 'block';
+        const esJugador = D.tipo === 'jugador';
+        $('volver').href = (esJugador ? 'mi-progreso.html' : 'index.html') + '?token=' + encodeURIComponent(TOKEN);
+        $('volver').textContent = esJugador ? '← Volver a Mi progreso' : '← Volver a mi panel';
+        const usr = String(D.usuario || '').replace(/^@/, '');
+        const apodo = D.apodo ? String(D.apodo).trim() : '';
+        ponerTitulo('MIS DATOS', usr ? '@' + usr : (D.contrato || ''));
+        if (apodo && apodo.toLowerCase() !== usr.toLowerCase()) {
+            $('header-nombre').textContent = apodo;
+            $('header-sub').textContent = (usr ? '@' + usr + ' · ' : '') + 'Mis datos';
+        } else {
+            $('header-nombre').textContent = usr ? '@' + usr : (D.contrato || 'Mis datos');
+        }
+        armarSelects();
+    }
+    pintarLectura();
+    llenarFormulario();
+    return true;
+}
+
+function pintarLectura() {
+    const filas = [];
+    if (D.tipo === 'jugador') {
+        filas.push(['Apodo', D.apodo || '—']);
+        if (D.usuario) filas.push(['Usuario', '@' + String(D.usuario).replace(/^@/, '')]);
+        filas.push(['Tu agente', D.agente || '—']);
+    } else if (D.contrato) {
+        filas.push(['Contrato', D.contrato]);
+    }
+    if (!filas.length) { $('card-lectura').style.display = 'none'; return; }
+    $('lectura').innerHTML = filas.map(f => '<div class="dato"><span>' + esc(f[0]) + '</span><span>' + esc(f[1]) + '</span></div>').join('');
+    $('card-lectura').style.display = 'block';
+}
+
+function armarSelects() {
+    const zonas = D.zonas || [];
+    $('f-zona').innerHTML = '<option value="">Elige tu país y estado…</option>'
+        + zonas.map(z => '<option value="' + Number(z.id) + '">' + esc((z.bandera ? z.bandera + ' ' : '') + z.etiqueta) + '</option>').join('');
+    let dias = '<option value="">Día</option>';
+    for (let i = 1; i <= 31; i++) dias += '<option value="' + i + '">' + i + '</option>';
+    $('f-dia').innerHTML = dias;
+    $('f-mes').innerHTML = '<option value="">Mes</option>' + MESES_TXT.map((m, i) => '<option value="' + (i + 1) + '">' + m + '</option>').join('');
+    $('f-zona').addEventListener('change', pintarLada);
+}
+
+function zonaSel() {
+    const id = Number($('f-zona').value);
+    return (D.zonas || []).find(z => Number(z.id) === id) || null;
+}
+function pintarLada() {
+    const z = zonaSel();
+    const f = D.ficha;
+    $('f-lada').textContent = z && z.lada ? z.lada : '—';
+    let txt = z && z.digitos ? 'Escribe solo tu número, sin lada (' + z.digitos + ' dígitos).' : 'Elige primero tu país.';
+    if (f && f.tiene_telefono) txt += ' Guardado: ' + f.telefono + '. Déjalo vacío para conservarlo.';
+    $('tel-nota').textContent = txt;
+    $('f-tel').disabled = !z;
+}
+function llenarFormulario() {
+    const f = D.ficha || {};
+    $('f-nombre').value = f.nombre_real || '';
+    $('f-zona').value = f.zona_id != null ? String(f.zona_id) : '';
+    $('f-tel').value = '';
+    $('f-dia').value = f.cumple_dia != null ? String(f.cumple_dia) : '';
+    $('f-mes').value = f.cumple_mes != null ? String(f.cumple_mes) : '';
+    $('tel-quitar').style.display = f.tiene_telefono ? 'flex' : 'none';
+    pintarLada();
+}
+
+// Solo se manda lo que cambió
+function camposCambiados() {
+    const f = D.ficha || {};
+    const c = {};
+    const nombre = $('f-nombre').value.trim();
+    if (nombre !== (f.nombre_real || '')) c.nombre_real = nombre === '' ? null : nombre;
+    const zona = $('f-zona').value;
+    if (zona !== (f.zona_id != null ? String(f.zona_id) : '')) c.zona_id = zona === '' ? null : Number(zona);
+    const tel = $('f-tel').value.trim();
+    if (tel !== '') c.telefono = tel;
+    const dia = $('f-dia').value, mes = $('f-mes').value;
+    if (dia !== (f.cumple_dia != null ? String(f.cumple_dia) : '') || mes !== (f.cumple_mes != null ? String(f.cumple_mes) : '')) {
+        if ((dia === '') !== (mes === '')) return { error: 'Para el cumpleaños elige día y mes.' };
+        c.cumple_dia = dia === '' ? null : Number(dia);
+        c.cumple_mes = mes === '' ? null : Number(mes);
+    }
+    return { campos: c };
+}
+
+async function guardar(campos) {
+    if (enviando) return;
+    if (!Object.keys(campos).length) { mostrarAviso('info', 'No hay cambios que guardar.'); return; }
+    enviando = true;
+    $('btn-guardar').disabled = true;
+    const r = await llamar('personas_guardar', { p_token: TOKEN, p_clave: '', p_campos: campos });
+    enviando = false;
+    $('btn-guardar').disabled = false;
+    if (!r.ok) { mostrarAviso('error', r.error || 'No se pudo guardar.'); return; }
+    if (r.cambios === false) { mostrarAviso('info', 'No había cambios que guardar.'); return; }
+    await cargar(false);
+    mostrarAviso('ok', 'Guardado.');
+}
+
+$('btn-guardar').addEventListener('click', function() {
+    const x = camposCambiados();
+    if (x.error) { mostrarAviso('error', x.error); return; }
+    guardar(x.campos);
+});
+$('btn-quitar-tel').addEventListener('click', function() { guardar({ telefono: null }); });
+$('btn-privacidad').addEventListener('click', function() {
+    const a = $('aviso-privacidad');
+    const abrir = a.style.display === 'none';
+    a.style.display = abrir ? 'block' : 'none';
+    this.setAttribute('aria-expanded', abrir ? 'true' : 'false');
+});
+
+// Borrar: confirmación en la misma tarjeta (sin ventanas emergentes)
+document.addEventListener('click', async function(ev) {
+    const t = ev.target;
+    if (!(t instanceof HTMLElement)) return;
+    if (t.id === 'btn-borrar') {
+        $('borrar-caja').innerHTML = '<span class="nota">¿Seguro? Se borra todo lo de esta página.</span> '
+            + '<button class="btn btn-peligro" type="button" id="btn-borrar-si">Sí, borrar</button> '
+            + '<button class="btn btn-sec" type="button" id="btn-borrar-no">No</button>';
+        return;
+    }
+    if (t.id === 'btn-borrar-no') { restaurarBorrar(); return; }
+    if (t.id === 'btn-borrar-si') {
+        if (enviando) return;
+        enviando = true;
+        t.disabled = true;
+        const r = await llamar('personas_borrar_mis_datos', { p_token: TOKEN });
+        enviando = false;
+        restaurarBorrar();
+        if (!r.ok) { mostrarAviso('error', r.error || 'No se pudo borrar.'); return; }
+        await cargar(false);
+        mostrarAviso('ok', r.borrada ? 'Tus datos se borraron.' : 'No tenías datos guardados.');
+    }
+});
+function restaurarBorrar() {
+    $('borrar-caja').innerHTML = '<button class="btn btn-sec" type="button" id="btn-borrar">Borrar mis datos</button>';
+}
+
+function toggleTheme() {
+    modoOscuro = !modoOscuro;
+    document.body.classList.toggle('light', !modoOscuro);
+    $('theme-btn').textContent = modoOscuro ? '☀ Claro' : '☾ Oscuro';
+}
+</script>
+</body>
+</html>
