@@ -325,6 +325,15 @@ function notaEscalera(f, horasDecimal, esCierre) {
 // se comporta exactamente como un jugador normal (capricho = null).
 let capricho = null;
 let precargaPromise = null;
+let apodoPromise = null; // [V19a 2026-12-14] apodo del jugador (RPC datos_mi_apodo); si falla o no hay, null
+async function pedirApodo(token) {
+    try {
+        const r = await sb.rpc('datos_mi_apodo', { p_token: token });
+        const fila = (r && r.data && r.data[0]) || null;
+        const a = fila && fila.apodo != null ? String(fila.apodo).trim() : '';
+        return a || null;
+    } catch (e) { return null; } // sin apodo o con error: el encabezado queda como hoy
+}
 
 async function cargarCapricho() {
     try {
@@ -412,6 +421,7 @@ async function validarYEntrar(token) {
 
     document.getElementById('token-screen').style.display = 'none';
     document.getElementById('reglas-screen').style.display = 'flex';
+    apodoPromise = pedirApodo(token); // [V19a 2026-12-14]
     precargaPromise = precargarTodo();
 }
 
@@ -551,6 +561,14 @@ async function aceptarReglas() {
     }
 
     document.getElementById('header-nombre').textContent = historialCompleto[historialCompleto.length - 1].usuario || 'Jugador';
+    { // [V19a 2026-12-14] con apodo: apodo arriba y "@usuario · Tu historial completo" abajo; sin apodo: igual que antes
+        const apodo = apodoPromise ? await apodoPromise : null;
+        const usr = String(historialCompleto[historialCompleto.length - 1].usuario || '').replace(/^@/, '');
+        if (apodo && apodo.toLowerCase() !== usr.toLowerCase()) {
+            document.getElementById('header-nombre').textContent = apodo;
+            document.getElementById('header-sub').textContent = (usr ? '@' + usr + ' · ' : '') + 'Tu historial completo';
+        }
+    }
     { // [V18.1] título de pestaña y cinta solo de su lado
         const ult = historialCompleto[historialCompleto.length - 1];
         ponerTitulo('MI PROGRESO', ult.usuario ? '@' + String(ult.usuario).replace(/^@/, '') : '');
