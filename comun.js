@@ -7,7 +7,7 @@
 // escalera siguen en cada página.
 //
 // Se carga justo después de supabase-js y ANTES del <script> de la página.
-// Al cambiar este archivo, sube el ?v= en las 5 páginas que lo cargan (index, panel-pagos, mi-progreso, matriz-umbral, batallas-operador, mi-ficha, mis-batallas) (caché de GitHub Pages).
+// Al cambiar este archivo, sube el ?v= en las 7 páginas que lo cargan (index, panel-pagos, mi-progreso, matriz-umbral, batallas-operador, mi-ficha, mis-batallas) (caché de GitHub Pages).
 // =====================================================================
 
 // ---- Cliente Supabase (llave publishable: es pública, la misma de siempre)
@@ -41,7 +41,7 @@ const MESES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto'
 // "Datos al" = fecha del corte. "Actualizado" = momento real en que se subieron los datos (hora de Mérida),
 // aunque el corte sea de un día antes. Si la RPC falla NO se muestra nada y la página sigue normal.
 // Sin alerta por datos viejos (decisión de Ángel). Para cambiar la versión: solo VERSION_PAGINA.
-const VERSION_PAGINA = 'V18.2';
+const VERSION_PAGINA = 'V18.3'; // [V22 2026-12-15] Mi equipo por agente
 const _CINTA_NOMBRE = { A: 'Nexus', B: 'Vertex' };
 function _cintaFecha(iso) { // 'YYYY-MM-DD' -> '30 nov 2026' (sin zona horaria: es una fecha, no un momento)
     const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ''));
