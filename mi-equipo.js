@@ -7,6 +7,7 @@
 // La página solo resta meta − real.
 // Si la RPC falla o no existe todavía, la pestaña se queda como antes (tarjetas de contratos).
 // Depende de comun.js (sb, esc, MESES) y de ESTADO / abrirContrato de panel-pagos.
+// [V23 2026-12-15] Botón "Datos": el agente/manager llena la ficha de sus jugadores (personas_equipo_fichas / personas_ficha_de / personas_guardar_de).
 // =====================================================================
 (function () {
   const CACHE_MS = 5 * 60 * 1000;
@@ -90,6 +91,7 @@
     return `<div class="me-jug">
       <div class="me-usr">@${esc(j.u || j.id)}<span class="me-sub">${esc(j.ag || '')}${dm}</span></div>
       ${lineaSueldo(j, propio)}${lineaMeta(j)}
+      <div class="me-datos" data-id="${esc(j.id)}"></div>
     </div>`;
   }
 
@@ -146,6 +148,7 @@
         <input id="meBusca" type="search" autocomplete="off" placeholder="@usuario, ID, nombre o código"></div>
       <div id="meLista">${lista.map(tarjeta).join('') || '<p class="smallNote">Sin jugadores en este mes.</p>'}</div>`;
     document.getElementById('meBusca').addEventListener('input', (ev) => filtrar(ev.target.value));
+    cargarFichas(false); // [V23] botones "Datos"; si la RPC no está o falla, simplemente no salen
   }
 
   function tarjeta(g) {
@@ -206,6 +209,243 @@
       ${top.map(j => { const f = faltaSueldo(j); return `<div class="me-cerca-f">@${esc(j.u || j.id)} — <b class="me-pend">◷ le falta ${esc(falta(f.fd, f.fm, 0) || 'confirmar en el corte')}</b></div>`; }).join('')}</div>`;
   }
 
-  function limpiarCache() { cache = null; }
-  window.MiEquipo = { cargarEquipo, cargarCerca, toggle, limpiarCache };
+  // =====================================================================
+  // [V23 2026-12-15] BOTÓN "DATOS" — el agente o manager llena la ficha de sus jugadores.
+  // RPC: personas_equipo_fichas (qué le falta a cada uno, sin datos personales)
+  //      personas_ficha_de (la ficha; el teléfono llega TAPADO)
+  //      personas_guardar_de (guarda; exige p_autorizo = true)
+  // El teléfono NUNCA se lee ni se manda tapado: el campo queda vacío y solo se reemplaza.
+  // ---------------------------------------------------------------------
+  // 🔴 AVISO DE PRIVACIDAD PARA LA CAPTURA POR AGENTE: lo escribe Vertex y lo revisa el abogado.
+  // Mientras el texto tenga 🔴, el botón Guardar queda apagado. Para activarlo: poner el texto final y quitar el 🔴.
+  const AVISO_AGENTE = '🔴 PENDIENTE: aquí va el aviso de privacidad de la captura por agente (lo redacta Vertex y lo revisa el abogado). Mientras este texto tenga el punto rojo, Guardar queda apagado.';
+  const AVISO_LISTO = AVISO_AGENTE.indexOf('🔴') === -1;
+  const AUTORIZO_TXT = 'El jugador me autorizó a capturar sus datos';
+  const FALTA_TXT = { nombre: 'nombre', pais: 'país', telefono: 'teléfono', cumple: 'cumpleaños' };
+  const FRANJAS = [['manana', '🌅 Mañana', '6 am a 12 pm'], ['tarde', '☀️ Tarde', '12 pm a 7 pm'], ['noche', '🌙 Noche', '7 pm a 12 am'], ['madrugada', '🌌 Madrugada', '12 am a 6 am']];
+  const FRANJAS_ORDEN = ['madrugada', 'manana', 'tarde', 'noche'];
+  const MESES_TXT = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+  const SIN_CONEXION = 'No se pudo conectar. Intenta de nuevo en un momento.';
+
+  let fichas = null;          // { token, map: { id_tiktok: {faltan, tiene, cap, at} } }
+  let fichaAct = null;        // { id, d } la ficha abierta en la ventana
+  let guardandoDatos = false; // una llamada a la vez
+
+  async function cargarFichas(forzar) {
+    const tok = ESTADO.token;
+    if (forzar || !fichas || fichas.token !== tok) {
+      try {
+        const { data, error } = await sb.rpc('personas_equipo_fichas', { p_token: tok });
+        if (error || !data || data.ok !== true || !Array.isArray(data.jugadores)) throw (error || new Error((data && data.error) || 'sin datos'));
+        const map = {};
+        data.jugadores.forEach(f => { map[String(f.id)] = f; });
+        fichas = { token: tok, map };
+      } catch (e) { console.warn('personas_equipo_fichas:', e && e.message); fichas = null; }
+    }
+    pintarDatos();
+  }
+
+  function pintarDatos() {
+    document.querySelectorAll('#miEquipoWrap .me-datos').forEach(el => {
+      const f = fichas && fichas.map[el.dataset.id];
+      if (!f) { el.innerHTML = ''; return; }
+      const falt = Array.isArray(f.faltan) ? f.faltan : [];
+      const txt = falt.length ? `Datos · faltan ${falt.length}` : 'Datos';
+      const det = falt.length ? `<span class="me-sub">faltan: ${esc(falt.map(k => FALTA_TXT[k] || k).join(', '))}</span>` : '';
+      el.innerHTML = `<button type="button" class="btn btn-secondary me-mini" onclick="MiEquipo.abrirFicha(this.parentNode.dataset.id)">${esc(txt)}</button>${det}`;
+    });
+  }
+
+  const hora12 = (h) => { const x = h % 24; return (x % 12 === 0 ? 12 : x % 12) + (x < 12 ? ' am' : ' pm'); };
+  const $f = (id) => document.getElementById(id);
+
+  function ventana(html) {
+    const ov = document.getElementById('modalOverlay');
+    if (!ov) return false;
+    ov.classList.remove('hidden');
+    ov.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-label="Datos del jugador"><span class="closeX" onclick="MiEquipo.cerrarFicha()">✕</span>${html}</div>`;
+    return true;
+  }
+
+  async function llamar(fn, args) {
+    try {
+      const { data, error } = await sb.rpc(fn, args);
+      if (error) return { ok: false, error: SIN_CONEXION };
+      return data || { ok: false, error: 'No llegó respuesta. Intenta de nuevo en un momento.' };
+    } catch (e) { return { ok: false, error: SIN_CONEXION }; }
+  }
+
+  async function abrirFicha(id, avisoOk) {
+    id = String(id);
+    if (!ventana('<p class="loading">Cargando ficha...</p>')) return;
+    const r = await llamar('personas_ficha_de', { p_token: ESTADO.token, p_id_tiktok: id });
+    if (!document.getElementById('modalOverlay') || document.getElementById('modalOverlay').classList.contains('hidden')) return; // la cerraron mientras cargaba
+    if (!r.ok) {
+      ventana(`<h3>📝 Datos del jugador</h3><div class="errBox">${esc(r.error || 'No se pudo abrir la ficha.')}</div>
+        <div class="modalActions"><button type="button" class="btn btn-secondary" onclick="MiEquipo.cerrarFicha()">Cerrar</button></div>`);
+      return;
+    }
+    fichaAct = { id, d: r };
+    ventana(htmlFicha(r));
+    enlazarFicha();
+    if (avisoOk) mensaje('ok', avisoOk);
+    const p = $f('fdNombre'); if (p) p.focus();
+  }
+
+  function cerrarFicha() {
+    fichaAct = null;
+    if (typeof cerrarModal === 'function') cerrarModal();
+  }
+
+  function htmlFicha(r) {
+    const f = r.ficha || {};
+    const usr = String(r.usuario || '').replace(/^@/, '');
+    const apodo = r.apodo ? String(r.apodo).trim() : '';
+    const zonas = r.zonas || [];
+    const optZona = '<option value="">Elige país y estado…</option>' + zonas.map(z => `<option value="${Number(z.id)}">${esc((z.bandera ? z.bandera + ' ' : '') + z.etiqueta)}</option>`).join('');
+    let dias = '<option value="">Día</option>'; for (let i = 1; i <= 31; i++) dias += `<option value="${i}">${i}</option>`;
+    const meses = '<option value="">Mes</option>' + MESES_TXT.map((m, i) => `<option value="${i + 1}">${m}</option>`).join('');
+    let od = '<option value="">De…</option>', oh = '<option value="">A…</option>';
+    for (let h = 0; h <= 23; h++) od += `<option value="${h}">${hora12(h)}</option>`;
+    for (let h = 1; h <= 24; h++) oh += `<option value="${h}">${hora12(h)}${h === 24 ? ' (fin del día)' : ''}</option>`;
+    const franjas = FRANJAS.map(x => `<label class="fd-franja"><input type="checkbox" value="${x[0]}" data-fd-franja> <span>${x[1]}<br><span class="smallNote">${x[2]}</span></span></label>`).join('');
+    const avisoCls = AVISO_LISTO ? 'fd-aviso' : 'fd-aviso fd-pend';
+    const delJugador = (f.cap === 'jugador') ? '<div class="me-aviso">ℹ️ Esta ficha la llenó el propio jugador. Si cambias algo, quedará registrado como capturado por ti.</div>' : '';
+    return `<div class="fd-form" id="fdForm" data-id="${esc(r.id || '')}">
+      <h3>📝 Datos de ${usr ? '@' + esc(usr) : 'jugador'}</h3>
+      <div class="smallNote">Apodo de TikTok${apodo ? ': <b>' + esc(apodo) + '</b>' : ': —'} (solo lectura). Todo es opcional.</div>
+      ${delJugador}
+      <label for="fdNombre">Nombre real</label>
+      <input type="text" id="fdNombre" maxlength="80" autocomplete="off" value="${esc(f.nombre_real || '')}">
+      <label for="fdZona">País y estado</label>
+      <select id="fdZona">${optZona}</select>
+      <label for="fdTel">Teléfono (WhatsApp)</label>
+      <div class="fd-tel"><div class="fd-lada" id="fdLada">—</div><input type="tel" id="fdTel" inputmode="numeric" autocomplete="off" maxlength="20"></div>
+      <div class="smallNote" id="fdTelNota">Elige primero el país.</div>
+      <label>Cumpleaños (sin año)</label>
+      <div class="fd-2"><select id="fdDia" aria-label="Día">${dias}</select><select id="fdMes" aria-label="Mes">${meses}</select></div>
+      <label for="fdNivel">Nivel de donador (el que se ve en TikTok, de 0 a 50)</label>
+      <input type="number" id="fdNivel" min="0" max="50" step="1" inputmode="numeric">
+      <label>Horario preferido para sus batallas</label>
+      <div class="smallNote" id="fdHorNota">Elige primero el país y estado.</div>
+      <div class="fd-2" id="fdFranjas" role="group" aria-label="Franjas del día">${franjas}</div>
+      <label>Rango de horas (opcional)</label>
+      <div class="fd-2"><select id="fdHDesde" aria-label="Desde la hora">${od}</select><select id="fdHHasta" aria-label="Hasta la hora">${oh}</select></div>
+      <div class="${avisoCls}" id="fdAviso"><b>🔐 Aviso de privacidad</b><br>${esc(AVISO_AGENTE)}</div>
+      <label class="fd-aut"><input type="checkbox" id="fdAut"> <span>${esc(AUTORIZO_TXT)}</span></label>
+      <div id="fdMsg" role="status" aria-live="polite"></div>
+      <div class="modalActions">
+        <button type="button" class="btn btn-secondary" onclick="MiEquipo.cerrarFicha()">Cancelar</button>
+        <button type="button" class="btn" id="fdGuardar" disabled>Guardar</button>
+      </div>
+    </div>`;
+  }
+
+  function zonaSel() {
+    const id = Number($f('fdZona').value);
+    return ((fichaAct && fichaAct.d.zonas) || []).find(z => Number(z.id) === id) || null;
+  }
+
+  function pintarZona() {
+    const z = zonaSel(), f = (fichaAct && fichaAct.d.ficha) || {};
+    $f('fdLada').textContent = z && z.lada ? z.lada : '—';
+    let txt = z && z.digitos ? `Escribe solo el número, sin lada (${z.digitos} dígitos).` : 'Elige primero el país.';
+    if (f.tiene_telefono) txt += ` Guardado: ${f.telefono}. Déjalo vacío para conservarlo; si escribes uno, lo reemplaza.`;
+    $f('fdTelNota').textContent = txt;
+    $f('fdTel').disabled = !z;
+    document.querySelectorAll('#fdFranjas input, #fdHDesde, #fdHHasta').forEach(el => { el.disabled = !z; });
+    $f('fdHorNota').textContent = z ? `Hora de su zona: ${z.etiqueta}. Puedes marcar varias franjas.` : 'Elige primero el país y estado.';
+  }
+
+  function enlazarFicha() {
+    const f = (fichaAct && fichaAct.d.ficha) || {};
+    $f('fdZona').value = f.zona_id != null ? String(f.zona_id) : '';
+    $f('fdDia').value = f.cumple_dia != null ? String(f.cumple_dia) : '';
+    $f('fdMes').value = f.cumple_mes != null ? String(f.cumple_mes) : '';
+    $f('fdNivel').value = f.nivel_donador != null ? String(f.nivel_donador) : '';
+    const fr = f.horario_franjas || [];
+    document.querySelectorAll('#fdFranjas input').forEach(el => { el.checked = fr.indexOf(el.value) !== -1; });
+    $f('fdHDesde').value = f.horario_desde != null ? String(f.horario_desde) : '';
+    $f('fdHHasta').value = f.horario_hasta != null ? String(f.horario_hasta) : '';
+    pintarZona();
+    $f('fdZona').addEventListener('change', pintarZona);
+    $f('fdAut').addEventListener('change', actualizarGuardar);
+    $f('fdGuardar').addEventListener('click', guardarFicha);
+    actualizarGuardar();
+  }
+
+  // Guardar solo se enciende con la casilla marcada y con el aviso completo
+  function actualizarGuardar() {
+    const b = $f('fdGuardar'), a = $f('fdAut');
+    if (!b || !a) return;
+    b.disabled = guardandoDatos || !a.checked || !AVISO_LISTO;
+    b.textContent = AVISO_LISTO ? 'Guardar' : 'Guardar (se activa cuando el aviso esté completo)';
+  }
+
+  function mensaje(tipo, txt) {
+    const el = $f('fdMsg'); if (!el) return;
+    const ic = tipo === 'ok' ? '✅ ' : (tipo === 'error' ? '❌ ' : 'ℹ️ ');
+    el.innerHTML = `<div class="${tipo === 'ok' ? 'okBox' : (tipo === 'error' ? 'errBox' : 'me-aviso')}">${ic}${esc(txt)}</div>`;
+  }
+
+  // Solo se manda lo que cambió. El teléfono solo si se escribió uno nuevo (jamás el tapado).
+  function camposCambiados() {
+    const f = (fichaAct && fichaAct.d.ficha) || {};
+    const c = {};
+    const nombre = $f('fdNombre').value.trim();
+    if (nombre !== (f.nombre_real || '')) c.nombre_real = nombre === '' ? null : nombre;
+    const zona = $f('fdZona').value;
+    if (zona !== (f.zona_id != null ? String(f.zona_id) : '')) c.zona_id = zona === '' ? null : Number(zona);
+    const tel = $f('fdTel').value.trim();
+    if (tel !== '') {
+      if (tel.indexOf('•') !== -1) return { error: 'El teléfono tapado no se guarda: escribe el número completo o déjalo vacío.' };
+      c.telefono = tel;
+    }
+    const dia = $f('fdDia').value, mes = $f('fdMes').value;
+    if (dia !== (f.cumple_dia != null ? String(f.cumple_dia) : '') || mes !== (f.cumple_mes != null ? String(f.cumple_mes) : '')) {
+      if ((dia === '') !== (mes === '')) return { error: 'Para el cumpleaños elige día y mes.' };
+      c.cumple_dia = dia === '' ? null : Number(dia);
+      c.cumple_mes = mes === '' ? null : Number(mes);
+    }
+    const nivel = $f('fdNivel').value.trim();
+    if (nivel !== (f.nivel_donador != null ? String(f.nivel_donador) : '')) {
+      if (nivel !== '' && (!/^[0-9]{1,2}$/.test(nivel) || Number(nivel) > 50)) return { error: 'El nivel de donador va de 0 a 50.' };
+      c.nivel_donador = nivel === '' ? null : Number(nivel);
+    }
+    const marcadas = FRANJAS_ORDEN.filter(v => { const el = document.querySelector(`#fdFranjas input[value="${v}"]`); return el && el.checked; });
+    const antes = FRANJAS_ORDEN.filter(v => (f.horario_franjas || []).indexOf(v) !== -1);
+    const hd = $f('fdHDesde').value, hh = $f('fdHHasta').value;
+    if (!$f('fdZona').value && (marcadas.length > 0 || hd !== '' || hh !== '')) return { error: 'Quita el horario antes de borrar el país y estado.' };
+    if (marcadas.join() !== antes.join()) c.horario_franjas = marcadas.length ? marcadas : null;
+    if (hd !== (f.horario_desde != null ? String(f.horario_desde) : '') || hh !== (f.horario_hasta != null ? String(f.horario_hasta) : '')) {
+      if ((hd === '') !== (hh === '')) return { error: 'Para el rango de horas elige la hora de inicio y la de fin.' };
+      if (hd !== '' && Number(hd) === Number(hh)) return { error: 'El rango necesita dos horas distintas.' };
+      c.horario_desde = hd === '' ? null : Number(hd);
+      c.horario_hasta = hh === '' ? null : Number(hh);
+    }
+    return { campos: c };
+  }
+
+  async function guardarFicha() {
+    if (guardandoDatos || !fichaAct) return;
+    if (!AVISO_LISTO) { mensaje('info', 'Esto se activa cuando el aviso de privacidad esté completo.'); return; }
+    if (!$f('fdAut').checked) { mensaje('error', 'Marca la casilla: ' + AUTORIZO_TXT + '.'); return; }
+    const x = camposCambiados();
+    if (x.error) { mensaje('error', x.error); return; }
+    if (!Object.keys(x.campos).length) { mensaje('info', 'No hay cambios que guardar.'); return; }
+    const id = fichaAct.id;
+    guardandoDatos = true; actualizarGuardar();
+    const r = await llamar('personas_guardar_de', { p_token: ESTADO.token, p_id_tiktok: id, p_campos: x.campos, p_autorizo: true });
+    guardandoDatos = false;
+    if (!r.ok) { actualizarGuardar(); mensaje('error', r.error || 'No se pudo guardar.'); return; }
+    if (r.cambios === false) { actualizarGuardar(); mensaje('info', 'No había cambios que guardar.'); return; }
+    cargarFichas(true); // actualiza los botones "Datos · faltan N" de atrás
+    // se vuelve a leer la ficha; la casilla queda apagada: cada captura necesita su autorización
+    if (fichaAct && fichaAct.id === id && $f('fdForm')) abrirFicha(id, 'Guardado.');
+  }
+
+  document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && $f('fdForm')) cerrarFicha(); });
+
+  function limpiarCache() { cache = null; fichas = null; }
+  window.MiEquipo = { cargarEquipo, cargarCerca, toggle, limpiarCache, abrirFicha, cerrarFicha };
 })();

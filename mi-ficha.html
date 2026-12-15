@@ -6,7 +6,7 @@
     <title>MIS DATOS</title>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script>window.CINTA_DIFERIDA = true; // [V20A 2026-12-14] aquí no se muestra la cinta de corte</script>
-    <script src="comun.js?v=20261215c"></script>
+    <script src="comun.js?v=20261215d"></script>
     <style>
         :root {
             --bg: #0a0a0a; --surface: #141414; --surface2: #1e1e1e;
@@ -92,6 +92,7 @@
         <div class="card">
             <div class="card-title">Tus datos</div>
             <div class="nota">Todo es opcional. Llena solo lo que quieras compartir.</div>
+            <div class="nota" id="capturado" style="display:none"></div>
 
             <label for="f-nombre">Nombre real</label>
             <input type="text" id="f-nombre" maxlength="80" autocomplete="name">
@@ -386,8 +387,20 @@ function pintarHorarioEstado() {
     quitarHor.forEach(function(el) { el.disabled = !z; });
     $('hor-nota').textContent = z ? 'Hora de tu zona: ' + z.etiqueta + '. Puedes marcar varias franjas.' : 'Elige primero tu país y estado.';
 }
+// [V23 2026-12-15] fecha corta en la hora del dispositivo
+function fechaCaptura(iso) {
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    return d.toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' });
+}
 function llenarFormulario() {
     const f = D.ficha || {};
+    // [V23] si tu agente (o la agencia) guardó lo último, se dice
+    const cap = f.capturado, capEl = $('capturado');
+    if (cap && (cap.por === 'agente' || cap.por === 'admin') && cap.at) {
+        capEl.textContent = (cap.por === 'agente' ? 'Capturado por tu agente el ' : 'Capturado por la agencia el ') + fechaCaptura(cap.at) + '.';
+        capEl.style.display = 'block';
+    } else { capEl.style.display = 'none'; }
     $('f-nombre').value = f.nombre_real || '';
     $('f-zona').value = f.zona_id != null ? String(f.zona_id) : '';
     $('f-tel').value = '';
