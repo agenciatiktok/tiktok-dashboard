@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <title>PAGOS</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="comun.js?v=20261215a"></script>
+<script src="comun.js?v=20261215b"></script>
 <style>
   :root{
     --bg:#000000;
@@ -50,6 +50,23 @@
   .ppTab[aria-selected="true"]::before{content:"● ";}
   .ppPanel{display:none;}
   .ppPanel.on{display:block;}
+  /* [V22 2026-12-15] Mi equipo por agente. Estado siempre con símbolo (✔ ◷ ✖), no solo color. */
+  .me-busca{margin:0 0 12px;} .me-busca label{display:block; font-weight:bold; margin-bottom:4px;}
+  .me-busca input{width:100%; max-width:460px; font-size:18px; padding:10px 12px; border-radius:10px; border:2px solid var(--border); background:#000; color:#fff;}
+  .me-card{background:var(--panel); border:2px solid var(--border); border-radius:10px; padding:12px 14px; margin-bottom:10px;}
+  .me-head{display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;}
+  .me-tit{font-size:18px; font-weight:bold; color:var(--cyan);}
+  .me-cnt{font-size:16px; color:#fff; margin-top:2px;}
+  .me-acc{display:flex; gap:8px; flex-wrap:wrap;}
+  .me-tog,.me-mini{font-size:16px; padding:8px 14px;}
+  .me-body{margin-top:10px; border-top:1px solid var(--border);}
+  .me-jug{padding:10px 0; border-bottom:1px solid var(--border); font-size:16px; line-height:1.5;}
+  .me-usr{font-weight:bold; font-size:17px;} .me-usr .me-sub{margin-left:8px;}
+  .me-sub{font-size:15px; color:#cfcfcf;}
+  .me-ok{color:var(--green);} .me-no{color:var(--red);} .me-pend{color:#ffcc00;}
+  .me-aviso{font-size:15px; color:#fff; border:2px dashed var(--border); border-radius:10px; padding:8px 12px; margin-bottom:10px;}
+  .me-cerca{background:var(--panel); border:2px solid var(--border); border-radius:10px; padding:12px 16px; margin-bottom:16px; font-size:16px;}
+  .me-cerca-f{margin-top:6px;}
   .resumenMes{font-style:normal; color:#fff; background:#000; border:2px solid var(--cyan); border-radius:10px; padding:12px 16px; margin-bottom:14px; font-size:16px; line-height:1.5;}
   .resumenMes .grande{font-size:24px; font-weight:bold; color:var(--cyan);}
   .tablaScroll{overflow-x:auto; -webkit-overflow-scrolling:touch; border-radius:10px;}
@@ -1359,12 +1376,13 @@ function pestanasHtml(p){
       <button type="button" class="btn" onclick="window.BatallasContrato && BatallasContrato.abrir()">⚔️ Abrir Batallas</button>
     </div>`;
   const html = barra
-    + panel('resumen', p.resumen || '')
+    + panel('resumen', (p.resumen || '') + '<div id="cerca3"></div>')
     + (hayEquipo ? panel('equipo', renderSeccionEquipo()) : '')
     + panel('pagos', p.pagos || '')
     + (hayBat ? panel('batallas', batHtml) : '')
     + panel('info', '<div id="ppInfo" class="smallNote">Cargando...</div>');
   if(act === 'info') setTimeout(ppCargarInfo, 0);
+  if(window.MiEquipo) setTimeout(() => MiEquipo.cargarCerca(), 0); // [V22] los 3 más cerca (si falla, no sale nada)
   return html;
 }
 function ppElegirPestana(id){
@@ -1395,15 +1413,18 @@ function renderSeccionEquipo(){
 
   // Disparar el calculo de la suma total del equipo (async, no bloquea el render de la tabla)
   setTimeout(() => cargarResumenEquipo(), 0);
+  // [V22 2026-12-15] tarjetas por agente (RPC equipo_umbral). Si la RPC falla, se quedan las tarjetas de contratos.
+  if(window.MiEquipo) setTimeout(() => MiEquipo.cargarEquipo(), 0);
 
   return `
-    <div style="margin-top:24px; border-top:1px solid var(--border); padding-top:18px;">
+    <div id="miEquipoWrap"></div>
+    <div id="meTarjetasViejas" style="margin-top:8px;">
       <div style="font-size:16px; font-weight:bold; color:var(--cyan); margin-bottom:10px;">
         👥 Tu equipo — contratos que te reportan
       </div>
       <div class="contractGrid">${tarjetas}</div>
-      <div id="resumenEquipoWrap"></div>
     </div>
+    <div id="resumenEquipoWrap"></div>
   `;
 }
 
@@ -2036,6 +2057,7 @@ async function seleccionarDeBusqueda(sel){
 }
 </script>
 <script src="hora-ampm.js?v=20261212a"></script>
+<script src="mi-equipo.js?v=20261215a"></script>
 <script src="batallas-contrato.js?v=20261215a"></script>
 </body>
 </html>
