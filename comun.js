@@ -7,7 +7,7 @@
 // escalera siguen en cada página.
 //
 // Se carga justo después de supabase-js y ANTES del <script> de la página.
-// Al cambiar este archivo, sube el ?v= en las 5 páginas que lo cargan (index, panel-pagos, mi-progreso, matriz-umbral, batallas-operador) (caché de GitHub Pages).
+// Al cambiar este archivo, sube el ?v= en las 5 páginas que lo cargan (index, panel-pagos, mi-progreso, matriz-umbral, batallas-operador, mi-ficha, mis-batallas) (caché de GitHub Pages).
 // =====================================================================
 
 // ---- Cliente Supabase (llave publishable: es pública, la misma de siempre)
@@ -33,12 +33,16 @@ async function rpcTodo(fn, args) {
 
 const MESES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
 
-// ---- [V18 2026-12-13] Cinta de versión y última actualización (todas las páginas)
-// Lee datos_ultima_actualizacion() (pública: solo lado, corte y hora; sin datos sensibles).
-// "Datos al" = fecha del corte. "Actualizado" = momento real en que se subieron los datos
-// (hora de Mérida), aunque el corte sea de un día antes. Si la RPC falla NO se muestra
-// la cinta y la página sigue normal. Para cambiar la versión: solo VERSION_PAGINA.
-const VERSION_PAGINA = 'V18.1';
+// ---- [V18.2 2026-12-15] Fecha de los datos y versión de la página
+// YA NO hay franja arriba. Lee datos_ultima_actualizacion() (pública: solo lado, corte y hora; sin datos sensibles).
+//  - datosAlDiaEn(id, lado) -> frase corta "datos al día 13" dentro de un elemento (junto al selector de periodo)
+//  - cintaInfoEn(id, lado)  -> detalle para la pestaña Info: versión + por lado "datos al" y "actualizado" (hora de Mérida)
+//  - cintaVersion(lado)     -> index y páginas del jugador: solo la frase corta, en una línea chica arriba
+// "Datos al" = fecha del corte. "Actualizado" = momento real en que se subieron los datos (hora de Mérida),
+// aunque el corte sea de un día antes. Si la RPC falla NO se muestra nada y la página sigue normal.
+// Sin alerta por datos viejos (decisión de Ángel). Para cambiar la versión: solo VERSION_PAGINA.
+const VERSION_PAGINA = 'V18.2';
+const _CINTA_NOMBRE = { A: 'Nexus', B: 'Vertex' };
 function _cintaFecha(iso) { // 'YYYY-MM-DD' -> '30 nov 2026' (sin zona horaria: es una fecha, no un momento)
     const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ''));
     if (!m) return '—';
@@ -51,27 +55,51 @@ function _cintaMomento(ts) { // timestamptz -> '2 dic 2026, 5:01 p. m.' en hora 
     const hora = d.toLocaleTimeString('es-MX', { timeZone: 'America/Merida', hour: 'numeric', minute: '2-digit', hour12: true });
     return `${fecha}, ${hora}`;
 }
+function _cintaDia(iso) { // 'YYYY-MM-DD' -> 'día 13' (si el corte no es de este mes: 'día 30 nov')
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ''));
+    if (!m) return '';
+    let hoy = '';
+    try { hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Merida' }); } catch (e) { hoy = ''; }
+    const mismoMes = hoy.slice(0, 7) === `${m[1]}-${m[2]}`;
+    return `día ${Number(m[3])}` + (mismoMes ? '' : ` ${MESES[Number(m[2]) - 1].slice(0, 3).toLowerCase()}`);
+}
+async function cintaDatos(soloLado) { // soloLado: 'A' | 'B' | undefined (ambos). Si falla: []
+    try {
+        const { data, error } = await sb.rpc('datos_ultima_actualizacion');
+        if (error || !data || !data.length) return [];
+        return data.filter(r => !soloLado || r.lado === soloLado);
+    } catch (e) { console.warn('cintaDatos:', e && e.message); return []; }
+}
+function cintaFraseCorta(filas) { // un solo corte -> "datos al día 13"; cortes distintos -> "Nexus al día 13 · Vertex al día 12"
+    const dias = filas.map(r => _cintaDia(r.corte)).filter(Boolean);
+    if (!dias.length) return '';
+    if (dias.every(d => d === dias[0])) return `datos al ${dias[0]}`;
+    return filas.map(r => `${_CINTA_NOMBRE[r.lado] || r.lado} al ${_cintaDia(r.corte)}`).join(' · ');
+}
+async function datosAlDiaEn(elId, soloLado) {
+    const n = (datosAlDiaEn._n = (datosAlDiaEn._n || 0) + 1); // si cambian de contrato rápido, solo vale la última respuesta
+    const el = document.getElementById(elId);
+    if (el) el.textContent = '';
+    const frase = cintaFraseCorta(await cintaDatos(soloLado));
+    const el2 = document.getElementById(elId);
+    if (n === datosAlDiaEn._n && el2 && frase) el2.textContent = frase;
+}
+async function cintaInfoEn(elId, soloLado) {
+    const filas = await cintaDatos(soloLado);
+    const el = document.getElementById(elId);
+    if (!el) return;
+    const lineas = filas.map(r => `<div style="margin-top:8px;">${esc(_CINTA_NOMBRE[r.lado] || r.lado)}: datos al <b style="color:#00f2ea;">${esc(_cintaFecha(r.corte))}</b> · actualizado <b style="color:#00f2ea;">${esc(_cintaMomento(r.actualizado_en))}</b></div>`).join('');
+    el.innerHTML = `<div style="font-size:18px; line-height:1.5; color:#fff;"><div>Versión de la página: <b style="color:#00f2ea;">${esc(VERSION_PAGINA)}</b></div>${lineas || '<div style="margin-top:8px;">No se pudo leer la fecha de actualización ahora.</div>'}</div>`;
+}
 async function cintaVersion(soloLado) { // soloLado: 'A' | 'B' | undefined (ambos)
     try {
-        if (document.getElementById('cintaVersion')) return;
-        const { data, error } = await sb.rpc('datos_ultima_actualizacion');
-        if (error || !data || !data.length) return;
-        const NOMBRE = { A: 'Nexus', B: 'Vertex' };
-        const filas = data.filter(r => !soloLado || r.lado === soloLado);
-        if (!filas.length) return;
-        if (!document.getElementById('cintaVersionCss')) {
-            const st = document.createElement('style');
-            st.id = 'cintaVersionCss';
-            st.textContent = '#cintaVersion{background:#1d1d1d;color:#fff;border-bottom:2px solid #00f2ea;padding:8px 12px;'
-                + 'font:15px/1.5 -apple-system,Segoe UI,Roboto,Arial,sans-serif;display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center}'
-                + '#cintaVersion b{color:#00f2ea}#cintaVersion .cv-ver{color:#000;background:#00f2ea;font-weight:bold;padding:1px 8px;border-radius:6px}';
-            document.head.appendChild(st);
-        }
+        if (document.getElementById('datosAlDiaTop')) return;
+        const frase = cintaFraseCorta(await cintaDatos(soloLado));
+        if (!frase || document.getElementById('datosAlDiaTop')) return;
         const div = document.createElement('div');
-        div.id = 'cintaVersion';
-        const partes = filas.map(r =>
-            `<span>${NOMBRE[r.lado] || r.lado}: datos al <b>${esc(_cintaFecha(r.corte))}</b> · actualizado <b>${esc(_cintaMomento(r.actualizado_en))}</b></span>`);
-        div.innerHTML = `<span class="cv-ver">${esc(VERSION_PAGINA)}</span>${partes.join('')}`;
+        div.id = 'datosAlDiaTop';
+        div.style.cssText = 'color:#cfcfcf;padding:6px 12px;font:15px/1.4 -apple-system,Segoe UI,Roboto,Arial,sans-serif';
+        div.textContent = frase;
         document.body.insertBefore(div, document.body.firstChild);
     } catch (e) { console.warn('cintaVersion:', e && e.message); }
 }
@@ -87,10 +115,8 @@ function ponerTitulo(pagina, quien) {
         document.title = q ? (pagina + ' - ' + q) : pagina;
     } catch (e) { console.warn('ponerTitulo:', e && e.message); }
 }
-// Cada página puede pasar su lado antes de DOMContentLoaded: window.CINTA_LADO = 'A' | 'B'
-// [V18.1] Si la página todavía no sabe su lado (jugador/contrato), define window.CINTA_DIFERIDA = true y
-// llama cintaVersion(lado) ella misma cuando ya cargó sus datos.
-document.addEventListener('DOMContentLoaded', () => { if (window.CINTA_DIFERIDA) return; cintaVersion(window.CINTA_LADO); });
+// [V18.2] Ya no se inyecta nada solo al cargar: cada página llama lo suyo cuando conoce su lado
+// (panel-pagos y operador: pestaña Info; index y jugador: cintaVersion(lado)). CINTA_LADO / CINTA_DIFERIDA ya no hacen falta.
 
 // ---- Escapar texto antes de pintarlo con innerHTML
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}

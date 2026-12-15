@@ -18,7 +18,7 @@
 <meta name="robots" content="noindex,nofollow">
 <title>Batallas — Operador</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="comun.js?v=20261213b"></script>
+<script src="comun.js?v=20261215a"></script>
 <script src="hora-ampm.js?v=20261212a"></script>
 <script src="umbral-vista.js?v=20261210c"></script>
 <style>
@@ -107,11 +107,12 @@ a.lnk{color:var(--cyan)}
   <header>
     <div class="top">
       <div><b>⚔️ Batallas</b> <span class="sub" id="quien"></span></div>
-      <div><a class="lnk" href="matriz-umbral.html" style="font-size:13px;margin-right:10px">Matriz Umbral</a><button class="mini" id="btnSalir">Salir</button></div>
+      <div><button class="mini" id="btnSalir">Salir</button></div>
     </div>
     <div class="tabs">
       <button class="tab on" data-t="bat">Batallas</button>
       <button class="tab" data-t="jug">Jugadores</button>
+      <button class="tab" data-t="info">Info</button>
     </div>
   </header>
   <main>
@@ -134,6 +135,9 @@ a.lnk{color:var(--cyan)}
         <div style="min-width:0"><span class="sub" id="jCuenta"></span></div>
       </div>
       <div id="jugs" style="overflow:auto;max-height:calc(100vh - 200px)"></div>
+    </section>
+    <section id="s-info" style="display:none">
+      <div id="infoCinta" class="sub">Cargando…</div>
     </section>
   </main>
 </div>
@@ -596,7 +600,9 @@ document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
   document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===t));
   $('s-bat').style.display=t.dataset.t==='bat'?'block':'none';
   $('s-jug').style.display=t.dataset.t==='jug'?'block':'none';
+  $('s-info').style.display=t.dataset.t==='info'?'block':'none';
   if(t.dataset.t==='jug') pintarJugadores();
+  if(t.dataset.t==='info') cintaInfoEn('infoCinta'); // [V18.2] cinta -> pestaña Info (ambos lados)
 });
 $('btnEntrar').onclick=()=>entrar($('tok').value);
 $('tok').addEventListener('keydown',e=>{if(e.key==='Enter')entrar(e.target.value);});

@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <title>PAGOS</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="comun.js?v=20261213b"></script>
+<script src="comun.js?v=20261215a"></script>
 <style>
   :root{
     --bg:#000000;
@@ -43,6 +43,13 @@
   .parTab{flex:1 1 200px; text-align:left; font-style:normal; background:var(--panel); color:var(--white); border:2px solid var(--border); border-radius:10px; padding:10px 14px; cursor:pointer; font-size:15px;}
   .parTab b{display:block; font-size:18px; color:var(--cyan); margin-top:2px;}
   .parTab.active{border-color:var(--cyan); box-shadow:0 0 0 2px var(--cyan) inset;}
+  /* [V18.2 2026-12-15] pestañas del contrato abierto (Resumen | Mi equipo | Pagos | Batallas | Info). La activa lleva ● y subrayado: no depende solo del color. */
+  .ppTabs{display:flex; gap:8px; flex-wrap:wrap; margin:0 0 14px;}
+  .ppTab{font-family:inherit; font-size:18px; font-weight:bold; padding:10px 16px; border-radius:10px; border:2px solid var(--border); background:var(--panel); color:var(--white); cursor:pointer;}
+  .ppTab[aria-selected="true"]{border-color:var(--cyan); color:var(--cyan); box-shadow:0 0 0 2px var(--cyan) inset; text-decoration:underline;}
+  .ppTab[aria-selected="true"]::before{content:"● ";}
+  .ppPanel{display:none;}
+  .ppPanel.on{display:block;}
   .resumenMes{font-style:normal; color:#fff; background:#000; border:2px solid var(--cyan); border-radius:10px; padding:12px 16px; margin-bottom:14px; font-size:16px; line-height:1.5;}
   .resumenMes .grande{font-size:24px; font-weight:bold; color:var(--cyan);}
   .tablaScroll{overflow-x:auto; -webkit-overflow-scrolling:touch; border-radius:10px;}
@@ -205,6 +212,7 @@
         <div>
           <label class="smallNote">Periodo:</label>
           <select id="periodoSelect" onchange="cambiarPeriodoUsuario(this.value)"></select>
+          <span id="datosAlDia" class="smallNote" style="margin-left:10px; color:var(--white);"></span>
         </div>
       </div>
       <div id="tablaWrap" class="loading">Cargando...</div>
@@ -663,6 +671,7 @@ async function abrirContrato(codigo){
   // Pareja Nexus<->Vertex del mismo manager (ej. A002=B003 son la misma Hayaris)
   const equivalenteDe = await parDeContrato(codigo);
   ESTADO.parActual = equivalenteDe || null;  // [NOTA B PRIMERO 2026-12-08] pareja A/B del contrato abierto
+  datosAlDiaEn('datosAlDia', equivalenteDe ? undefined : ladoDeContrato(codigo)); // [V18.2] "datos al día 13" junto al periodo (sin await: si falla no pasa nada)
 
   // Nombre: RPC nombre_contrato; [PAR 2026-12-09] la B con par no tiene token propio -> nombre de su A
   const nombre = await nombreConPar(codigo, equivalenteDe);
@@ -683,7 +692,7 @@ async function abrirContrato(codigo){
 
   if(periodos.length === 0){
     select.innerHTML = '<option>Sin periodos</option>';
-    document.getElementById('tablaWrap').innerHTML = renderParArriba(codigo, null) + renderSeccionEquipo() + '<p class="smallNote">Sin datos para este contrato.</p>';
+    document.getElementById('tablaWrap').innerHTML = renderParArriba(codigo, null) + pestanasHtml({ resumen: '<p class="smallNote">Sin datos para este contrato.</p>', pagos: '<p class="smallNote">Sin datos para este contrato.</p>' });
     return;
   }
 
@@ -710,8 +719,7 @@ async function abrirContrato(codigo){
     select.value = '';
     ESTADO.periodoActual = null;
     document.getElementById('tablaWrap').innerHTML = renderParArriba(codigo, null) +
-      `<div class="errBox" style="border-color:#ffcc00; color:#ffcc00;">⚠️ <b>${codigo}</b> no tiene datos en el corte de <b>${nombreMes(ESTADO.mesActual)}</b>. Elige otro periodo arriba si quieres ver otro mes.</div>`
-      + renderSeccionEquipo();
+      pestanasHtml({ resumen: `<div class="errBox" style="border-color:#ffcc00; color:#ffcc00;">⚠️ <b>${codigo}</b> no tiene datos en el corte de <b>${nombreMes(ESTADO.mesActual)}</b>. Elige otro periodo arriba si quieres ver otro mes.</div>`, pagos: '' });
   }
 }
 
@@ -974,7 +982,7 @@ function formatDuracionTexto(row){
 function renderTablaUsuarios(rows, periodo, resumenContrato, fallbackUsuarios, incentivoPorUsuario){
   const wrap = document.getElementById('tablaWrap');
   if(rows.length === 0){
-    wrap.innerHTML = '<p class="smallNote">Sin jugadores en este periodo.</p>';
+    wrap.innerHTML = pestanasHtml({ resumen: '<p class="smallNote">Sin jugadores en este periodo.</p>', pagos: '<p class="smallNote">Sin jugadores en este periodo.</p>' });
     return;
   }
 
@@ -1046,10 +1054,8 @@ function renderTablaUsuarios(rows, periodo, resumenContrato, fallbackUsuarios, i
     }
   }
 
-  wrap.innerHTML = `
-    ${renderParArriba(ESTADO.contratoAbierto, periodo)}
-    ${marcable ? '' : '<div class="histBadge" style="margin-bottom:8px;">📜 Periodo histórico — solo lectura, no se puede marcar (regla: pagos válidos desde 2026)</div>'}
-
+  // [V18.2 2026-12-15] Resumen y Pagos son pestañas. El contenido es el MISMO de antes, solo se reparte.
+  const resumenHtml = `
     <div style="background:var(--panel); border:2px solid var(--border); border-radius:10px; padding:14px 18px; margin-bottom:16px;">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px;">
         <div>
@@ -1092,7 +1098,9 @@ function renderTablaUsuarios(rows, periodo, resumenContrato, fallbackUsuarios, i
         </div>
       ` : ''}
     </div>
+  `;
 
+  const pagosHtml = `
     <div class="tablaScroll">
     <table>
       <thead>
@@ -1111,8 +1119,12 @@ function renderTablaUsuarios(rows, periodo, resumenContrato, fallbackUsuarios, i
       </button>
       <div id="matrizMultiMesWrap" class="hidden" style="margin-top:14px;"></div>
     </div>
+  `;
 
-    ${renderSeccionEquipo()}
+  wrap.innerHTML = `
+    ${renderParArriba(ESTADO.contratoAbierto, periodo)}
+    ${marcable ? '' : '<div class="histBadge" style="margin-bottom:8px;">📜 Periodo histórico — solo lectura, no se puede marcar (regla: pagos válidos desde 2026)</div>'}
+    ${pestanasHtml({ resumen: resumenHtml, pagos: pagosHtml })}
   `;
 }
 
@@ -1322,6 +1334,50 @@ function renderDesgloseVertex(rc){
       ${neta === null ? '<div class="smallNote" style="margin-top:4px;">Este corte no trae desglose.</div>' : ''}
     </div>`;
 }
+
+// ================================================================
+// [V18.2 2026-12-15] Pestañas del contrato abierto: Resumen | Mi equipo | Pagos | Batallas | Info
+// Solo reparte lo que ya existía. "Mi equipo" (por ahora las tarjetas de siempre) solo sale si hay subordinados.
+// "Batallas" solo con token de contrato (igual que el botón de antes). Los pares A/B (renderParArriba) quedan arriba de las pestañas.
+// ================================================================
+function pestanasHtml(p){
+  const hayEquipo = (ESTADO.subordinadosActuales || []).length > 0;
+  const hayBat = ESTADO.tipo === 'contrato' && !!window.BatallasContrato;
+  const defs = [['resumen', '📋 Resumen']];
+  if(hayEquipo) defs.push(['equipo', '👥 Mi equipo']);
+  defs.push(['pagos', '💵 Pagos']);
+  if(hayBat) defs.push(['batallas', '⚔️ Batallas']);
+  defs.push(['info', 'ℹ️ Info']);
+  let act = ESTADO.pestana;
+  if(!defs.some(d => d[0] === act)) act = 'resumen';
+  ESTADO.pestana = act;
+  const barra = '<div class="ppTabs" role="tablist">' + defs.map(d =>
+    `<button type="button" class="ppTab" role="tab" data-p="${d[0]}" aria-selected="${d[0] === act ? 'true' : 'false'}" onclick="ppClickPestana('${d[0]}')">${d[1]}</button>`).join('') + '</div>';
+  const panel = (id, html) => `<div class="ppPanel${id === act ? ' on' : ''}" data-p="${id}" role="tabpanel">${html}</div>`;
+  const batHtml = `<div style="background:var(--panel); border:2px solid var(--border); border-radius:10px; padding:16px 18px;">
+      <div style="font-size:18px; font-weight:bold; color:var(--cyan); margin-bottom:8px;">⚔️ Batallas de mis jugadores</div>
+      <button type="button" class="btn" onclick="window.BatallasContrato && BatallasContrato.abrir()">⚔️ Abrir Batallas</button>
+    </div>`;
+  const html = barra
+    + panel('resumen', p.resumen || '')
+    + (hayEquipo ? panel('equipo', renderSeccionEquipo()) : '')
+    + panel('pagos', p.pagos || '')
+    + (hayBat ? panel('batallas', batHtml) : '')
+    + panel('info', '<div id="ppInfo" class="smallNote">Cargando...</div>');
+  if(act === 'info') setTimeout(ppCargarInfo, 0);
+  return html;
+}
+function ppElegirPestana(id){
+  ESTADO.pestana = id;
+  document.querySelectorAll('.ppTab').forEach(b => b.setAttribute('aria-selected', b.dataset.p === id ? 'true' : 'false'));
+  document.querySelectorAll('.ppPanel').forEach(x => x.classList.toggle('on', x.dataset.p === id));
+  if(id === 'info') ppCargarInfo();
+}
+function ppClickPestana(id){
+  ppElegirPestana(id);
+  if(id === 'batallas' && window.BatallasContrato) window.BatallasContrato.abrir(); // igual que el botón de antes: abre sus batallas
+}
+function ppCargarInfo(){ cintaInfoEn('ppInfo'); } // ambos lados, como la cinta de antes en este panel
 
 // Tarjetas de contratos subordinados (jerarquia_contratos.reporta_a = este contrato)
 // -- permite a un manager ver tambien los contratos/jugadores de su equipo
@@ -1980,6 +2036,6 @@ async function seleccionarDeBusqueda(sel){
 }
 </script>
 <script src="hora-ampm.js?v=20261212a"></script>
-<script src="batallas-contrato.js?v=20261212b"></script>
+<script src="batallas-contrato.js?v=20261215a"></script>
 </body>
 </html>
