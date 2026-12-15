@@ -1,5 +1,5 @@
 // =====================================================================
-// mi-equipo.js — pestaña "Mi equipo" y "los 3 más cerca de cumplir" del panel-pagos
+// mi-equipo.js — pestaña "Mi equipo" y "los 3 más cerca de dar comisión al agente" del panel-pagos
 // [V22 2026-12-15] Lee la RPC equipo_umbral(p_token) (V22). NO recalcula nada:
 //  - cumple / cerrado / umbral del sueldo (ud, un) vienen de los scripts
 //  - la meta del regalo la arma el servidor con las mismas tablas que mi-progreso
@@ -41,24 +41,38 @@
   }
   function faltaSueldo(j) { return { fd: Math.max(0, n0(j.ud) - n0(j.d)), fm: Math.max(0, n0(j.un) - n0(j.mn)) }; }
 
+  // [V18.4] Cada línea dice quién gana. Línea 1 = del agente (empleado). Línea 2 = del jugador.
+  // "7d y 15h" sale del umbral REAL del jugador (ud/un del servidor), no está fijo: PARKSON, por ejemplo, usa otro.
+  function reglaTxt(j) {
+    const un = Math.max(0, Math.round(n0(j.un)));
+    const h = Math.floor(un / 60), mm = un % 60;
+    return `${n0(j.ud)}d y ${h}h${mm ? ' ' + mm + 'm' : ''}`;
+  }
+
   function lineaSueldo(j) {
     const f = faltaSueldo(j);
     let est;
     if (j.cu === true) est = '<b class="me-ok">✔ CUMPLE</b>';
     else if (j.x === true) est = '<b class="me-no">✖ NO CUMPLIÓ</b> (mes cerrado)';
     else if (f.fd === 0 && f.fm === 0) est = '<b class="me-pend">◷ Ya cubre días y horas</b> · se confirma en el siguiente corte';
-    else est = `<b class="me-pend">◷ LE FALTA: ${esc(falta(f.fd, f.fm, 0))}</b>`;
-    return `<div>💵 Sueldo: ${est}</div>
+    else est = `<b class="me-pend">◷ le falta ${esc(falta(f.fd, f.fm, 0))}</b>`;
+    return `<div>💼 Comisión del agente (${esc(reglaTxt(j))}): ${est}</div>
       <div class="me-sub">${n0(j.d)} de ${n0(j.ud)} días · ${fmtMin(j.mn)} de ${fmtMin(j.un)}</div>`;
   }
+
+  // % y moneda de cada nivel de la escalera. OJO: son constantes que reflejan escalera_tiktok al 2026-12-15
+  // (N1 1% monedas · N2 2% PayPal · N3 3% PayPal). La RPC todavía no los manda. Si Vertex cambia la tabla, actualizar aquí.
+  const ESC_TXT = { 1: '1% en monedas', 2: '2% en PayPal', 3: '3% en PayPal' };
 
   function lineaMeta(j) {
     const m = j.meta || {};
     if (!m.tipo || m.tipo === 'ninguna') return '';
-    if (m.tipo === 'escalera' && m.sig == null) return `<div>🎯 Meta: <b>🏆 nivel máximo (N${n0(m.nivel)})</b></div>`;
+    if (m.tipo === 'escalera' && m.sig == null) return `<div>🎁 Incentivo del jugador: <b>🏆 nivel máximo (nivel ${n0(m.nivel)})</b></div>`;
     // Nexus sin capricho ni diamantes: la meta es igual al sueldo, no se repite
     if (m.tipo === 'nexus' && m.dm == null && m.pct_dm == null && n0(m.d) === n0(j.ud) && n0(m.mn) === n0(j.un)) return '';
-    const etiqueta = m.tipo === 'escalera' ? `Meta N${m.sig} (va en N${n0(m.nivel)})` : 'Meta del regalo';
+    const etiqueta = m.tipo === 'escalera'
+      ? `Incentivo del jugador (nivel ${n0(m.sig)}${ESC_TXT[m.sig] ? ', ' + ESC_TXT[m.sig] : ''})`
+      : 'Meta de regalo';
     const fd = Math.max(0, n0(m.d) - n0(j.d));
     const fm = Math.max(0, n0(m.mn) - n0(j.mn));
     const fdm = (m.dm != null && j.dm != null) ? Math.max(0, n0(m.dm) - n0(j.dm)) : 0;
@@ -66,9 +80,9 @@
     const pctTxt = pct !== null ? ` · ${pct}% de la meta de diamantes` : '';
     if (fd > 0 || fm > 0 || fdm > 0 || (pct !== null && pct < 100)) {
       const txt = falta(fd, fm, fdm);
-      return `<div>🎯 ${esc(etiqueta)}: <b class="me-pend">◷ ${txt ? 'le faltan ' + esc(txt) : 'le falta'}</b>${pctTxt}</div>`;
+      return `<div>🎁 ${esc(etiqueta)}: <b class="me-pend">◷ ${txt ? 'le faltan ' + esc(txt) : 'le falta'}</b>${pctTxt}</div>`;
     }
-    return `<div>🎯 ${esc(etiqueta)}: <b class="me-ok">✔ la cubre</b>${pctTxt}</div>`;
+    return `<div>🎁 ${esc(etiqueta)}: <b class="me-ok">✔ la cubre</b>${pctTxt}</div>`;
   }
 
   function filaJugador(j) {
@@ -177,7 +191,7 @@
     });
   }
 
-  // ---------- Resumen: los 3 más cerca de cumplir (jugadores del contrato abierto y su par) ----------
+  // ---------- Resumen: los 3 más cerca de dar comisión al agente (jugadores del contrato abierto y su par) ----------
   async function cargarCerca() {
     const el = document.getElementById('cerca3');
     if (!el) return;
@@ -188,7 +202,7 @@
     const mios = data.jugadores.filter(j => j.c === v.base || (v.par && j.c === v.par));
     const top = mios.filter(j => !cumple(j) && j.x !== true).sort(cercaOrden).slice(0, 3);
     if (!mios.length || !top.length) { el.innerHTML = ''; return; }
-    el.innerHTML = `<div class="me-cerca"><div class="me-tit">🎯 Los 3 más cerca de cumplir el sueldo</div>${avisoMes(data)}
+    el.innerHTML = `<div class="me-cerca"><div class="me-tit">💼 Los 3 más cerca de dar comisión al agente</div>${avisoMes(data)}
       ${top.map(j => { const f = faltaSueldo(j); return `<div class="me-cerca-f">@${esc(j.u || j.id)} — <b class="me-pend">◷ le falta ${esc(falta(f.fd, f.fm, 0) || 'confirmar en el corte')}</b></div>`; }).join('')}</div>`;
   }
 

@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <title>PAGOS</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="comun.js?v=20261215b"></script>
+<script src="comun.js?v=20261215c"></script>
 <style>
   :root{
     --bg:#000000;
@@ -1378,11 +1378,12 @@ function pestanasHtml(p){
   const html = barra
     + panel('resumen', (p.resumen || '') + '<div id="cerca3"></div>')
     + (hayEquipo ? panel('equipo', renderSeccionEquipo()) : '')
-    + panel('pagos', p.pagos || '')
+    + panel('pagos', (p.pagos || '') + (hayEquipo ? '<div id="resumenEquipoWrap"></div>' : '')) // [V18.4] suma total del equipo vive en Pagos
     + (hayBat ? panel('batallas', batHtml) : '')
     + panel('info', '<div id="ppInfo" class="smallNote">Cargando...</div>');
   if(act === 'info') setTimeout(ppCargarInfo, 0);
   if(window.MiEquipo) setTimeout(() => MiEquipo.cargarCerca(), 0); // [V22] los 3 más cerca (si falla, no sale nada)
+  if(hayEquipo) setTimeout(() => cargarResumenEquipo(), 0); // [V18.4] suma total del equipo (ahora en la pestaña Pagos)
   return html;
 }
 function ppElegirPestana(id){
@@ -1411,8 +1412,6 @@ function renderSeccionEquipo(){
     </div>
   `).join('');
 
-  // Disparar el calculo de la suma total del equipo (async, no bloquea el render de la tabla)
-  setTimeout(() => cargarResumenEquipo(), 0);
   // [V22 2026-12-15] tarjetas por agente (RPC equipo_umbral). Si la RPC falla, se quedan las tarjetas de contratos.
   if(window.MiEquipo) setTimeout(() => MiEquipo.cargarEquipo(), 0);
 
@@ -1424,7 +1423,6 @@ function renderSeccionEquipo(){
       </div>
       <div class="contractGrid">${tarjetas}</div>
     </div>
-    <div id="resumenEquipoWrap"></div>
   `;
 }
 
@@ -2057,7 +2055,7 @@ async function seleccionarDeBusqueda(sel){
 }
 </script>
 <script src="hora-ampm.js?v=20261212a"></script>
-<script src="mi-equipo.js?v=20261215a"></script>
+<script src="mi-equipo.js?v=20261215b"></script>
 <script src="batallas-contrato.js?v=20261215a"></script>
 </body>
 </html>
