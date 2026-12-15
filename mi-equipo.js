@@ -1,5 +1,5 @@
 // =====================================================================
-// mi-equipo.js — pestaña "Mi equipo" y "los 3 más cerca de dar comisión al agente" del panel-pagos
+// mi-equipo.js — pestaña "Mi equipo" y "los 3 más cerca de generar comisión" del panel-pagos
 // [V22 2026-12-15] Lee la RPC equipo_umbral(p_token) (V22). NO recalcula nada:
 //  - cumple / cerrado / umbral del sueldo (ud, un) vienen de los scripts
 //  - la meta del regalo la arma el servidor con las mismas tablas que mi-progreso
@@ -49,14 +49,14 @@
     return `${n0(j.ud)}d y ${h}h${mm ? ' ' + mm + 'm' : ''}`;
   }
 
-  function lineaSueldo(j) {
+  function lineaSueldo(j, propio) {
     const f = faltaSueldo(j);
     let est;
     if (j.cu === true) est = '<b class="me-ok">✔ CUMPLE</b>';
     else if (j.x === true) est = '<b class="me-no">✖ NO CUMPLIÓ</b> (mes cerrado)';
     else if (f.fd === 0 && f.fm === 0) est = '<b class="me-pend">◷ Ya cubre días y horas</b> · se confirma en el siguiente corte';
     else est = `<b class="me-pend">◷ le falta ${esc(falta(f.fd, f.fm, 0))}</b>`;
-    return `<div>💼 Comisión del agente (${esc(reglaTxt(j))}): ${est}</div>
+    return `<div>💼 ${propio ? 'Tu comisión' : 'Comisión del agente'} (${esc(reglaTxt(j))}): ${est}</div>
       <div class="me-sub">${n0(j.d)} de ${n0(j.ud)} días · ${fmtMin(j.mn)} de ${fmtMin(j.un)}</div>`;
   }
 
@@ -85,11 +85,11 @@
     return `<div>🎁 ${esc(etiqueta)}: <b class="me-ok">✔ la cubre</b>${pctTxt}</div>`;
   }
 
-  function filaJugador(j) {
+  function filaJugador(j, propio) {
     const dm = (j.dm != null) ? ` · ${n0(j.dm).toLocaleString('es-MX')} 💎` : '';
     return `<div class="me-jug">
       <div class="me-usr">@${esc(j.u || j.id)}<span class="me-sub">${esc(j.ag || '')}${dm}</span></div>
-      ${lineaSueldo(j)}${lineaMeta(j)}
+      ${lineaSueldo(j, propio)}${lineaMeta(j)}
     </div>`;
   }
 
@@ -160,7 +160,7 @@
           <button type="button" class="btn me-tog" aria-expanded="${abierta}" onclick="MiEquipo.toggle('${esc(g.codigo)}')">${abierta ? 'Ocultar' : 'Ver'}</button></div>
       </div>
       <div class="me-body${abierta ? '' : ' hidden'}">${g.jugs.map(j =>
-        `<div data-j="${esc(((j.u || '') + ' ' + j.id).toLowerCase())}">${filaJugador(j)}</div>`).join('') || '<p class="smallNote">Sin jugadores este mes.</p>'}</div>
+        `<div data-j="${esc(((j.u || '') + ' ' + j.id).toLowerCase())}">${filaJugador(j, g.tu)}</div>`).join('') || '<p class="smallNote">Sin jugadores este mes.</p>'}</div>
     </div>`;
   }
 
@@ -191,7 +191,7 @@
     });
   }
 
-  // ---------- Resumen: los 3 más cerca de dar comisión al agente (jugadores del contrato abierto y su par) ----------
+  // ---------- Resumen: los 3 más cerca de generar comisión (jugadores del contrato abierto y su par) ----------
   async function cargarCerca() {
     const el = document.getElementById('cerca3');
     if (!el) return;
@@ -202,7 +202,7 @@
     const mios = data.jugadores.filter(j => j.c === v.base || (v.par && j.c === v.par));
     const top = mios.filter(j => !cumple(j) && j.x !== true).sort(cercaOrden).slice(0, 3);
     if (!mios.length || !top.length) { el.innerHTML = ''; return; }
-    el.innerHTML = `<div class="me-cerca"><div class="me-tit">💼 Los 3 más cerca de dar comisión al agente</div>${avisoMes(data)}
+    el.innerHTML = `<div class="me-cerca"><div class="me-tit">💼 Los 3 más cerca de generar comisión</div>${avisoMes(data)}
       ${top.map(j => { const f = faltaSueldo(j); return `<div class="me-cerca-f">@${esc(j.u || j.id)} — <b class="me-pend">◷ le falta ${esc(falta(f.fd, f.fm, 0) || 'confirmar en el corte')}</b></div>`; }).join('')}</div>`;
   }
 
