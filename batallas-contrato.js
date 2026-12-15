@@ -350,13 +350,9 @@
     }
   }
 
-  // ---------- botón en el encabezado (solo token de contrato) ----------
-  function ponerBoton(){
-    if(typeof ESTADO==='undefined' || ESTADO.tipo!=='contrato' || $('bcBtn')) return;
-    const salir=[...document.querySelectorAll('header button')].find(b=>/Salir/.test(b.textContent));
-    const btn=document.createElement('button'); btn.id='bcBtn'; btn.className='btn'; btn.textContent='⚔️ Batallas'; btn.onclick=abrir;
-    if(salir) salir.parentNode.insertBefore(btn, salir); else document.querySelector('header').appendChild(btn);
-  }
+  // ---------- [V18.2 2026-12-15] el botón del encabezado se quitó: Batallas vive en la pestaña "⚔️ Batallas" de panel-pagos ----------
+  // (la pestaña llama BatallasContrato.abrir()). La lógica de batallas no cambia.
+  function ponerBoton(){ /* sin botón en el encabezado */ }
   // el panel decide el tipo al entrar: se revisa cuando la app se muestra
   const obs = new MutationObserver(() => { if(!$('app').classList.contains('hidden')) ponerBoton(); else { const b=$('bcBtn'); if(b) b.remove(); CAT=null; JUGS=[]; const v=$('bcView'); if(v) v.classList.add('hidden'); } });
   window.addEventListener('DOMContentLoaded', () => { const app=$('app'); if(app) obs.observe(app, {attributes:true, attributeFilter:['class']}); });
