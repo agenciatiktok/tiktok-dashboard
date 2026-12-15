@@ -41,7 +41,7 @@ const MESES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto'
 // "Datos al" = fecha del corte. "Actualizado" = momento real en que se subieron los datos (hora de Mérida),
 // aunque el corte sea de un día antes. Si la RPC falla NO se muestra nada y la página sigue normal.
 // Sin alerta por datos viejos (decisión de Ángel). Para cambiar la versión: solo VERSION_PAGINA.
-const VERSION_PAGINA = 'V18.5'; // [V18.5 2026-12-15] Fase 3: botón Datos (el agente llena la ficha de sus jugadores)
+const VERSION_PAGINA = 'V18.4'; // [V18.4 2026-12-15] textos: comisión del agente / incentivo del jugador
 const _CINTA_NOMBRE = { A: 'Nexus', B: 'Vertex' };
 function _cintaFecha(iso) { // 'YYYY-MM-DD' -> '30 nov 2026' (sin zona horaria: es una fecha, no un momento)
     const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ''));
