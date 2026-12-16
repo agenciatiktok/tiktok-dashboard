@@ -59,7 +59,7 @@
           descuento (aplica_descuento_paypal) ahora tambien se aplica en la
           vista maquillada, no solo en el calculo real del backend. (4) Se
           conecta visible_jugador: si es false (caso especifico del capricho
-          de 2.8%), el banner y el mensaje de "no genero regalo" se ocultan
+          de un porcentaje especial), el banner y el mensaje de "no genero regalo" se ocultan
           -- pero el CALCULO real (maquillado y futuro) sigue igual de
           correcto, solo se oculta la explicacion visual.
   v1.4.1 -- fix: para visible_jugador=false, el mensaje de "no genero regalo"
@@ -648,7 +648,7 @@ function renderInfoCard() {
     // [PARKSON 8/20] requisito N1 segun el ultimo mes del jugador
     { const uUlt = umbralMinimoNexus(historialCompleto[historialCompleto.length - 1]); const elN1 = document.getElementById('txt-umbral-n1'); if (elN1) elN1.textContent = `${uUlt[0]} días / ${uUlt[1]}h`; }
 
-    // visible_jugador=false (ej. el capricho de 2.8%) significa: calcula
+    // visible_jugador=false (ej. un caso especial) significa: calcula
     // normal, pero el jugador NUNCA ve el banner explicandolo -- por eso este
     // chequeo va aqui, en el render del banner, y NO dentro de caprichoActivo()
     // (que sigue gateando el CALCULO real, eso no se apaga para nadie).
