@@ -795,7 +795,7 @@ function renderCards() {
         if (esVertexRow) {
             if (esContratoEscalera(contratoUpper)) {
                 // [REDISENO 2026-12] escalera TikTok: nivel viene de Vertex, aqui solo se muestra
-                notaMinimo = notaEscalera(f, horasDecimal, esCierre);
+                notaMinimo = caprichoActivo() ? '' : notaEscalera(f, horasDecimal, esCierre); // [ESC-CAPRICHO 2026-12-16] con regla especial no hay escalera
             } else if (VERTEX_SIN_REGALO.includes(contratoUpper) || VERTEX_TABLA_PROPIA.includes(contratoUpper)) {
                 // B001 no paga regalo; B011/B018/B020 usan tabla de tramos propia -- no se adivina, no se muestra
                 notaMinimo = '';
@@ -915,7 +915,7 @@ function renderCards() {
 async function renderTablaIncentivos() {
     // [REDISENO 2026-12] contrato actual con escalera TikTok -> se muestra la escalera
     if (CONTRATO_ACTUAL_MP && esContratoEscalera(CONTRATO_ACTUAL_MP)) {
-        renderTablaEscalera();
+        if (!caprichoActivo()) renderTablaEscalera(); // [ESC-CAPRICHO 2026-12-16]
         return;
     }
     if (!aplicaTablaHorizontal) {
