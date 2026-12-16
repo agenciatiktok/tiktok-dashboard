@@ -402,6 +402,14 @@ function umbralMinimoNexus(f) {
     return (ag === 'PARKSON LATAM' && fe >= '2026-09') ? [8, 20] : [7, 15];
 }
 
+// [REGALO META 2026-12-15] espejo de la regla de regalo de Nexus: en A002/A056/A058, desde el corte 2026-12-14,
+// el REGALO pide 10 dias / 20 h y 10,000 diamantes (la comision sigue con umbralMinimoNexus). Si Nexus cambia la regla, actualizar aqui.
+const REGALO_META_A = { contratos: ['A002', 'A056', 'A058'], desde: '2026-12-14', dias: 10, horas: 20, diamantes: 10000 };
+function regaloMetaA(f, contrato) {
+    const c = String((f && f.contrato) || contrato || '').toUpperCase();
+    return (REGALO_META_A.contratos.includes(c) && String((f && f.fecha_datos) || '').slice(0, 10) >= REGALO_META_A.desde) ? REGALO_META_A : null;
+}
+
 function parseHorasDecimal(duracion) {
     if (!duracion) return 0;
     const s = String(duracion);
@@ -826,22 +834,24 @@ function renderCards() {
             }
         } else {
             const uN = umbralMinimoNexus(f); // [PARKSON 8/20]
-            const diasMin = Math.max(uN[0], (caprichoActivo() && capricho.dias_min != null) ? Number(capricho.dias_min) : 0);
-            const horasMin = Math.max(uN[1], (caprichoActivo() && capricho.horas_min != null) ? Number(capricho.horas_min) : 0);
+            const hay = regaloMetaA(f, contratoUpper); // [REGALO META 2026-12-15]
+            const diasMin = Math.max(hay ? hay.dias : uN[0], (caprichoActivo() && capricho.dias_min != null) ? Number(capricho.dias_min) : 0);
+            const horasMin = Math.max(hay ? hay.horas : uN[1], (caprichoActivo() && capricho.horas_min != null) ? Number(capricho.horas_min) : 0);
             const cumpleMinimo = (f.dias || 0) >= diasMin && horasDecimal >= horasMin;
             if (!cumpleMinimo) {
             const diasFaltan = Math.max(0, diasMin - (f.dias || 0));
             const horasFaltan = Math.max(0, horasMin - horasDecimal);
             if (esCierre) {
-                notaMinimo = `<div style="margin-top:8px;font-size:11px;color:var(--red-t);">❌ No alcanzó el mínimo de ${diasMin} días / ${horasMin} horas este mes.</div>`;
+                notaMinimo = `<div style="margin-top:8px;font-size:11px;color:var(--red-t);">❌ No alcanzó el mínimo${hay ? ' del regalo' : ''} de ${diasMin} días / ${horasMin} horas este mes.</div>`;
             } else {
-                notaMinimo = `<div style="margin-top:8px;font-size:11px;color:#ffcc00;">⏳ Aún no alcanzas el mínimo — faltan ${diasFaltan} día${diasFaltan===1?'':'s'} y/o ${horasFaltan.toFixed(1)}h para calificar.</div>`;
+                notaMinimo = `<div style="margin-top:8px;font-size:11px;color:#ffcc00;">⏳ Aún no alcanzas el mínimo — faltan ${diasFaltan} día${diasFaltan===1?'':'s'} y/o ${horasFaltan.toFixed(1)}h para ${hay ? 'tu regalo' : 'calificar'}.</div>`;
             }
-        } else if (aplicaTablaHorizontal && diamantes < umbralMinimoDiamantes) {
-            const diamFaltan = umbralMinimoDiamantes - diamantes;
+        } else if ((aplicaTablaHorizontal || hay) && diamantes < (hay ? hay.diamantes : umbralMinimoDiamantes)) {
+            const umbralDiam = hay ? hay.diamantes : umbralMinimoDiamantes; // [REGALO META 2026-12-15] 10,000 en A002/A056/A058
+            const diamFaltan = umbralDiam - diamantes;
             if (esCierre) {
                 // [REGALO 0 2026-12-09] mes cerrado sin regalo: se dice claro en la caja del regalo (no parece que falte el cierre)
-                regaloCeroHtml = `<div class="month-extra-row" style="margin-top:6px;"><div class="month-item" style="grid-column:1/-1"><div class="month-item-label">🎁 Tu regalo</div><div class="month-item-val">$0.00 · llegaste a ${diamantes.toLocaleString('es-MX')} 💎; el primer premio empieza en ${umbralMinimoDiamantes.toLocaleString('es-MX')} 💎</div></div></div>`;
+                regaloCeroHtml = `<div class="month-extra-row" style="margin-top:6px;"><div class="month-item" style="grid-column:1/-1"><div class="month-item-label">🎁 Tu regalo</div><div class="month-item-val">$0.00 · llegaste a ${diamantes.toLocaleString('es-MX')} 💎; el primer premio empieza en ${umbralDiam.toLocaleString('es-MX')} 💎</div></div></div>`;
             } else {
                 notaMinimo = `<div style="margin-top:8px;font-size:11px;color:var(--cyan);">💎 Cumples días/horas — te faltan ${diamFaltan.toLocaleString('es-MX')} diamantes para tu primer regalo.</div>`;
             }
