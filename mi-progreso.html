@@ -81,7 +81,7 @@
     <title>MI PROGRESO</title>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script>window.CINTA_DIFERIDA = true; // [V18.1] la cinta se pide cuando ya se conoce el contrato del jugador</script>
-    <script src="comun.js?v=20261215c"></script>
+    <script src="comun.js?v=20261217a"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
     <style>
         :root {
@@ -447,6 +447,7 @@ async function validarYEntrar(token) {
     }
     idTiktok = data.id_tiktok;
     tokenJugador = token; // [V16 2026-12-10]
+    visitaAnotar('mi-progreso', token); // [V21 2026-12-17]
     { // [V19b 2026-12-14] acceso a mis-batallas.html con el mismo token
         const lb = document.getElementById('btn-batallas');
         if (lb) { lb.href = 'mis-batallas.html?token=' + encodeURIComponent(token); lb.style.display = 'inline-block'; }

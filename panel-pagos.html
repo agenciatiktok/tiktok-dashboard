@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <title>PAGOS</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="comun.js?v=20261215c"></script>
+<script src="comun.js?v=20261217a"></script>
 <style>
   :root{
     --bg:#000000;
@@ -381,6 +381,7 @@ async function intentarLogin(){
     ESTADO.contrato = rowToken.contrato || null;
     ESTADO.contratoPropio = rowToken.contrato || null; // para "volver a mi contrato" tras ver subordinados
     ESTADO.nombreDisplay = rowToken.nombre_display || rowToken.contrato || 'Manager';
+    if (ESTADO.tipo !== 'admin') visitaAnotar('panel-pagos', token); // [V21 2026-12-17] el admin no se anota
 
     document.getElementById('gate').classList.add('hidden');
     document.getElementById('app').classList.remove('hidden');
