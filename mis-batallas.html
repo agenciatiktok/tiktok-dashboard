@@ -6,7 +6,7 @@
     <title>MIS BATALLAS</title>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script>window.CINTA_DIFERIDA = true; // [V19b 2026-12-14] el jugador no ve la cinta de corte aquí (no se sabe su lado)</script>
-    <script src="comun.js?v=20261215c"></script>
+    <script src="comun.js?v=20261217a"></script>
     <style>
         :root {
             --bg: #0a0a0a; --surface: #141414; --surface2: #1e1e1e;
@@ -197,6 +197,7 @@ async function cargar(primera) {
         $('app').style.display = 'block';
         const usr = String(D.usuario || '').replace(/^@/, '');
         ponerTitulo('MIS BATALLAS', usr ? '@' + usr : '');
+        visitaAnotar('mis-batallas', TOKEN); // [V21 2026-12-17]
         const apodo = D.apodo ? String(D.apodo).trim() : '';
         if (apodo && apodo.toLowerCase() !== usr.toLowerCase()) {
             $('header-nombre').textContent = apodo;

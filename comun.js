@@ -115,6 +115,17 @@ function ponerTitulo(pagina, quien) {
         document.title = q ? (pagina + ' - ' + q) : pagina;
     } catch (e) { console.warn('ponerTitulo:', e && e.message); }
 }
+// [V21 2026-12-17] Anota la visita (quién entró y cuándo) con la RPC visita_anotar.
+// Se llama UNA vez, cuando el token ya se validó. No espera respuesta, no muestra nada y nunca
+// lanza error: si falla, la página sigue igual. El token solo viaja a la RPC; no se guarda ni se imprime.
+// Páginas que cuentan (las acepta la RPC): mi-progreso, mis-batallas, panel-pagos.
+// 'mi-ficha' aún NO cuenta hasta que la RPC la acepte (SQL V27).
+function visitaAnotar(pagina, token) {
+    try {
+        if (!pagina || !token) return;
+        sb.rpc('visita_anotar', { p_token: token, p_pagina: pagina }).then(() => {}, () => {});
+    } catch (e) { /* la página sigue igual */ }
+}
 // [V18.2] Ya no se inyecta nada solo al cargar: cada página llama lo suyo cuando conoce su lado
 // (panel-pagos y operador: pestaña Info; index y jugador: cintaVersion(lado)). CINTA_LADO / CINTA_DIFERIDA ya no hacen falta.
 

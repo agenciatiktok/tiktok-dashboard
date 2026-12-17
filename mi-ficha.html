@@ -6,7 +6,7 @@
     <title>MIS DATOS</title>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script>window.CINTA_DIFERIDA = true; // [V20A 2026-12-14] aquí no se muestra la cinta de corte</script>
-    <script src="comun.js?v=20261215c"></script>
+    <script src="comun.js?v=20261217a"></script>
     <style>
         :root {
             --bg: #0a0a0a; --surface: #141414; --surface2: #1e1e1e;
@@ -320,6 +320,7 @@ async function cargar(primera) {
         const usr = String(D.usuario || '').replace(/^@/, '');
         const apodo = D.apodo ? String(D.apodo).trim() : '';
         ponerTitulo('MIS DATOS', usr ? '@' + usr : (D.contrato || ''));
+        visitaAnotar('mi-ficha', TOKEN); // [V21 2026-12-17] cuenta cuando la RPC acepte 'mi-ficha' (SQL V27)
         if (apodo && apodo.toLowerCase() !== usr.toLowerCase()) {
             $('header-nombre').textContent = apodo;
             $('header-sub').textContent = (usr ? '@' + usr + ' · ' : '') + 'Mis datos';
