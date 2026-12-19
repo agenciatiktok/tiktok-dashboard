@@ -808,7 +808,7 @@ async function cargarParArriba(contrato, periodo){
   const plB = filas[b] ? detectarPagoLider(Object.assign({}, filas[b], { contrato: b })) : null;
   const monto = (c) => (filas[c] && filas[c].total_final !== null && filas[c].total_final !== undefined) ? Number(filas[c].total_final) : null;
   const vb = monto(b), va = monto(a);
-  const txtMonto = (c, v) => (c === b && plB) ? `Te paga tu líder: ${fmtMoney(plB.sueldo)}` : (v !== null ? fmtMoney(v) : 'sin dato este mes');
+  const txtMonto = (c, v) => (c === b && plB) ? `Sueldo por tus jugadores (te paga tu líder): ${fmtMoney(plB.sueldo)}` : (v !== null ? fmtMoney(v) : 'sin dato este mes');
   const tab = (c, sistema, nombre, v) => `
     <button type="button" class="parTab${c === contrato ? ' active' : ''}" onclick="${c === contrato ? '' : `abrirContrato('${c}')`}">
       ${sistema} · ${c}${nombre ? ' ' + escTxt(nombre) : ''}${c === contrato ? ' ✔' : ''}
@@ -1294,13 +1294,14 @@ function detectarPagoLider(rc){
   if(!m) return null;
   return { sueldo: Number(m[1].replace(/,/g, '')), lider: m[2].toUpperCase() };
 }
+// [TEXTO LIDER 2026-12-19] Solo textos: el monto sigue siendo pago_lider_usd. Sin cambio de totales.
 function renderPagoLider(pl){
   setTimeout(() => cargarPagoLider(pl, ESTADO.contratoAbierto, ESTADO.periodoActual), 0);
   return `
     <div style="font-size:22px; font-weight:bold; color:var(--cyan);">
-      💵 Te paga tu líder: <span id="pagoLiderNombre">${pl.lider}</span> — <span id="pagoLiderMonto">${fmtMoney(pl.sueldo)}</span>
+      💵 Sueldo por tus jugadores — te paga tu líder <span id="pagoLiderNombre">${pl.lider}</span>: <span id="pagoLiderMonto">${fmtMoney(pl.sueldo)}</span>
     </div>
-    <div class="smallNote" id="pagoLiderNota" style="margin-top:2px;">Vertex no te paga directo; le paga todo a tu líder.</div>`;
+    <div class="smallNote" id="pagoLiderNota" style="margin-top:2px;">Tu líder te entrega tu pago. Vertex no te paga directo.</div>`;
 }
 async function cargarPagoLider(pl, contrato, periodo){
   const sigue = () => ESTADO.contratoAbierto === contrato && ESTADO.periodoActual === periodo;
@@ -1324,7 +1325,7 @@ async function cargarPagoLider(pl, contrato, periodo){
   if(monto !== null){
     if(elM) elM.innerHTML = fmtMoney(monto);
   } else if(elN){
-    elN.textContent = 'Vertex no te paga directo; le paga todo a tu líder. (Monto = solo tu sueldo: todavía no hay nota con tu cuenta propia.)';
+    elN.textContent = 'Tu líder te entrega tu pago. Vertex no te paga directo.';
   }
 }
 
