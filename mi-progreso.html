@@ -437,6 +437,10 @@ async function entrarConToken() {
 }
 document.getElementById('token-input').addEventListener('keydown', e => { if(e.key==='Enter') entrarConToken(); });
 
+// [V35 2026-12-18] no repetir la pantalla de reglas al volver dentro de la misma pestana (mis-batallas / mi-ficha -> Volver)
+function reglasYaAceptadas(t) { try { return !!t && sessionStorage.getItem('reglas_ok') === t; } catch (e) { return false; } }
+function reglasMarcarAceptadas(t) { try { if (t) sessionStorage.setItem('reglas_ok', t); } catch (e) {} }
+
 async function validarYEntrar(token) {
     // [SEGURIDAD 2026-12] validacion en servidor (RPC); tokens_jugadores ya no es legible con anon
     const { data: filas } = await sb.rpc('validar_token_jugador', { p_token: token });
@@ -465,6 +469,7 @@ async function validarYEntrar(token) {
     apodoPromise = pedirApodo(token); // [V19a 2026-12-14]
     entregasPromise = pedirEntregas(token); // [V20e 2026-12-14]
     precargaPromise = precargarTodo();
+    if (reglasYaAceptadas(token)) aceptarReglas(); // [V35 2026-12-18] ya las aceptó en esta pestaña
 }
 
 async function precargarTodo() {
@@ -576,6 +581,7 @@ function filtrarCierres(filas) {
 
 async function aceptarReglas() {
     document.getElementById('reglas-screen').style.display = 'none';
+    reglasMarcarAceptadas(tokenJugador); // [V35 2026-12-18]
     document.getElementById('app').style.display = 'block';
 
     // Bug historico (desde v1.1): antes solo se esperaba a que
