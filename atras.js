@@ -44,7 +44,7 @@
   // Marca "hay algo escrito" solo en ventanas con formulario
   const tocado = e => {
     if (!e.isTrusted) return;
-    for (const c of capas) if (c.form && $(c.form) && $(c.form).contains(e.target)) c.sucio = true;
+    for (const c of capas) if (c.form && $(c.form) && $(c.form).contains(e.target) && abiertas().includes(c)) c.sucio = true;
   };
   document.addEventListener('input', tocado, true);
   document.addEventListener('change', tocado, true);

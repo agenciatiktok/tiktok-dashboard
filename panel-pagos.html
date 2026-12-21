@@ -675,7 +675,7 @@ if(window.Atras){
   const bc = (id, form) => Atras.capa({ ventana:true, form: form ? id : null,
     abierta:() => vis('bcView') && vis(id), cerrar:() => el(id).classList.add('hidden') });
   bc('bcView', false); bc('bcForm', true); bc('bcMsg', false);
-  Atras.capa({ ventana:true, form:'modalOverlay', abierta:() => vis('modalOverlay'), cerrar:() => cerrarModal() });
+  Atras.capa({ ventana:true, form:'modalOverlay', abierta:() => vis('modalOverlay'), cerrar:() => { if (!document.querySelector('#modalMsg .loading')) cerrarModal(); } });
 }
 
 function volverASecciones(){
