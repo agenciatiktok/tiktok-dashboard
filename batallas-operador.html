@@ -21,6 +21,7 @@
 <script src="comun.js?v=20261221b"></script>
 <script src="hora-ampm.js?v=20261212a"></script>
 <script src="umbral-vista.js?v=20261210c"></script>
+<script src="atras.js?v=20261221a"></script>
 <style>
 :root{--bg:#0a0a0a;--surface:#141414;--surface2:#1e1e1e;--border:rgba(255,255,255,.16);--text:#fff;--muted:#b5b5b5;
 --cyan:#00f2ea;--pink:#fe2c55;--ok:#25f4ee;--bad:#ff8a9b;--warn:#ffd400;--radius:10px;
@@ -688,6 +689,13 @@ document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
   if(t.dataset.t==='jug') pintarJugadores();
   if(t.dataset.t==='info') cintaInfoEn('infoCinta'); // [V18.2] cinta -> pestaña Info (ambos lados)
 });
+/* [V46] Escape y flecha de atrás (de abajo hacia arriba) */
+if(window.Atras){
+  Atras.capa({abierta:()=>$('app').style.display==='block' && !!document.querySelector('.tab.on') && document.querySelector('.tab.on').dataset.t!=='bat',
+    cerrar:()=>document.querySelector('.tab[data-t="bat"]').click()});
+  const ventana=(id,form)=>Atras.capa({ventana:true,form:form?id:null,abierta:()=>$(id).classList.contains('on'),cerrar:()=>$(id).classList.remove('on')});
+  ventana('mBat',true);ventana('mNom',true);ventana('mMsg',false);
+}
 $('btnEntrar').onclick=()=>entrar($('tok').value);
 $('tok').addEventListener('keydown',e=>{if(e.key==='Enter')entrar(e.target.value);});
 $('btnSalir').onclick=()=>{lsDel();location.reload();};
