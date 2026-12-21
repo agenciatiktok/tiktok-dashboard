@@ -178,7 +178,7 @@ function fmtMoney(v){
 function opcionesZonas(zonas, valor, marcada, conBandera) {
     const limpio = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
     const secciones = [['México', p => p === 'MX'], ['Canadá', p => p === 'CA'],
-        ['Estados Unidos', p => p === 'US'], ['Latinoamérica', p => !['MX', 'CA', 'US'].includes(p)]];
+        ['Estados Unidos', p => p === 'US'], ['Latinoamérica', p => !['MX', 'CA', 'US', 'ES'].includes(p)], ['España', p => p === 'ES']];
     const todas = (zonas || []).map((z, i) => ({ z: z, i: i }));
     return secciones.map(([titulo, es]) => {
         const xs = todas.filter(x => es(x.z.pais)).sort((a, b) => a.z.etiqueta.localeCompare(b.z.etiqueta, 'es'));

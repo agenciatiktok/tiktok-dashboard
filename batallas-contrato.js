@@ -17,7 +17,7 @@
   const DIAS = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
   let CAT = null, JUGS = [], BATS = [], ANTIC = 60, EDIT = null, acIdx = 0, acLista = [];
   // [V7 2026-12-10] pais del rival: codigo (MX) -> bandera + nombre; texto viejo ("Honduras") igual
-  const NOM_PAIS = {MX:'México', US:'Estados Unidos'};
+  const NOM_PAIS = {MX:'México', US:'Estados Unidos', CA:'Canadá', ES:'España'};
   function paisRival(c){
     const zs = ((CAT&&CAT.zonas)||[]).filter(z=>z.pais===c);
     if(!zs.length) return c;
