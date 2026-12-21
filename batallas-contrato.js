@@ -205,7 +205,7 @@
         ANTIC = Number(ses && ses.anticipacion_min) || 60;
         CAT = await rpc('batallas_catalogos');
         $('bcTipo').innerHTML=(CAT.tipos||[]).map(t=>'<option value="'+escA(t.clave)+'">'+esc(t.etiqueta)+'</option>').join('');
-        $('bcZona').innerHTML='<option value="">— elige —</option>'+(CAT.zonas||[]).map(z=>'<option value="'+escA(z.pais)+'|'+escA(z.estado||'')+'">'+esc((z.bandera||'')+' '+z.etiqueta)+'</option>').join('');
+        $('bcZona').innerHTML='<option value="">— elige —</option>'+opcionesZonas(CAT.zonas,z=>z.pais+'|'+(z.estado||''),null,true);
         JUGS = await rpc('batallas_jugadores') || [];
       }
       $('bcNota').innerHTML = 'Pide la batalla con al menos <b>'+ANTIC+' minutos</b> de anticipación. Si ya la cuadraste con el rival (de tu grupo o de fuera), ponlo y <b>confírmala tú</b>; si no, un operador le busca rival. '

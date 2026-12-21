@@ -6,7 +6,7 @@
     <title>MIS DATOS</title>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script>window.CINTA_DIFERIDA = true; // [V20A 2026-12-14] aquí no se muestra la cinta de corte</script>
-    <script src="comun.js?v=20261217a"></script>
+    <script src="comun.js?v=20261221a"></script>
     <style>
         :root {
             --bg: #0a0a0a; --surface: #141414; --surface2: #1e1e1e;
@@ -351,7 +351,7 @@ function pintarLectura() {
 function armarSelects() {
     const zonas = D.zonas || [];
     $('f-zona').innerHTML = '<option value="">Elige tu país y estado…</option>'
-        + zonas.map(z => '<option value="' + Number(z.id) + '">' + esc((z.bandera ? z.bandera + ' ' : '') + z.etiqueta) + '</option>').join('');
+        + opcionesZonas(zonas, z => Number(z.id), null, true);
     let dias = '<option value="">Día</option>';
     for (let i = 1; i <= 31; i++) dias += '<option value="' + i + '">' + i + '</option>';
     $('f-dia').innerHTML = dias;

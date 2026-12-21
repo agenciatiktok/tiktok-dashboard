@@ -6,7 +6,7 @@
     <title>MIS BATALLAS</title>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script>window.CINTA_DIFERIDA = true; // [V19b 2026-12-14] el jugador no ve la cinta de corte aquí (no se sabe su lado)</script>
-    <script src="comun.js?v=20261217a"></script>
+    <script src="comun.js?v=20261221a"></script>
     <style>
         :root {
             --bg: #0a0a0a; --surface: #141414; --surface2: #1e1e1e;
@@ -215,10 +215,8 @@ function armarFormulario() {
     const zonas = D.zonas || [];
     const dz = D.zona || null;
     let opts = '<option value="">Elige tu zona…</option>';
-    zonas.forEach((z, i) => {
-        const sel = dz && dz.pais === z.pais && (dz.estado || '') === (z.estado || '') ? ' selected' : '';
-        opts += '<option value="' + i + '"' + sel + '>' + esc(z.etiqueta) + '</option>';
-    });
+    opts += opcionesZonas(zonas, (z, i) => i,
+        z => dz && dz.pais === z.pais && (dz.estado || '') === (z.estado || ''));
     $('f-zona').innerHTML = opts;
     const tipos = D.tipos || [];
     $('f-tipo').innerHTML = tipos.map(t => '<option value="' + esc(t.clave) + '"' + (t.clave === 'oficial' ? ' selected' : '') + '>' + esc(t.etiqueta) + '</option>').join('');
