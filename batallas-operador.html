@@ -196,7 +196,7 @@ a.lnk{color:var(--cyan)}
   <input type="text" id="nomTxt" maxlength="40" autocomplete="off" placeholder="Ej. Michelle">
   <div class="err" id="nomErr"></div>
   <button class="btn full" id="nomOk">Guardar este nombre</button>
-  <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="mini" id="nomTk">Usar apodo de TikTok</button><button class="mini" id="nomNo">Cancelar</button></div>
+  <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="mini" id="nomTk">Quitar el nombre puesto a mano</button><button class="mini" id="nomNo">Cancelar</button></div>
 </div></div>
 
 <!-- Modal mensaje -->
@@ -597,7 +597,7 @@ $('bRival').addEventListener('keydown',e=>{
 $('bRivRes').addEventListener('mousedown',e=>{const d=e.target.closest('div[data-i]');if(d){e.preventDefault();rvElegir(rvLista[Number(d.dataset.i)]);}});
 document.addEventListener('click',e=>{if(!e.target.closest('#rRival'))$('bRivRes').classList.remove('on');});
 
-/* ---------------- [V39 2026-12-21] Nombre en el mensaje (manual > apodo TikTok > @usuario) ---------------- */
+/* ---------------- [V39/V41 2026-12-21] Nombre en el mensaje (manual > ficha > apodo TikTok > @usuario) ---------------- */
 let NOM_ID=null;
 function jugDe(id){ return JUGS.find(j=>j.id_tiktok===id); }
 function idRivalAg(){ return $('bRivTipo').value==='ag'?$('bRivalId').value:''; }
@@ -619,7 +619,7 @@ async function nomGuardar(nombre){
   try{
     const r=await rpc('batallas_apodo_manual_guardar',{p_id_tiktok:NOM_ID,p_nombre:nombre});
     $('mNom').classList.remove('on');
-    toast(r?'En el mensaje saldrá: '+r:'Vuelve a salir el apodo de TikTok');
+    toast(r?'En el mensaje saldrá: '+r:'Listo: sale el nombre de su ficha o su apodo de TikTok');
     try{
       JUGS=await rpc('batallas_jugadores')||[];
       const j=jugDe(jugadorActual()); if(j&&!EDIT) $('bJugQ').value=etqJ(j);
@@ -631,7 +631,7 @@ async function nomGuardar(nombre){
 }
 function nomOkClic(){
   const n=$('nomTxt').value.trim();
-  if(!n){$('nomErr').textContent='Escribe el nombre (o toca "Usar apodo de TikTok")';return;}
+  if(!n){$('nomErr').textContent='Escribe el nombre (o toca "Quitar el nombre puesto a mano")';return;}
   nomGuardar(n);
 }
 $('bNomJ').onclick=()=>nomAbrir(jugadorActual());
