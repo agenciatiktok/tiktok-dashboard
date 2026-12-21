@@ -172,3 +172,19 @@ function fmtMoney(v){
     if (!TIPO_CAMBIO_MXN) return usd;
     return '<span class="m-usd">' + usd + '</span><span class="m-mxn">' + signo + '$' + fmtNum2(n * TIPO_CAMBIO_MXN) + ' MXN</span>';
 }
+
+// [2026-12-21] Lista de pais/estado por secciones y en orden alfabetico.
+// valor(z, i): value de la opcion (i = posicion original). marcada(z): true si va elegida.
+function opcionesZonas(zonas, valor, marcada, conBandera) {
+    const limpio = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+    const secciones = [['México', p => p === 'MX'], ['Canadá', p => p === 'CA'],
+        ['Estados Unidos', p => p === 'US'], ['Latinoamérica', p => !['MX', 'CA', 'US'].includes(p)]];
+    const todas = (zonas || []).map((z, i) => ({ z: z, i: i }));
+    return secciones.map(([titulo, es]) => {
+        const xs = todas.filter(x => es(x.z.pais)).sort((a, b) => a.z.etiqueta.localeCompare(b.z.etiqueta, 'es'));
+        if (!xs.length) return '';
+        return '<optgroup label="' + titulo + '">' + xs.map(x =>
+            '<option value="' + limpio(valor(x.z, x.i)) + '"' + (marcada && marcada(x.z) ? ' selected' : '') + '>'
+            + limpio((conBandera && x.z.bandera ? x.z.bandera + ' ' : '') + x.z.etiqueta) + '</option>').join('') + '</optgroup>';
+    }).join('');
+}
