@@ -397,11 +397,13 @@ function pintarHorarioEstado() {
     quitarHor.forEach(function(el) { el.disabled = !z; });
     $('hor-nota').textContent = z ? 'Hora de tu zona: ' + z.etiqueta + '. Puedes marcar varias franjas.' : 'Elige primero tu país y estado.';
 }
+let NOM_VISTO = ''; // [V43] nombre que se mostró (suyo o del operador)
 function llenarFormulario() {
     const f = D.ficha || {};
-    // [V43 2026-12-21] en blanco: se muestra el nombre que puso el operador; al guardar queda como suyo
+    // [V43 2026-12-21] en blanco: se muestra el nombre que puso el operador; solo pasa a ser suyo si lo cambia
     const nomOp = D.tipo === 'jugador' && !(f.nombre_real || '').trim() ? (D.nombre_operador || '') : '';
     $('f-nombre').value = f.nombre_real || nomOp;
+    NOM_VISTO = $('f-nombre').value.trim();
     $('nombre-op').style.display = nomOp ? 'block' : 'none';
     $('f-zona').value = f.zona_id != null ? String(f.zona_id) : '';
     $('f-tel').value = '';
@@ -423,7 +425,7 @@ function camposCambiados() {
     const f = D.ficha || {};
     const c = {};
     const nombre = $('f-nombre').value.trim();
-    if (nombre !== (f.nombre_real || '')) c.nombre_real = nombre === '' ? null : nombre;
+    if (nombre !== NOM_VISTO) c.nombre_real = nombre === '' ? null : nombre;
     const zona = $('f-zona').value;
     if (zona !== (f.zona_id != null ? String(f.zona_id) : '')) c.zona_id = zona === '' ? null : Number(zona);
     const tel = $('f-tel').value.trim();
