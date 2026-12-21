@@ -150,6 +150,7 @@ a.lnk{color:var(--cyan)}
     <input type="hidden" id="bJug">
     <div id="bJugRes" class="ac"></div>
     <div class="sub" id="bJugSel" style="margin-top:4px"></div></div>
+  <button type="button" class="mini p" id="bNomJ" style="display:none;margin-top:8px">✏️ Nombre en el mensaje (jugador)</button>
   <div class="g2">
     <div><label class="f">Fecha</label><input type="date" id="bFecha"></div>
     <div><label class="f" id="bHoraL">Hora en el país del jugador (opcional)</label><input type="time" id="bHora"></div>
@@ -168,7 +169,8 @@ a.lnk{color:var(--cyan)}
       <input type="text" id="bRival" autocomplete="off" placeholder="Escribe el usuario">
       <input type="hidden" id="bRivalId">
       <div id="bRivRes" class="ac"></div>
-      <div class="sub" id="bRivSel" style="margin-top:4px"></div></div>
+      <div class="sub" id="bRivSel" style="margin-top:4px"></div>
+      <button type="button" class="mini p" id="bNomR" style="display:none;margin-top:8px">✏️ Nombre en el mensaje (rival)</button></div>
     <div><label class="f">País del rival</label><select id="bPaisR"></select></div>
   </div>
   <div class="g2">
@@ -184,6 +186,17 @@ a.lnk{color:var(--cyan)}
     <select id="bEst"><option value="pendiente">Pendiente</option><option value="sin_rival">Sin rival</option><option value="confirmada">Confirmada</option><option value="hecha">Hecha</option><option value="cancelada">Cancelada</option></select></div></div>
   <div class="err" id="mBatErr"></div>
   <div style="display:flex;gap:8px;margin-top:10px"><button class="btn" id="mBatOk" style="flex:1">Guardar</button><button class="mini" id="mBatNo">Cancelar</button></div>
+</div></div>
+
+<!-- [V39] Modal nombre en el mensaje -->
+<div class="modal" id="mNom"><div class="in">
+  <h2>Nombre en el mensaje</h2><div class="sub" id="nomQuien"></div>
+  <div style="margin-top:10px">Hoy sale: <b id="nomHoy"></b></div>
+  <label class="f" for="nomTxt">Usar este nombre</label>
+  <input type="text" id="nomTxt" maxlength="40" autocomplete="off" placeholder="Ej. Michelle">
+  <div class="err" id="nomErr"></div>
+  <button class="btn full" id="nomOk">Guardar este nombre</button>
+  <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="mini" id="nomTk">Usar apodo de TikTok</button><button class="mini" id="nomNo">Cancelar</button></div>
 </div></div>
 
 <!-- Modal mensaje -->
@@ -395,10 +408,10 @@ function acPintar(){
 }
 function acElegir(j){
   $('bJug').value=j.id_tiktok;$('bJugQ').value=etqJ(j);
-  $('bJugSel').textContent='✔ Jugador elegido';$('bJugRes').classList.remove('on');
+  $('bJugSel').textContent='✔ Jugador elegido';$('bJugRes').classList.remove('on');nomBtns();
 }
 function opcionesJugadores(){$('bJug').value='';$('bJugQ').value='';$('bJugSel').textContent='';$('bJugRes').classList.remove('on');acIdx=-1;}
-$('bJugQ').addEventListener('input',()=>{$('bJug').value='';$('bJugSel').textContent='';acIdx=0;acPintar();});
+$('bJugQ').addEventListener('input',()=>{$('bJug').value='';$('bJugSel').textContent='';nomBtns();acIdx=0;acPintar();});
 
 $('bJugQ').addEventListener('keydown',e=>{
   if(!$('bJugRes').classList.contains('on')) return;
@@ -421,7 +434,7 @@ $('btnNueva').onclick=async()=>{
   EDIT=null;limpiarModal();opcionesJugadores();
   $('mBatT').textContent='Nueva batalla';$('mBatS').textContent='';
   $('rJug').style.display='block';$('bFecha').value=hoyISO();
-  $('mBat').classList.add('on');
+  nomBtns();$('mBat').classList.add('on');
 };
 async function abrirEditar(id){
   const b=BATS.find(x=>x.id===id);if(!b)return;
@@ -443,7 +456,7 @@ async function abrirEditar(id){
   $('bDur').value=b.duracion_min||5;$('bRetos').value=b.retos||'';$('bRetoSi').value=b.retos?'si':'';retoVer();
   $('bPot').value=b.potenciadores===true?'true':(b.potenciadores===false?'false':'');
   $('bNotas').value=b.notas||'';$('bEst').value=b.estatus;
-  $('mBat').classList.add('on');
+  nomBtns();$('mBat').classList.add('on');
 }
 $('mBatNo').onclick=()=>$('mBat').classList.remove('on');
 $('mBatOk').onclick=async()=>{
@@ -519,7 +532,7 @@ function rivTipo(){
   $('bRival').placeholder=t==='ag'?'Empieza a escribir…':'Escribe el usuario, ej. @usuario';
   $('bRivRes').classList.remove('on');
 }
-$('bRivTipo').addEventListener('change',()=>{ $('bRival').value='';$('bRivalId').value='';$('bRivSel').textContent='';rivTipo(); });
+$('bRivTipo').addEventListener('change',()=>{ $('bRival').value='';$('bRivalId').value='';$('bRivSel').textContent='';rivTipo();nomBtns(); });
 let rvIdx=-1, rvLista=[];
 function jugadorActual(){ return EDIT?EDIT.id_tiktok:$('bJug').value; }
 function rivDe(usuario){ const k=String(usuario||'').replace(/^@/,'').toLowerCase(); return RIVS.find(r=>String(r.usuario).replace(/^@/,'').toLowerCase()===k); }
@@ -553,9 +566,9 @@ function rvElegir(x){
   }else{
     $('bRival').value=x.r.usuario; $('bRivSel').textContent='Rival ya usado antes'; rvPrellenar(x.r.usuario);
   }
-  $('bRivRes').classList.remove('on');
+  $('bRivRes').classList.remove('on');nomBtns();
 }
-$('bRival').addEventListener('input',()=>{ $('bRivalId').value='';$('bRivSel').textContent='';rvIdx=0;rvPintar(); });
+$('bRival').addEventListener('input',()=>{ $('bRivalId').value='';$('bRivSel').textContent='';nomBtns();rvIdx=0;rvPintar(); });
 
 $('bRival').addEventListener('blur',()=>{ if($('bRivTipo').value==='ext') rvPrellenar($('bRival').value.trim()); });
 $('bRival').addEventListener('keydown',e=>{
@@ -567,6 +580,50 @@ $('bRival').addEventListener('keydown',e=>{
 });
 $('bRivRes').addEventListener('mousedown',e=>{const d=e.target.closest('div[data-i]');if(d){e.preventDefault();rvElegir(rvLista[Number(d.dataset.i)]);}});
 document.addEventListener('click',e=>{if(!e.target.closest('#rRival'))$('bRivRes').classList.remove('on');});
+
+/* ---------------- [V39 2026-12-21] Nombre en el mensaje (manual > apodo TikTok > @usuario) ---------------- */
+let NOM_ID=null;
+function jugDe(id){ return JUGS.find(j=>j.id_tiktok===id); }
+function idRivalAg(){ return $('bRivTipo').value==='ag'?$('bRivalId').value:''; }
+function nomBtns(){
+  $('bNomJ').style.display=jugadorActual()?'inline-block':'none';
+  $('bNomR').style.display=idRivalAg()?'inline-block':'none';
+}
+function nomAbrir(id){
+  if(!id) return;
+  NOM_ID=id; const j=jugDe(id);
+  $('nomQuien').textContent=j?nombreJ(j):'';
+  $('nomHoy').textContent=j?(j.apodo||nombreJ(j)):'(no disponible)';
+  $('nomTxt').value='';$('nomErr').textContent='';
+  $('mNom').classList.add('on');$('nomTxt').focus();
+}
+async function nomGuardar(nombre){
+  if($('nomOk').disabled) return;
+  $('nomErr').textContent='';$('nomOk').disabled=$('nomTk').disabled=true;
+  try{
+    const r=await rpc('batallas_apodo_manual_guardar',{p_id_tiktok:NOM_ID,p_nombre:nombre});
+    $('mNom').classList.remove('on');
+    toast(r?'En el mensaje saldrá: '+r:'Vuelve a salir el apodo de TikTok');
+    try{
+      JUGS=await rpc('batallas_jugadores')||[];
+      const j=jugDe(jugadorActual()); if(j&&!EDIT) $('bJugQ').value=etqJ(j);
+      const rv=jugDe(idRivalAg()); if(rv) $('bRival').value=etqJ(rv);
+      await cargarBatallas();
+    }catch(e){toast('Nombre guardado, pero no se actualizó la lista: recarga la página',true);}
+  }catch(e){$('nomErr').textContent=msgErr(e);}
+  finally{$('nomOk').disabled=$('nomTk').disabled=false;}
+}
+function nomOkClic(){
+  const n=$('nomTxt').value.trim();
+  if(!n){$('nomErr').textContent='Escribe el nombre (o toca "Usar apodo de TikTok")';return;}
+  nomGuardar(n);
+}
+$('bNomJ').onclick=()=>nomAbrir(jugadorActual());
+$('bNomR').onclick=()=>nomAbrir(idRivalAg());
+$('nomOk').onclick=nomOkClic;
+$('nomTk').onclick=()=>nomGuardar('');
+$('nomNo').onclick=()=>$('mNom').classList.remove('on');
+$('nomTxt').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();nomOkClic();}});
 
 /* ---------------- Jugadores ----------------
    Solo jugadores presentes, solo el ultimo mes con datos, agrupados por contrato
