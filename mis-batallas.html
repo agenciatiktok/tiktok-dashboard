@@ -7,6 +7,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script>window.CINTA_DIFERIDA = true; // [V19b 2026-12-14] el jugador no ve la cinta de corte aquí (no se sabe su lado)</script>
     <script src="comun.js?v=20261221b"></script>
+    <script src="atras.js?v=20261221b"></script>
     <style>
         :root {
             --bg: #0a0a0a; --surface: #141414; --surface2: #1e1e1e;
@@ -167,6 +168,12 @@ function pantallaMensaje(html) {
     $('app').style.display = 'none';
     $('msg-screen').style.display = 'block';
     $('msg-texto').innerHTML = html;
+}
+
+/* [V46b] Escape = regresar (o cerrar el "¿Seguro?"); atrás pregunta si hay algo escrito */
+if (window.Atras) {
+    Atras.formulario('app', () => location.replace($('volver').href));
+    Atras.capa({ ventana:true, abierta:() => !!document.querySelector('[data-no]'), cerrar:() => document.querySelector('[data-no]').click() });
 }
 
 window.onload = async function() {
@@ -332,6 +339,7 @@ async function pedirBatalla() {
         return;
     }
     $('f-notas').value = ''; $('f-hora').value = '';
+    if (window.Atras) Atras.limpio();
     let msg = '✅ Pedida para el ' + fmtFecha(r.fecha || fecha);
     if (r.hora_local) msg += ' a las ' + fmt12(String(r.hora_local).slice(11, 16)) + ' (tu zona)';
     msg += '. Quedó pendiente: tu contrato la va a atender.';
