@@ -342,7 +342,9 @@ async function cargar(primera) {
 function pintarLectura() {
     const filas = [];
     if (D.tipo === 'jugador') {
-        filas.push(['Cómo sales en batallas', D.apodo || (D.usuario ? '@' + String(D.usuario).replace(/^@/, '') : '—')]);
+        // [V42 2026-12-21] el nombre de la ficha es solo para batallas; el apodo de TikTok va aparte
+        if ('nombre_batallas' in D) filas.push(['Apodo de TikTok', D.apodo || '—']);
+        filas.push(['Cómo sales en batallas', D.nombre_batallas || D.apodo || (D.usuario ? '@' + String(D.usuario).replace(/^@/, '') : '—')]);
         if (D.usuario) filas.push(['Usuario', '@' + String(D.usuario).replace(/^@/, '')]);
         filas.push(['Tu agente', D.agente || '—']);
     } else if (D.contrato) {
