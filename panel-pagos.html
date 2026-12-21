@@ -7,6 +7,7 @@
 <title>PAGOS</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="comun.js?v=20261221b"></script>
+<script src="atras.js?v=20261221a"></script>
 <style>
   :root{
     --bg:#000000;
@@ -660,6 +661,21 @@ async function renderValidacionPares(){
 function cambiarSeccion(s){
   ESTADO.seccionActiva = s;
   renderSecciones();
+}
+
+/* [V46] Escape y flecha de atrás (de abajo hacia arriba) */
+if(window.Atras){
+  const el = id => document.getElementById(id);
+  const vis = id => !!el(id) && !el(id).classList.contains('hidden');
+  const enContrato = () => vis('app') && vis('contractView');
+  Atras.capa({ abierta:() => enContrato() && (ESTADO.tipo === 'admin' || (!!ESTADO.contratoInicio && ESTADO.contratoAbierto !== ESTADO.contratoInicio)),
+    cerrar:() => ESTADO.tipo === 'admin' ? volverASecciones() : abrirContrato(ESTADO.contratoInicio) });
+  Atras.capa({ abierta:() => enContrato() && !!document.querySelector('.ppTab') && !!ESTADO.pestana && ESTADO.pestana !== 'resumen',
+    cerrar:() => ppElegirPestana('resumen') });
+  const bc = (id, form) => Atras.capa({ ventana:true, form: form ? id : null,
+    abierta:() => vis('bcView') && vis(id), cerrar:() => el(id).classList.add('hidden') });
+  bc('bcView', false); bc('bcForm', true); bc('bcMsg', false);
+  Atras.capa({ ventana:true, form:'modalOverlay', abierta:() => vis('modalOverlay'), cerrar:() => { if (!document.querySelector('#modalMsg .loading')) cerrarModal(); } });
 }
 
 function volverASecciones(){
