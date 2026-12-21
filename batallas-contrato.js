@@ -166,7 +166,7 @@
     if($('bcRivTipo').value!=='ag'){ box.classList.remove('on'); return; }
     const q=$('bcRival').value.trim().toLowerCase().replace(/^@/,''), yo = EDIT ? EDIT.id_tiktok : $('bcJug').value;
     if(q.length<2){ box.classList.remove('on'); rvLista=[]; return; }   // [2026-12-10] desde 2 letras
-    rvLista=JUGS.filter(j=>j.id_tiktok!==yo && [j.usuario,j.apodo,j.id_tiktok].some(v=>v&&String(v).toLowerCase().includes(q))).slice(0,5);
+    rvLista=JUGS.filter(j=>j.id_tiktok!==yo && [j.usuario,j.apodo,j.nombre_poster,j.id_tiktok].some(v=>v&&String(v).toLowerCase().includes(q))).slice(0,5);
     if(!rvLista.length){ box.innerHTML='<div>Nadie de tu grupo con ese nombre</div>'; box.classList.add('on'); return; }
     rvIdx=Math.min(Math.max(rvIdx,0),rvLista.length-1);
     box.innerHTML=rvLista.map((j,i)=>'<div data-i="'+i+'" class="'+(i===rvIdx?'sel':'')+'">'+esc(usr(j.usuario))+(j.apodo?' · '+esc(j.apodo):'')+'</div>').join('');
@@ -185,7 +185,7 @@
   function acPintar(){
     const q=$('bcJugQ').value.trim().toLowerCase().replace(/^@/,''), box=$('bcAc');
     if(q.length<2){ box.classList.remove('on'); acLista=[]; return; }   // [2026-12-10] desde 2 letras
-    acLista=JUGS.filter(j=>[j.usuario,j.apodo,j.id_tiktok].some(v=>v&&String(v).toLowerCase().includes(q))).slice(0,5);
+    acLista=JUGS.filter(j=>[j.usuario,j.apodo,j.nombre_poster,j.id_tiktok].some(v=>v&&String(v).toLowerCase().includes(q))).slice(0,5);
     if(!acLista.length){ box.innerHTML='<div>Sin coincidencias</div>'; box.classList.add('on'); return; }
     acIdx=Math.min(Math.max(acIdx,0),acLista.length-1);
     box.innerHTML=acLista.map((j,i)=>'<div data-i="'+i+'" class="'+(i===acIdx?'sel':'')+'">'+esc(usr(j.usuario))+(j.apodo?' · '+esc(j.apodo):'')+'</div>').join('');

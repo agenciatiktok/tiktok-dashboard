@@ -94,9 +94,10 @@
             <div class="nota">Todo es opcional. Llena solo lo que quieras compartir.</div>
 
             <!-- [V41 2026-12-21] nombre publico: sale en el mensaje de batallas -->
-            <label for="f-nombre" id="f-nombre-l">Nombre para tus batallas (se ve en el mensaje)</label>
+            <label for="f-nombre" id="f-nombre-l">Nombre para tu póster de batallas</label>
             <input type="text" id="f-nombre" maxlength="40" autocomplete="nickname">
-            <div class="nota" id="nombre-nota" style="margin-top:4px;">👀 Este nombre lo ven los demás. Puede ser tu apodo; no pongas tu nombre completo si no quieres que se vea.</div>
+            <div class="nota" id="nombre-nota" style="margin-top:4px;">📛 Es el nombre que va a salir en tu póster de batallas. Lo ven los demás: puede ser un apodo, no hace falta tu nombre completo.</div>
+            <div class="nota" id="nombre-op" style="margin-top:4px;display:none">Este nombre lo puso la agencia. Si quieres otro, cámbialo y guarda.</div>
 
             <label for="f-zona">País y estado</label>
             <select id="f-zona"></select>
@@ -141,7 +142,7 @@
                     <p><b>Quién:</b> <span data-resp="nombre"></span>, <span data-resp="domicilio"></span>.</p>
                     <p><b>Qué datos pides aquí:</b> nombre, país y estado, teléfono, cumpleaños (día y mes), nivel de donador y horario preferido para batallas. Todos son opcionales.</p>
                     <p><b>Para qué:</b> que tu agente y la agencia te ubiquen, te contacten y organicen tus batallas.</p>
-                    <p><b>Qué se ve:</b> si eres jugador, el nombre que pongas sale en los mensajes y páginas de batallas, que ven otras personas. Tu teléfono, tu cumpleaños y lo demás de tu ficha no salen ahí. Tu país y la hora de la batalla sí salen, como siempre.</p>
+                    <p><b>Qué se ve:</b> si eres jugador, el nombre que pongas sale en tu póster, en los mensajes y en las páginas de batallas, que ven otras personas. Si lo dejas en blanco, la agencia puede poner uno y tú lo puedes cambiar. Tu teléfono, tu cumpleaños y lo demás de tu ficha no salen ahí. Tu país y la hora de la batalla sí salen, como siempre.</p>
                     <p><b>Qué más guardamos:</b> cuándo abres tu página y cuántas veces.</p>
                     <p>No pedimos datos sensibles, ni identificación, ni datos bancarios.</p>
                     <p><b>Tú decides:</b> puedes borrar tu ficha cuando quieras con "Borrar mis datos". Eso borra tu ficha, no el registro de tus visitas (para eso, escribe a <span data-resp="correo"></span>).</p>
@@ -159,7 +160,7 @@
 
                 <div class="av-h">Qué datos tratamos</div>
                 <div>De tu ficha (los escribes tú):</div>
-                <ul><li>Nombre para tus batallas (puede ser un apodo)</li><li>País y estado</li><li>Teléfono (con la lada de tu país)</li><li>Cumpleaños (solo día y mes, sin año)</li><li>Nivel de donador (el que ves en TikTok)</li><li>Horario preferido para batallas (franjas y, si quieres, un rango de horas, en la hora de tu zona)</li></ul>
+                <ul><li>Nombre para tu póster de batallas (puede ser un apodo; si lo dejas en blanco, lo puede poner la agencia)</li><li>País y estado</li><li>Teléfono (con la lada de tu país)</li><li>Cumpleaños (solo día y mes, sin año)</li><li>Nivel de donador (el que ves en TikTok)</li><li>Horario preferido para batallas (franjas y, si quieres, un rango de horas, en la hora de tu zona)</li></ul>
                 <div style="margin-top:6px;">Que se guardan al cambiar tu ficha:</div>
                 <ul><li>Historial de tus cambios: qué campo cambió, el valor anterior, quién y cuándo. Al borrar tu ficha se quitan los valores.</li></ul>
                 <div style="margin-top:6px;">Que llegan de TikTok (no los escribes tú):</div>
@@ -180,7 +181,7 @@
                 <ul>
                     <li>Ubicarte y contactarte a ti y a tu agente.</li>
                     <li>Precargar tu país y estado cuando pides una batalla o te la programan.</li>
-                    <li>Mostrar tu nombre para batallas en los mensajes y páginas de batallas.</li>
+                    <li>Mostrar tu nombre en tu póster, en los mensajes y en las páginas de batallas.</li>
                     <li>Felicitarte en tu cumpleaños.</li>
                     <li>Proponerte horarios para tus batallas.</li>
                     <li>Calcular y organizar tus pagos.</li>
@@ -344,7 +345,7 @@ function pintarLectura() {
     if (D.tipo === 'jugador') {
         // [V42 2026-12-21] el nombre de la ficha es solo para batallas; el apodo de TikTok va aparte
         if ('nombre_batallas' in D) filas.push(['Apodo de TikTok', D.apodo || '—']);
-        filas.push(['Cómo sales en batallas', D.nombre_batallas || D.apodo || (D.usuario ? '@' + String(D.usuario).replace(/^@/, '') : '—')]);
+        filas.push(['Nombre en tu póster', D.nombre_batallas || D.apodo || (D.usuario ? '@' + String(D.usuario).replace(/^@/, '') : '—')]);
         if (D.usuario) filas.push(['Usuario', '@' + String(D.usuario).replace(/^@/, '')]);
         filas.push(['Tu agente', D.agente || '—']);
     } else if (D.contrato) {
@@ -398,7 +399,10 @@ function pintarHorarioEstado() {
 }
 function llenarFormulario() {
     const f = D.ficha || {};
-    $('f-nombre').value = f.nombre_real || '';
+    // [V43 2026-12-21] en blanco: se muestra el nombre que puso el operador; al guardar queda como suyo
+    const nomOp = D.tipo === 'jugador' && !(f.nombre_real || '').trim() ? (D.nombre_operador || '') : '';
+    $('f-nombre').value = f.nombre_real || nomOp;
+    $('nombre-op').style.display = nomOp ? 'block' : 'none';
     $('f-zona').value = f.zona_id != null ? String(f.zona_id) : '';
     $('f-tel').value = '';
     $('f-dia').value = f.cumple_dia != null ? String(f.cumple_dia) : '';

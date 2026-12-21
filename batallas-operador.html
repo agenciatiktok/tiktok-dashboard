@@ -150,7 +150,8 @@ a.lnk{color:var(--cyan)}
     <input type="hidden" id="bJug">
     <div id="bJugRes" class="ac"></div>
     <div class="sub" id="bJugSel" style="margin-top:4px"></div></div>
-  <button type="button" class="mini p" id="bNomJ" style="display:none;margin-top:8px">✏️ Nombre en el mensaje (jugador)</button>
+  <div id="nomLJ" style="display:none;margin-top:8px">📛 Nombre en el póster: <b id="nomVJ"></b> <small id="nomDJ"></small></div>
+  <button type="button" class="mini p" id="bNomJ" style="display:none;margin-top:8px">✏️ Poner nombre</button>
   <div class="g2">
     <div><label class="f">Fecha</label><input type="date" id="bFecha"></div>
     <div><label class="f" id="bHoraL">Hora en el país del jugador (opcional)</label><input type="time" id="bHora"></div>
@@ -170,7 +171,8 @@ a.lnk{color:var(--cyan)}
       <input type="hidden" id="bRivalId">
       <div id="bRivRes" class="ac"></div>
       <div class="sub" id="bRivSel" style="margin-top:4px"></div>
-      <button type="button" class="mini p" id="bNomR" style="display:none;margin-top:8px">✏️ Nombre en el mensaje (rival)</button></div>
+      <div id="nomLR" style="display:none;margin-top:8px">📛 Nombre en el póster: <b id="nomVR"></b> <small id="nomDR"></small></div>
+      <button type="button" class="mini p" id="bNomR" style="display:none;margin-top:8px">✏️ Poner nombre</button></div>
     <div><label class="f">País del rival</label><select id="bPaisR"></select></div>
   </div>
   <div class="g2">
@@ -190,7 +192,7 @@ a.lnk{color:var(--cyan)}
 
 <!-- [V39] Modal nombre en el mensaje -->
 <div class="modal" id="mNom"><div class="in">
-  <h2>Nombre en el mensaje</h2><div class="sub" id="nomQuien"></div>
+  <h2>Nombre en el póster</h2><div class="sub" id="nomQuien"></div>
   <div style="margin-top:10px">Hoy sale: <b id="nomHoy"></b></div>
   <label class="f" for="nomTxt">Usar este nombre</label>
   <input type="text" id="nomTxt" maxlength="40" autocomplete="off" placeholder="Ej. Michelle">
@@ -394,7 +396,7 @@ let acIdx=-1, acLista=[];
 function nomC(j){return j.nombre_contrato||j.contrato;}
 function etqJ(j){return (j.apodo?j.apodo+' · ':'')+nombreJ(j)+' · '+nomC(j)+(j.agencia?' ('+j.agencia+')':'');}
 function htmlJ(j){return (j.apodo?'<b>'+esc(j.apodo)+'</b> · ':'')+esc(nombreJ(j))+' <small>· '+esc(nomC(j))+(j.agencia?' · <span class="agm">'+esc(j.agencia)+'</span>':'')+'</small>';}
-function busca(j,q){return [j.usuario,j.apodo,j.contrato,j.nombre_contrato,j.agencia,j.id_tiktok].some(v=>v&&String(v).toLowerCase().includes(q));}
+function busca(j,q){return [j.usuario,j.apodo,j.nombre_poster,j.contrato,j.nombre_contrato,j.agencia,j.id_tiktok].some(v=>v&&String(v).toLowerCase().includes(q));}
 function nombreJ(j){const u=String(j.usuario||'').replace(/^@/,'');return u?'@'+u:'(sin usuario) '+j.id_tiktok;}
 function acPintar(){
   const q=$('bJugQ').value.trim().toLowerCase();
@@ -597,19 +599,27 @@ $('bRival').addEventListener('keydown',e=>{
 $('bRivRes').addEventListener('mousedown',e=>{const d=e.target.closest('div[data-i]');if(d){e.preventDefault();rvElegir(rvLista[Number(d.dataset.i)]);}});
 document.addEventListener('click',e=>{if(!e.target.closest('#rRival'))$('bRivRes').classList.remove('on');});
 
-/* ---------------- [V39/V41 2026-12-21] Nombre en el mensaje (manual > ficha > apodo TikTok > @usuario) ---------------- */
+/* ---------------- [V39/V41 2026-12-21] Nombre en el mensaje (V43: jugador > operador > apodo TikTok > @usuario) ---------------- */
 let NOM_ID=null;
 function jugDe(id){ return JUGS.find(j=>j.id_tiktok===id); }
 function idRivalAg(){ return $('bRivTipo').value==='ag'?$('bRivalId').value:''; }
 function nomBtns(){
-  $('bNomJ').style.display=jugadorActual()?'inline-block':'none';
-  $('bNomR').style.display=idRivalAg()?'inline-block':'none';
+  nomLinea('J',jugadorActual());nomLinea('R',idRivalAg());
+}
+/* [V43] si el jugador ya puso su nombre, manda el suyo y aqui no se edita */
+function nomLinea(s,id){
+  const j=id?jugDe(id):null, de=j&&j.nombre_poster?j.nombre_de:'';
+  $('nomL'+s).style.display=id?'block':'none';
+  $('nomV'+s).textContent=j&&j.nombre_poster?j.nombre_poster:'(en blanco)';
+  $('nomD'+s).textContent=de==='jugador'?'· lo puso el jugador en su página':de==='operador'?'· lo puso un operador':'· saldrá su apodo de TikTok o su @usuario';
+  $('bNom'+s).style.display=id&&de!=='jugador'?'inline-block':'none';
+  $('bNom'+s).textContent=de?'✏️ Cambiar nombre':'✏️ Poner nombre';
 }
 function nomAbrir(id){
   if(!id) return;
   NOM_ID=id; const j=jugDe(id);
   $('nomQuien').textContent=j?nombreJ(j):'';
-  $('nomHoy').textContent=j?(j.apodo||nombreJ(j)):'(no disponible)';
+  $('nomHoy').textContent=j?(j.nombre_poster||j.apodo||nombreJ(j)):'(no disponible)';
   $('nomTxt').value='';$('nomErr').textContent='';
   $('mNom').classList.add('on');$('nomTxt').focus();
 }
@@ -619,11 +629,12 @@ async function nomGuardar(nombre){
   try{
     const r=await rpc('batallas_apodo_manual_guardar',{p_id_tiktok:NOM_ID,p_nombre:nombre});
     $('mNom').classList.remove('on');
-    toast(r?'En el mensaje saldrá: '+r:'Listo: sale el nombre de su ficha o su apodo de TikTok');
+    toast(r?'Nombre en el póster: '+r:'Listo: vuelve a salir su apodo de TikTok');
     try{
       JUGS=await rpc('batallas_jugadores')||[];
       const j=jugDe(jugadorActual()); if(j&&!EDIT) $('bJugQ').value=etqJ(j);
       const rv=jugDe(idRivalAg()); if(rv) $('bRival').value=etqJ(rv);
+      nomBtns();
       await cargarBatallas();
     }catch(e){toast('Nombre guardado, pero no se actualizó la lista: recarga la página',true);}
   }catch(e){$('nomErr').textContent=msgErr(e);}
