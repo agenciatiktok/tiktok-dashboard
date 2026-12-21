@@ -3,6 +3,7 @@
 (function(){
   const capas = [];
   let hist = 0, volviendo = false, sinVentana = null;
+  if (history.state && history.state.nx) history.replaceState(null, ''); // tras recargar, el historial empieza en cero
   const $ = id => document.getElementById(id);
   const abiertas = () => capas.filter(c => { try { return !!c.abierta(); } catch(e) { return false; } });
 
@@ -38,7 +39,9 @@
     if (document.querySelector('.ac.on, #bcAc.on, #bcRivAc.on') && e.target.tagName === 'INPUT') return;
     const a = abiertas(), c = a[a.length - 1];
     if (!c || !c.ventana) { if (sinVentana) { e.preventDefault(); sinVentana(); } return; }
-    e.preventDefault(); cerrar(c); sync();
+    e.preventDefault();
+    if (c.pagina && hist) { history.back(); return; } // popstate pregunta y sale
+    cerrar(c); sync();
   }, true);
 
   // Marca "hay algo escrito" solo en ventanas con formulario

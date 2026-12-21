@@ -298,7 +298,7 @@ function mostrarAviso(tipo, texto) {
 
 /* [V46b] Escape = regresar (o cerrar el "¿Seguro?"); atrás pregunta si hay algo escrito */
 if (window.Atras) {
-    Atras.formulario('app', () => location.replace($('volver').href));
+    Atras.formulario('app', () => { if ($('app').style.display !== 'none') location.replace($('volver').href); });
     Atras.capa({ ventana:true, abierta:() => !!$('btn-borrar-no'), cerrar:() => $('btn-borrar-no').click() });
 }
 
