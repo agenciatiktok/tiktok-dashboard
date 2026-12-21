@@ -85,7 +85,7 @@
         <div style="margin-bottom:10px;"><a class="volver" id="volver" href="mi-progreso.html">← Volver</a></div>
 
         <div class="card" id="card-lectura" style="display:none">
-            <div class="card-title">De TikTok y de tu contrato (no se editan aquí)</div>
+            <div class="card-title">Cómo apareces hoy (no se edita aquí)</div>
             <div id="lectura"></div>
         </div>
 
@@ -93,8 +93,10 @@
             <div class="card-title">Tus datos</div>
             <div class="nota">Todo es opcional. Llena solo lo que quieras compartir.</div>
 
-            <label for="f-nombre">Nombre real</label>
-            <input type="text" id="f-nombre" maxlength="80" autocomplete="name">
+            <!-- [V41 2026-12-21] nombre publico: sale en el mensaje de batallas -->
+            <label for="f-nombre" id="f-nombre-l">Nombre para tus batallas (se ve en el mensaje)</label>
+            <input type="text" id="f-nombre" maxlength="40" autocomplete="nickname">
+            <div class="nota" id="nombre-nota" style="margin-top:4px;">👀 Este nombre lo ven los demás. Puede ser tu apodo; no pongas tu nombre completo si no quieres que se vea.</div>
 
             <label for="f-zona">País y estado</label>
             <select id="f-zona"></select>
@@ -139,6 +141,7 @@
                     <p><b>Quién:</b> <span data-resp="nombre"></span>, <span data-resp="domicilio"></span>.</p>
                     <p><b>Qué datos pides aquí:</b> nombre, país y estado, teléfono, cumpleaños (día y mes), nivel de donador y horario preferido para batallas. Todos son opcionales.</p>
                     <p><b>Para qué:</b> que tu agente y la agencia te ubiquen, te contacten y organicen tus batallas.</p>
+                    <p><b>Qué se ve:</b> si eres jugador, el nombre que pongas sale en los mensajes y páginas de batallas, que ven otras personas. Tu teléfono, tu cumpleaños y lo demás de tu ficha no salen ahí. Tu país y la hora de la batalla sí salen, como siempre.</p>
                     <p><b>Qué más guardamos:</b> cuándo abres tu página y cuántas veces.</p>
                     <p>No pedimos datos sensibles, ni identificación, ni datos bancarios.</p>
                     <p><b>Tú decides:</b> puedes borrar tu ficha cuando quieras con "Borrar mis datos". Eso borra tu ficha, no el registro de tus visitas (para eso, escribe a <span data-resp="correo"></span>).</p>
@@ -156,7 +159,7 @@
 
                 <div class="av-h">Qué datos tratamos</div>
                 <div>De tu ficha (los escribes tú):</div>
-                <ul><li>Nombre</li><li>País y estado</li><li>Teléfono (con la lada de tu país)</li><li>Cumpleaños (solo día y mes, sin año)</li><li>Nivel de donador (el que ves en TikTok)</li><li>Horario preferido para batallas (franjas y, si quieres, un rango de horas, en la hora de tu zona)</li></ul>
+                <ul><li>Nombre para tus batallas (puede ser un apodo)</li><li>País y estado</li><li>Teléfono (con la lada de tu país)</li><li>Cumpleaños (solo día y mes, sin año)</li><li>Nivel de donador (el que ves en TikTok)</li><li>Horario preferido para batallas (franjas y, si quieres, un rango de horas, en la hora de tu zona)</li></ul>
                 <div style="margin-top:6px;">Que se guardan al cambiar tu ficha:</div>
                 <ul><li>Historial de tus cambios: qué campo cambió, el valor anterior, quién y cuándo. Al borrar tu ficha se quitan los valores.</li></ul>
                 <div style="margin-top:6px;">Que llegan de TikTok (no los escribes tú):</div>
@@ -176,7 +179,8 @@
                 <div>Necesarias para el servicio:</div>
                 <ul>
                     <li>Ubicarte y contactarte a ti y a tu agente.</li>
-                    <li>Precargar tu país y estado cuando pides una batalla.</li>
+                    <li>Precargar tu país y estado cuando pides una batalla o te la programan.</li>
+                    <li>Mostrar tu nombre para batallas en los mensajes y páginas de batallas.</li>
                     <li>Felicitarte en tu cumpleaños.</li>
                     <li>Proponerte horarios para tus batallas.</li>
                     <li>Calcular y organizar tus pagos.</li>
@@ -190,7 +194,8 @@
                     <li>La agencia (administración): todo lo anterior.</li>
                     <li>Tu agente o líder: si tu contrato es suyo, ve cuándo entraste y cuántas veces, y si tu ficha está llena o falta.</li>
                     <li>Proveedores de almacenamiento y hospedaje que trabajan por nuestra cuenta y no pueden usarlos para otra cosa.</li>
-                    <li>No pasamos tus datos a nadie más.</li>
+                    <li>Quienes reciben el mensaje de una batalla o ven sus páginas: el nombre que pusiste para tus batallas (si eres jugador), tu usuario, tu país y la hora.</li>
+                    <li>Tu teléfono, tu cumpleaños y lo demás de tu ficha no se los pasamos a nadie más.</li>
                 </ul>
 
                 <div class="av-h">Tu consentimiento</div>
@@ -247,7 +252,7 @@ const RESP = {
     domicilio: 'Paseo de la Reforma 42, primer piso, oficina A, Colonia Centro, Alcaldía Cuauhtémoc, C.P. 06040, Ciudad de México, México',
     correo:    'vertexliveagency@gmail.com'
 };
-const AVISO_FECHA = '2026-12-15';   // ⚠️ poner la fecha del día en que se mergea este PR
+const AVISO_FECHA = '2026-12-21';   // ⚠️ poner la fecha del día en que se mergea este PR
 const AVISO_COMPLETO = !Object.values(RESP).some(v => String(v).indexOf('🔴') !== -1);
 let TOKEN = null;
 let D = null;            // respuesta de personas_mi_ficha
@@ -337,7 +342,7 @@ async function cargar(primera) {
 function pintarLectura() {
     const filas = [];
     if (D.tipo === 'jugador') {
-        filas.push(['Apodo', D.apodo || '—']);
+        filas.push(['Cómo sales en batallas', D.apodo || (D.usuario ? '@' + String(D.usuario).replace(/^@/, '') : '—')]);
         if (D.usuario) filas.push(['Usuario', '@' + String(D.usuario).replace(/^@/, '')]);
         filas.push(['Tu agente', D.agente || '—']);
     } else if (D.contrato) {
@@ -349,6 +354,8 @@ function pintarLectura() {
 }
 
 function armarSelects() {
+    // [V41] el nombre solo es publico en la ficha del jugador
+    if (D.tipo === 'agente') { $('f-nombre-l').textContent = 'Nombre'; $('nombre-nota').style.display = 'none'; }
     const zonas = D.zonas || [];
     $('f-zona').innerHTML = '<option value="">Elige tu país y estado…</option>'
         + opcionesZonas(zonas, z => Number(z.id), null, true);

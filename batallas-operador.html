@@ -196,7 +196,7 @@ a.lnk{color:var(--cyan)}
   <input type="text" id="nomTxt" maxlength="40" autocomplete="off" placeholder="Ej. Michelle">
   <div class="err" id="nomErr"></div>
   <button class="btn full" id="nomOk">Guardar este nombre</button>
-  <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="mini" id="nomTk">Usar apodo de TikTok</button><button class="mini" id="nomNo">Cancelar</button></div>
+  <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="mini" id="nomTk">Quitar el nombre puesto a mano</button><button class="mini" id="nomNo">Cancelar</button></div>
 </div></div>
 
 <!-- Modal mensaje -->
@@ -406,7 +406,17 @@ function acPintar(){
   box.innerHTML=acLista.map((j,i)=>'<div data-i="'+i+'" class="'+(i===acIdx?'sel':'')+'">'+htmlJ(j)+'</div>').join('');
   box.classList.add('on');
 }
+/* [V40 2026-12-21] pais/estado desde la ficha. AUTO_* = lo que lleno la pagina sola:
+   si cambian de persona se vuelve a calcular; lo que el operador eligio a mano no se toca */
+let AUTO_Z='', AUTO_R='';
+function zonaDeFicha(j){
+  if($('bZona').value&&$('bZona').value!==AUTO_Z) return;
+  $('bZona').value=j.pais?j.pais+'|'+(j.estado||''):'';
+  if(!$('bZona').value) $('bZona').value='';
+  AUTO_Z=$('bZona').value;
+}
 function acElegir(j){
+  zonaDeFicha(j);
   $('bJug').value=j.id_tiktok;$('bJugQ').value=etqJ(j);
   $('bJugSel').textContent='✔ Jugador elegido';$('bJugRes').classList.remove('on');nomBtns();
 }
@@ -423,7 +433,7 @@ $('bJugQ').addEventListener('keydown',e=>{
 $('bJugRes').addEventListener('mousedown',e=>{const d=e.target.closest('div[data-i]');if(d){e.preventDefault();acElegir(acLista[Number(d.dataset.i)]);}});
 document.addEventListener('click',e=>{if(!e.target.closest('#rJug'))$('bJugRes').classList.remove('on');});
 function limpiarModal(){
-  $('bZona').value='';
+  $('bZona').value='';AUTO_Z='';AUTO_R='';
   ['bFecha','bHora','bRival','bRivalId','bRivNiv','bRetos','bNotas'].forEach(i=>$(i).value='');
   $('bRetoSi').value='';retoVer();
   $('bRivTipo').value='';pintarPaisesRival('');rivTipo();
@@ -559,14 +569,19 @@ function rvPrellenar(usuario){
   if($('bRivNiv').value===''&&r.nivel!=null) $('bRivNiv').value=r.nivel;
 }
 function rvElegir(x){
+  if($('bPaisR').value&&$('bPaisR').value===AUTO_R) pintarPaisesRival('');
+  const paisMano=$('bPaisR').value;
   if(x.ag){
     const j=x.j; $('bRivalId').value=j.id_tiktok;
     $('bRival').value=etqJ(j);
-    $('bRivSel').textContent='✔ Rival de la agencia'; rvPrellenar(j.usuario);
+    $('bRivSel').textContent='✔ Rival de la agencia';
+    if(!$('bPaisR').value&&j.pais) pintarPaisesRival(j.pais);   // [V40] ficha antes que historial
+    rvPrellenar(j.usuario);
     if(!$('bPaisR').value){ const ult=BATS.filter(x=>x.id_tiktok===j.id_tiktok&&x.pais_jugador).pop(); if(ult) pintarPaisesRival(ult.pais_jugador); }
   }else{
     $('bRival').value=x.r.usuario; $('bRivSel').textContent='Rival ya usado antes'; rvPrellenar(x.r.usuario);
   }
+  AUTO_R=paisMano?'':$('bPaisR').value;
   $('bRivRes').classList.remove('on');nomBtns();
 }
 $('bRival').addEventListener('input',()=>{ $('bRivalId').value='';$('bRivSel').textContent='';nomBtns();rvIdx=0;rvPintar(); });
@@ -582,7 +597,7 @@ $('bRival').addEventListener('keydown',e=>{
 $('bRivRes').addEventListener('mousedown',e=>{const d=e.target.closest('div[data-i]');if(d){e.preventDefault();rvElegir(rvLista[Number(d.dataset.i)]);}});
 document.addEventListener('click',e=>{if(!e.target.closest('#rRival'))$('bRivRes').classList.remove('on');});
 
-/* ---------------- [V39 2026-12-21] Nombre en el mensaje (manual > apodo TikTok > @usuario) ---------------- */
+/* ---------------- [V39/V41 2026-12-21] Nombre en el mensaje (manual > ficha > apodo TikTok > @usuario) ---------------- */
 let NOM_ID=null;
 function jugDe(id){ return JUGS.find(j=>j.id_tiktok===id); }
 function idRivalAg(){ return $('bRivTipo').value==='ag'?$('bRivalId').value:''; }
@@ -604,7 +619,7 @@ async function nomGuardar(nombre){
   try{
     const r=await rpc('batallas_apodo_manual_guardar',{p_id_tiktok:NOM_ID,p_nombre:nombre});
     $('mNom').classList.remove('on');
-    toast(r?'En el mensaje saldrá: '+r:'Vuelve a salir el apodo de TikTok');
+    toast(r?'En el mensaje saldrá: '+r:'Listo: sale el nombre de su ficha o su apodo de TikTok');
     try{
       JUGS=await rpc('batallas_jugadores')||[];
       const j=jugDe(jugadorActual()); if(j&&!EDIT) $('bJugQ').value=etqJ(j);
@@ -616,7 +631,7 @@ async function nomGuardar(nombre){
 }
 function nomOkClic(){
   const n=$('nomTxt').value.trim();
-  if(!n){$('nomErr').textContent='Escribe el nombre (o toca "Usar apodo de TikTok")';return;}
+  if(!n){$('nomErr').textContent='Escribe el nombre (o toca "Quitar el nombre puesto a mano")';return;}
   nomGuardar(n);
 }
 $('bNomJ').onclick=()=>nomAbrir(jugadorActual());
