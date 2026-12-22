@@ -2,7 +2,8 @@
 // Cada página registra sus "capas" de abajo hacia arriba. El historial lleva una entrada por capa abierta.
 (function(){
   const capas = [];
-  let hist = 0, volviendo = false;
+  let hist = 0, volviendo = false, sinVentana = null;
+  if (history.state && history.state.nx) history.replaceState(null, ''); // tras recargar, el historial empieza en cero
   const $ = id => document.getElementById(id);
   const abiertas = () => capas.filter(c => { try { return !!c.abierta(); } catch(e) { return false; } });
 
@@ -37,14 +38,18 @@
     if (e.key !== 'Escape' || e.repeat || e.isComposing) return;
     if (document.querySelector('.ac.on, #bcAc.on, #bcRivAc.on') && e.target.tagName === 'INPUT') return;
     const a = abiertas(), c = a[a.length - 1];
-    if (!c || !c.ventana) return;
-    e.preventDefault(); cerrar(c); sync();
+    if (!c || !c.ventana) { if (sinVentana) { e.preventDefault(); sinVentana(); } return; }
+    e.preventDefault();
+    if (c.pagina && hist) { history.back(); return; } // popstate pregunta y sale
+    cerrar(c); sync();
   }, true);
 
   // Marca "hay algo escrito" solo en ventanas con formulario
   const tocado = e => {
     if (!e.isTrusted) return;
-    for (const c of capas) if (c.form && $(c.form) && $(c.form).contains(e.target) && abiertas().includes(c)) c.sucio = true;
+    let pagina = false;
+    for (const c of capas) if (c.form && $(c.form) && $(c.form).contains(e.target) && (c.pagina || abiertas().includes(c))) { c.sucio = true; pagina = pagina || !!c.pagina; }
+    if (pagina) sync(); // una página con algo escrito no cambia el DOM: hay que avisar al historial
   };
   document.addEventListener('input', tocado, true);
   document.addEventListener('change', tocado, true);
@@ -56,5 +61,15 @@
     queueMicrotask(() => { pendiente = false; sync(); });
   }).observe(document.documentElement, {subtree:true, childList:true, attributes:true, attributeFilter:['class','style','aria-selected']});
 
-  window.Atras = { capa(c){ capas.push(c); } };
+  // Página que es un formulario (Mis datos, Pedir batalla): Escape o atrás regresan; si hay algo escrito, preguntan antes.
+  function formulario(form, salir){
+    const c = { pagina:true, ventana:true, form:form, abierta:() => !!c.sucio, cerrar:salir };
+    capas.push(c); sinVentana = salir;
+  }
+
+  window.Atras = {
+    capa(c){ capas.push(c); },
+    formulario,
+    limpio(){ for (const c of capas) if (c.pagina) c.sucio = false; sync(); } // ya se guardó
+  };
 })();

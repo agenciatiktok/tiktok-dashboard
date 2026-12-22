@@ -7,6 +7,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script>window.CINTA_DIFERIDA = true; // [V20A 2026-12-14] aquí no se muestra la cinta de corte</script>
     <script src="comun.js?v=20261221b"></script>
+    <script src="atras.js?v=20261221b"></script>
     <style>
         :root {
             --bg: #0a0a0a; --surface: #141414; --surface2: #1e1e1e;
@@ -295,6 +296,12 @@ function mostrarAviso(tipo, texto) {
     $('aviso-form').innerHTML = '<div class="aviso ' + tipo + '">' + ic + esc(texto) + '</div>';
 }
 
+/* [V46b] Escape = regresar (o cerrar el "¿Seguro?"); atrás pregunta si hay algo escrito */
+if (window.Atras) {
+    Atras.formulario('app', () => { if ($('app').style.display !== 'none') location.replace($('volver').href); });
+    Atras.capa({ ventana:true, abierta:() => !!$('btn-borrar-no'), cerrar:() => $('btn-borrar-no').click() });
+}
+
 window.onload = async function() {
     TOKEN = new URLSearchParams(window.location.search).get('token');
     if (!TOKEN) {
@@ -472,8 +479,9 @@ async function guardar(campos) {
     enviando = false;
     $('btn-guardar').disabled = !AVISO_COMPLETO;
     if (!r.ok) { mostrarAviso('error', r.error || 'No se pudo guardar.'); return; }
-    if (r.cambios === false) { mostrarAviso('info', 'No había cambios que guardar.'); return; }
+    if (r.cambios === false) { if (window.Atras) Atras.limpio(); mostrarAviso('info', 'No había cambios que guardar.'); return; }
     await cargar(false);
+    if (window.Atras) Atras.limpio();
     mostrarAviso('ok', 'Guardado.');
 }
 
@@ -511,6 +519,7 @@ document.addEventListener('click', async function(ev) {
         restaurarBorrar();
         if (!r.ok) { mostrarAviso('error', r.error || 'No se pudo borrar.'); return; }
         await cargar(false);
+        if (window.Atras) Atras.limpio();
         mostrarAviso('ok', r.borrada ? 'Tus datos se borraron.' : 'No tenías datos guardados.');
     }
 });
