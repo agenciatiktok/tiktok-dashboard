@@ -23,6 +23,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script>window.CINTA_DIFERIDA = true; // [V18.1] la cinta se pide al conocer si el contrato tiene par</script>
     <script src="comun.js?v=20261215c"></script>
+    <script src="marca-b.js?v=20261223j"></script>
     <style>
         :root {
             --bg: #0a0a0a; --surface: #141414; --surface2: #1e1e1e;
@@ -282,6 +283,7 @@ async function precargarDatos() {
     if (eq) {
         contratoEquiv = eq.nexus_codigo === contrato ? eq.vertex_codigo : eq.nexus_codigo;
     }
+    marcaPanel(false, contrato, contratoEquiv); // [MARCA] solo apariencia: B (o A con par B)
     // [V18.1] Cinta: contrato con par (esta página ya junta A y B) = ambas líneas; sin par = solo su lado.
     // Si la RPC falla, eq es null y queda solo su lado.
     cintaVersion(contratoEquiv ? undefined : ladoDeContrato(contrato));
