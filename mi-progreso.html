@@ -108,20 +108,20 @@
 
         .info-card {
             background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
-            padding: 12px 14px; margin-bottom: 12px; font-size: 12px; color: var(--muted);
+            padding: 12px 14px; margin-bottom: 12px; font-size: 14px; color: var(--muted);
         }
         .info-card b { color: var(--text); }
         .nombres-anteriores { margin-top: 6px; }
         .nombre-pill {
             display: inline-block; background: var(--surface2); border-radius: 12px;
-            padding: 2px 10px; font-size: 11px; margin: 2px 4px 2px 0; color: var(--text);
+            padding: 2px 10px; font-size: 14px; margin: 2px 4px 2px 0; color: var(--text);
         }
 
         .chart-card {
             background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
             padding: 14px; margin-bottom: 16px;
         }
-        .chart-title { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; margin-bottom: 10px; }
+        .chart-title { font-size: 14px; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; margin-bottom: 10px; }
         .chart-wrap { position: relative; height: 180px; }
 
         .cards-list { display: flex; flex-direction: column; gap: 8px; }
@@ -132,14 +132,14 @@
         .month-card.tiene-regalo { border-left: 3px solid var(--cyan); }
         .month-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
         .month-name { font-size: 14px; font-weight: 500; }
-        .badge { font-size: 10px; padding: 3px 9px; border-radius: 12px; font-weight: 500; }
+        .badge { font-size: 14px; padding: 3px 9px; border-radius: 12px; font-weight: 500; }
         .badge-cerrado { background: var(--green); color: var(--green-t); }
-        .badge-parcial { background: rgba(255,204,0,0.12); color: #ffcc00; }
+        .badge-parcial { background: rgba(255,204,0,0.12); color: var(--aviso); }
 
         .month-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
         .month-item { background: var(--surface2); border-radius: 6px; padding: 6px 8px; }
-        .month-item-label { font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: .4px; margin-bottom: 2px; }
-        .month-item-val { font-size: 12px; font-weight: 500; }
+        .month-item-label { font-size: 14px; color: var(--muted); text-transform: uppercase; letter-spacing: .4px; margin-bottom: 2px; }
+        .month-item-val { font-size: 14px; font-weight: 500; }
         .month-item-val.regalo { color: var(--cyan); }
         .month-extra { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--border); }
         .month-extra-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
@@ -149,14 +149,14 @@
             background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
             padding: 14px; margin-top: 16px;
         }
-        .tabla-incentivos-nota { font-size: 11px; color: var(--muted); margin-bottom: 10px; line-height: 1.5; }
-        table.incentivos { width: 100%; border-collapse: collapse; font-size: 12px; }
-        table.incentivos th { color: var(--muted); font-weight: 500; text-align: center; padding: 6px 4px; font-size: 10px; text-transform: uppercase; border-bottom: 1px solid var(--border); }
+        .tabla-incentivos-nota { font-size: 14px; color: var(--muted); margin-bottom: 10px; line-height: 1.5; }
+        table.incentivos { width: 100%; border-collapse: collapse; font-size: 14px; }
+        table.incentivos th { color: var(--muted); font-weight: 500; text-align: center; padding: 6px 4px; font-size: 14px; text-transform: uppercase; border-bottom: 1px solid var(--border); }
         table.incentivos td { text-align: center; padding: 6px 4px; border-bottom: 1px solid var(--border); }
         /* [REDISENO 2026-12] montos duales + escalera TikTok */
-        .mxn { color: var(--muted); font-weight: 400; font-size: 0.85em; white-space: nowrap; }
+        .mxn { color: var(--muted); font-weight: 400; font-size: max(14px, 0.85em); white-space: nowrap; }
         .esc-chips { display: flex; gap: 6px; margin-top: 8px; }
-        .esc-chip { flex: 1; text-align: center; font-size: 11px; padding: 5px 2px; border-radius: 6px; border: 1px solid var(--border); color: var(--muted); }
+        .esc-chip { flex: 1; text-align: center; font-size: 14px; padding: 5px 2px; border-radius: 6px; border: 1px solid var(--border); color: var(--muted); }
         .esc-chip.activo { border: 2px solid var(--cyan); color: var(--text); font-weight: 700; background: var(--green); }
         table.incentivos tr.esc-activo td { color: var(--text); font-weight: 700; background: var(--green); }
         table.incentivos th.col-activa, table.incentivos td.col-activa { background: rgba(0,242,234,0.08); color: var(--cyan); font-weight: 600; }
@@ -164,7 +164,7 @@
         
 
 </style>
-<link rel="stylesheet" href="estilos.css?v=20261205a">
+<link rel="stylesheet" href="estilos.css?v=20261223m">
 </head>
 <body>
 <div id="token-screen">
@@ -181,7 +181,7 @@
 <div id="reglas-screen">
     <div class="reglas-card">
         <div class="reglas-title">📋 Antes de continuar, lee esto:</div>
-        <div style="font-size:13px;color:var(--muted);line-height:1.7;">
+        <div style="font-size:14px;color:var(--muted);line-height:1.7;">
             <div style="margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--border);">
                 <strong style="color:var(--cyan);display:block;margin-bottom:4px;">📅 CONTROL DE CORTES</strong>
                 Actualización de datos los días <b style="color:var(--text)">8, 15, 22, 25 y cierre de mes</b>. Es tu obligación estar pendiente en estas fechas y reportar cualquier anomalía a tiempo.
@@ -191,12 +191,12 @@
                 Los regalos se procesan y liquidan entre el <b style="color:var(--text)">día 20 y 30 del mes siguiente</b>.
             </div>
             <div style="margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--border);">
-                <strong style="color:#ffcc00;display:block;margin-bottom:4px;">⚠️ NO ACUMULABLE</strong>
+                <strong style="color:var(--aviso);display:block;margin-bottom:4px;">⚠️ NO ACUMULABLE</strong>
                 Los premios <b style="color:var(--text)">NO se acumulan entre meses</b>. Tienes 30 días tras el cierre para reclamar tu incentivo. Después de ese plazo expiran sin derecho a reclamación.
             </div>
             <div style="margin-bottom:4px;" id="soporte-block">
-                <strong style="color:#22c55e;display:block;margin-bottom:4px;">💬 SOPORTE</strong>
-                Para dudas contacta a tu agente o escribe al <a href="https://wa.me/5215659842514" target="_blank" style="color:#22c55e;font-weight:bold;text-decoration:underline;">WhatsApp General (+52 1 56 5984 2514)</a>.
+                <strong style="color:var(--ok);display:block;margin-bottom:4px;">💬 SOPORTE</strong>
+                Para dudas contacta a tu agente o escribe al <a href="https://wa.me/5215659842514" target="_blank" style="color:var(--ok);font-weight:bold;text-decoration:underline;">WhatsApp General (+52 1 56 5984 2514)</a>.
             </div>
         </div>
         <button class="reglas-btn" onclick="aceptarReglas()">Entendido — Ver mi progreso ✅</button>
@@ -212,7 +212,7 @@
                 <div class="header-sub" id="header-sub">Tu historial completo</div>
             </div>
         </div>
-        <div style="display:flex;gap:8px;align-items:center;">
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
             <a class="theme-btn" id="btn-batallas" href="mis-batallas.html" style="display:none;text-decoration:none;color:var(--cyan);border-color:var(--cyan);">⚔️ Mis batallas</a>
             <a class="theme-btn" id="btn-ficha" href="mi-ficha.html" style="display:none;text-decoration:none;color:var(--cyan);border-color:var(--cyan);">📝 Mis datos</a>
             <button class="theme-btn" id="theme-btn" onclick="toggleTheme()">☀ Claro</button>
@@ -223,7 +223,7 @@
             <div id="info-incorporacion">—</div>
             <div id="info-contrato" style="margin-top:6px;"></div>
             <div id="info-nombres" class="nombres-anteriores"></div>
-            <div id="info-capricho" style="display:none;margin-top:8px;padding-top:8px;border-top:1px solid var(--border);color:var(--cyan);font-size:12px;line-height:1.5;"></div>
+            <div id="info-capricho" style="display:none;margin-top:8px;padding-top:8px;border-top:1px solid var(--border);color:var(--cyan);font-size:14px;line-height:1.5;"></div>
         </div>
 
         <div class="chart-card">
@@ -237,7 +237,7 @@
         <div class="tabla-incentivos-card" id="tabla-incentivos-card" style="display:none">
             <div class="chart-title">🏆 Tabla de incentivos de referencia</div>
             <div class="tabla-incentivos-nota" id="tabla-incentivos-nota"></div>
-            <div style="font-size:11px;color:var(--muted);margin-bottom:10px;">
+            <div style="font-size:14px;color:var(--muted);margin-bottom:10px;">
                 Requisito mínimo por nivel — <b style="color:var(--text)">Nivel 1:</b> <span id="txt-umbral-n1">7 días / 15h</span> &nbsp;|&nbsp;
                 <b style="color:var(--text)">Nivel 2:</b> 14 días / 30h &nbsp;|&nbsp;
                 <b style="color:var(--text)">Nivel 3:</b> 20 días / 40h
@@ -322,7 +322,7 @@ function notaEscalera(f, horasDecimal, esCierre) {
                 : `${actual} Ya cubres lo de <b>N${sig.nivel}</b> — se confirma en el siguiente corte.`;
         }
     }
-    return `<div style="margin-top:8px;font-size:11px;color:var(--text);line-height:1.5;">🪜 ${txt}<div class="esc-chips">${chips}</div></div>`;
+    return `<div style="margin-top:8px;font-size:14px;color:var(--text);line-height:1.5;">🪜 ${txt}<div class="esc-chips">${chips}</div></div>`;
 }
 
 // Capricho (excepcion individual de calculo) del jugador, si existe.
@@ -357,7 +357,7 @@ function textoEntregado(fechaPago) {
     if (isNaN(d)) return '';
     const mes = MESES[d.getMonth()].slice(0, 3).toLowerCase();
     const anio = d.getFullYear() !== new Date().getFullYear() ? ' ' + d.getFullYear() : '';
-    return `<div class="entregado" style="margin-top:8px;font-size:12px;font-weight:600;color:var(--text);">✅ Entregado el ${d.getDate()} ${mes}${anio}</div>`;
+    return `<div class="entregado" style="margin-top:8px;font-size:14px;font-weight:600;color:var(--text);">✅ Entregado el ${d.getDate()} ${mes}${anio}</div>`;
 }
 
 async function cargarCapricho() {
@@ -687,6 +687,7 @@ function renderInfoCard() {
     }
 }
 
+let graficaDiamantes = null; // [2026-12-23] se repinta al cambiar de tema
 function renderGrafica() {
     const labels = historialCompleto.map(f => {
         const d = new Date(f.fecha_datos + 'T00:00:00');
@@ -694,16 +695,19 @@ function renderGrafica() {
     });
     const valores = historialCompleto.map(f => f.diamantes || 0);
 
-    new Chart(document.getElementById('chart-diamantes'), {
+    const claro = () => document.body.classList.contains('light');
+    const linea = () => claro() ? '#007573' : (marcaPuesta ? '#00DEDB' : '#00f2ea');
+    const eje = () => claro() ? '#333333' : '#c8c8c8';
+    graficaDiamantes = new Chart(document.getElementById('chart-diamantes'), {
         type: 'line',
         data: {
             labels,
             datasets: [{
                 data: valores,
-                borderColor: marcaPuesta ? '#00DEDB' : '#00f2ea',
+                borderColor: linea,
                 backgroundColor: marcaPuesta ? 'rgba(0,222,219,0.08)' : 'rgba(0,242,234,0.08)',
                 borderWidth: 2,
-                pointBackgroundColor: marcaPuesta ? '#00DEDB' : '#00f2ea',
+                pointBackgroundColor: linea,
                 pointRadius: 3,
                 tension: 0.25,
                 fill: true,
@@ -713,8 +717,8 @@ function renderGrafica() {
             responsive: true, maintainAspectRatio: false,
             plugins: { legend: { display: false } },
             scales: {
-                x: { ticks: { color: '#888888', font: { size: 10 } }, grid: { display: false } },
-                y: { ticks: { color: '#888888', font: { size: 10 }, callback: v => v.toLocaleString('es-MX') }, grid: { color: 'rgba(255,255,255,0.05)' } }
+                x: { ticks: { color: eje, font: { size: 14 } }, grid: { display: false } },
+                y: { ticks: { color: eje, font: { size: 14 }, callback: v => v.toLocaleString('es-MX') }, grid: { color: 'rgba(255,255,255,0.05)' } }
             }
         }
     });
@@ -726,7 +730,7 @@ function renderGrafica() {
 function textoRegalo(paypal, coins, verPaypal = true, verCoins = true) {
     const p = verPaypal && Number(paypal) > 0 ? `PayPal ${fmtMoney(paypal)}` : null;
     const c = verCoins && Number(coins) > 0 ? `${Number(coins).toLocaleString('es-MX')} monedas` : null;
-    if (p && c) return `${p} <b>o</b> ${c} <span style="opacity:.8">(eliges una)</span>`;
+    if (p && c) return `${p} <b>o</b> ${c} <span>(eliges una)</span>`;
     return p || c || '—';
 }
 
@@ -821,17 +825,17 @@ function renderCards() {
                         // [V48 2026-12-23] la meta mostrada es la de HOY; si ese mes ya la pasaba y aun así no cumplió, su regla era otra: sin números
                         const pasaMetaDeHoy = !!umbral && (f.dias || 0) >= umbral.dias && horasDecimal >= umbral.horas && diamantes >= diamMin;
                         notaMinimo = (umbral && !pasaMetaDeHoy)
-                            ? `<div style="margin-top:8px;font-size:11px;color:var(--red-t);">❌ No alcanzó el mínimo de ${umbral.dias} días / ${umbral.horas} horas${diamTxt} este mes.</div>`
-                            : `<div style="margin-top:8px;font-size:11px;color:var(--red-t);">❌ No alcanzó el mínimo de su contrato este mes.</div>`;
+                            ? `<div style="margin-top:8px;font-size:14px;color:var(--red-t);">❌ No alcanzó el mínimo de ${umbral.dias} días / ${umbral.horas} horas${diamTxt} este mes.</div>`
+                            : `<div style="margin-top:8px;font-size:14px;color:var(--red-t);">❌ No alcanzó el mínimo de su contrato este mes.</div>`;
                     } else if (umbral) {
                         const diasFaltan = Math.max(0, umbral.dias - (f.dias || 0));
                         const horasFaltan = Math.max(0, umbral.horas - horasDecimal);
                         const diamFaltan = Math.max(0, diamMin - diamantes);
                         if (diasFaltan === 0 && horasFaltan <= 0 && diamFaltan > 0) {
-                            notaMinimo = `<div style="margin-top:8px;font-size:11px;color:var(--cyan);">💎 Cumples días/horas — te faltan ${diamFaltan.toLocaleString('es-MX')} diamantes para calificar.</div>`;
+                            notaMinimo = `<div style="margin-top:8px;font-size:14px;color:var(--cyan);">💎 Cumples días/horas — te faltan ${diamFaltan.toLocaleString('es-MX')} diamantes para calificar.</div>`;
                         } else {
                             const extraDiam = diamFaltan > 0 ? ` y ${diamFaltan.toLocaleString('es-MX')} 💎` : '';
-                            notaMinimo = `<div style="margin-top:8px;font-size:11px;color:#ffcc00;">⏳ Aún no alcanzas el mínimo — faltan ${diasFaltan} día${diasFaltan===1?'':'s'} y/o ${horasFaltan.toFixed(1)}h${extraDiam} para calificar.</div>`;
+                            notaMinimo = `<div style="margin-top:8px;font-size:14px;color:var(--aviso);">⏳ Aún no alcanzas el mínimo — faltan ${diasFaltan} día${diasFaltan===1?'':'s'} y/o ${horasFaltan.toFixed(1)}h${extraDiam} para calificar.</div>`;
                         }
                     }
                 } else if (umbral && umbral.diasBonus != null && umbral.horasBonus != null && !esCierre) {
@@ -839,7 +843,7 @@ function renderCards() {
                     const horasFB = Math.max(0, umbral.horasBonus - horasDecimal);
                     if (diasFB > 0 || horasFB > 0) {
                         const pctTxt = umbral.pctBonus != null ? ` (${Number(umbral.pctBonus)}%)` : '';
-                        notaMinimo = `<div style="margin-top:8px;font-size:11px;color:var(--cyan);">🚀 Ya cumples el mínimo. Para el bonus${pctTxt} de ${umbral.diasBonus} días / ${umbral.horasBonus}h te faltan ${diasFB} día${diasFB===1?'':'s'} y/o ${horasFB.toFixed(1)}h.</div>`;
+                        notaMinimo = `<div style="margin-top:8px;font-size:14px;color:var(--cyan);">🚀 Ya cumples el mínimo. Para el bonus${pctTxt} de ${umbral.diasBonus} días / ${umbral.horasBonus}h te faltan ${diasFB} día${diasFB===1?'':'s'} y/o ${horasFB.toFixed(1)}h.</div>`;
                     }
                 }
             }
@@ -853,9 +857,9 @@ function renderCards() {
             const diasFaltan = Math.max(0, diasMin - (f.dias || 0));
             const horasFaltan = Math.max(0, horasMin - horasDecimal);
             if (esCierre) {
-                notaMinimo = `<div style="margin-top:8px;font-size:11px;color:var(--red-t);">❌ No alcanzó el mínimo${hay ? ' del regalo' : ''} de ${diasMin} días / ${horasMin} horas este mes.</div>`;
+                notaMinimo = `<div style="margin-top:8px;font-size:14px;color:var(--red-t);">❌ No alcanzó el mínimo${hay ? ' del regalo' : ''} de ${diasMin} días / ${horasMin} horas este mes.</div>`;
             } else {
-                notaMinimo = `<div style="margin-top:8px;font-size:11px;color:#ffcc00;">⏳ Aún no alcanzas el mínimo — faltan ${diasFaltan} día${diasFaltan===1?'':'s'} y/o ${horasFaltan.toFixed(1)}h para ${hay ? 'tu regalo' : 'calificar'}.</div>`;
+                notaMinimo = `<div style="margin-top:8px;font-size:14px;color:var(--aviso);">⏳ Aún no alcanzas el mínimo — faltan ${diasFaltan} día${diasFaltan===1?'':'s'} y/o ${horasFaltan.toFixed(1)}h para ${hay ? 'tu regalo' : 'calificar'}.</div>`;
             }
         } else if ((aplicaTablaHorizontal || hay) && diamantes < (hay ? hay.diamantes : umbralMinimoDiamantes)) {
             const umbralDiam = hay ? hay.diamantes : umbralMinimoDiamantes; // [REGALO META 2026-12-15] 10,000 en A002/A056/A058
@@ -864,7 +868,7 @@ function renderCards() {
                 // [REGALO 0 2026-12-09] mes cerrado sin regalo: se dice claro en la caja del regalo (no parece que falte el cierre)
                 regaloCeroHtml = `<div class="month-extra-row" style="margin-top:6px;"><div class="month-item" style="grid-column:1/-1"><div class="month-item-label">🎁 Tu regalo</div><div class="month-item-val">$0.00 · llegaste a ${diamantes.toLocaleString('es-MX')} 💎; el primer premio empieza en ${umbralDiam.toLocaleString('es-MX')} 💎</div></div></div>`;
             } else {
-                notaMinimo = `<div style="margin-top:8px;font-size:11px;color:var(--cyan);">💎 Cumples días/horas — te faltan ${diamFaltan.toLocaleString('es-MX')} diamantes para tu primer regalo.</div>`;
+                notaMinimo = `<div style="margin-top:8px;font-size:14px;color:var(--cyan);">💎 Cumples días/horas — te faltan ${diamFaltan.toLocaleString('es-MX')} diamantes para tu primer regalo.</div>`;
             }
         } else if (caprichoActivo() && capricho.tipo_pago === 'porcentaje' && esCierre && !tieneRegalo) {
             // Cumplio minimo pero el % de ese mes dio 0 (o no aplico) -- se explica
@@ -873,10 +877,10 @@ function renderCards() {
             // necesita saber que no genero regalo), solo se oculta el %
             // exacto -- eso es lo unico que no debe revelarse.
             if (capricho.visible_jugador === false) {
-                notaMinimo = `<div style="margin-top:8px;font-size:11px;color:var(--muted);">💡 Este mes no generó regalo.</div>`;
+                notaMinimo = `<div style="margin-top:8px;font-size:14px;color:var(--muted);">💡 Este mes no generó regalo.</div>`;
             } else {
                 const pctTxt = capricho.regalo_pct != null ? `${Number(capricho.regalo_pct).toFixed(2)}%` : 'tu %';
-                notaMinimo = `<div style="margin-top:8px;font-size:11px;color:var(--muted);">💡 Tu regalo se calcula como ${pctTxt} de tus diamantes del mes — este mes no generó regalo.</div>`;
+                notaMinimo = `<div style="margin-top:8px;font-size:14px;color:var(--muted);">💡 Tu regalo se calcula como ${pctTxt} de tus diamantes del mes — este mes no generó regalo.</div>`;
             }
         }
         }
@@ -884,7 +888,7 @@ function renderCards() {
 
         let regaloHtml = '';
         const avisoCambioContrato = fechasConCambioContrato.has(f.fecha_datos)
-            ? `<div style="margin-bottom:8px;font-size:11px;background:rgba(255,204,0,0.1);border:1px solid #ffcc00;border-radius:6px;padding:6px 10px;color:#ffcc00;">🔄 Este mes cambiaste de contrato -- las reglas de mínimo/regalo pueden ser distintas a las de meses anteriores.</div>`
+            ? `<div style="margin-bottom:8px;font-size:14px;background:rgba(255,204,0,0.1);border:1px solid var(--aviso);border-radius:6px;padding:6px 10px;color:var(--aviso);">🔄 Este mes cambiaste de contrato -- las reglas de mínimo/regalo pueden ser distintas a las de meses anteriores.</div>`
             : '';
         if (f.paypal_incentivo > 0 || f.coins_incentivo > 0) {
             // [TU REGALO 2026-12-09] una sola caja: PayPal o monedas (eliges una)
@@ -895,10 +899,10 @@ function renderCards() {
 
         html += `<div class="month-card${tieneRegalo ? ' tiene-regalo' : ''}">
             <div class="month-top">
-                <span class="month-name">${nombreMes}${esCierre ? '' : ` <span style="color:var(--muted);font-weight:400;font-size:12px;">(corte ${d.getDate()} de ${MESES[d.getMonth()]})</span>`}</span>
+                <span class="month-name">${nombreMes}${esCierre ? '' : ` <span style="color:var(--muted);font-weight:400;font-size:14px;">(corte ${d.getDate()} de ${MESES[d.getMonth()]})</span>`}</span>
                 <span class="badge ${esCierre ? 'badge-cerrado' : 'badge-parcial'}">${esCierre ? 'Cerrado' : 'Parcial'}</span>
             </div>
-            <div style="font-size:11px;color:var(--muted);margin-bottom:8px;">@${esc(f.usuario || '—')}</div>
+            <div style="font-size:14px;color:var(--muted);margin-bottom:8px;">@${esc(f.usuario || '—')}</div>
             ${avisoCambioContrato}
             <div class="month-grid">
                 <div class="month-item"><div class="month-item-label">Días</div><div class="month-item-val">${f.dias ?? '—'}</div></div>
@@ -1007,6 +1011,7 @@ function toggleTheme(){
     document.body.classList.toggle('light',!modoOscuro);
     document.getElementById('reglas-screen').classList.toggle('light',!modoOscuro);
     document.getElementById('theme-btn').textContent=modoOscuro?'☀ Claro':'☾ Oscuro';
+    if (graficaDiamantes) graficaDiamantes.update('none');
 }
 </script>
 </body>

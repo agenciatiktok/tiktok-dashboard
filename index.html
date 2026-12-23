@@ -47,7 +47,7 @@
         .main { max-width: 700px; margin: 0 auto; padding: 14px 12px 40px; }
         .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
         .stat { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 10px; }
-        .stat-label { font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; margin-bottom: 4px; }
+        .stat-label { font-size: 14px; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; margin-bottom: 4px; }
         .stat-val { font-size: 22px; font-weight: 500; }
         .c-cyan { color: var(--cyan); }
         .c-pink { color: var(--pink); }
@@ -62,7 +62,7 @@
         .mes-row::-webkit-scrollbar { display: none; }
         .mes-btn {
             background: var(--surface); border: 1px solid var(--border); color: var(--muted);
-            padding: 6px 14px; border-radius: 20px; cursor: pointer; font-size: 12px;
+            padding: 6px 14px; border-radius: 20px; cursor: pointer; font-size: 14px;
             white-space: nowrap; flex-shrink: 0; font-family: var(--font);
             transition: all .15s;
         }
@@ -73,9 +73,9 @@
         }
 
         .tabs { display: flex; border-bottom: 1px solid var(--border); margin-bottom: 12px; }
-        .tab { padding: 8px 14px; font-size: 13px; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; user-select: none; }
+        .tab { padding: 8px 14px; font-size: 14px; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; user-select: none; }
         .tab.active { color: var(--cyan); border-color: var(--cyan); }
-        .info-box { background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--cyan); border-radius: var(--radius); padding: 12px 14px; margin-bottom: 12px; font-size: 12px; color: var(--muted); line-height: 1.6; }
+        .info-box { background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--cyan); border-radius: var(--radius); padding: 12px 14px; margin-bottom: 12px; font-size: 14px; color: var(--muted); line-height: 1.6; }
         .info-box strong { color: var(--text); }
         .cards-list { display: flex; flex-direction: column; gap: 8px; }
 
@@ -91,11 +91,11 @@
         .card-user { font-size: 14px; font-weight: 500; word-break: break-all; }
         .card-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
         .card-item { background: var(--surface2); border-radius: 6px; padding: 6px 8px; }
-        .card-item-label { font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: .4px; margin-bottom: 2px; }
-        .card-item-val { font-size: 12px; font-weight: 500; }
+        .card-item-label { font-size: 14px; color: var(--muted); text-transform: uppercase; letter-spacing: .4px; margin-bottom: 2px; }
+        .card-item-val { font-size: 14px; font-weight: 500; }
         .table-wrap { display: none; overflow-x: auto; }
-        table { width: 100%; border-collapse: collapse; font-size: 13px; }
-        th { color: var(--muted); font-weight: 500; text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); font-size: 10px; text-transform: uppercase; letter-spacing: .5px; white-space: nowrap; }
+        table { width: 100%; border-collapse: collapse; font-size: 14px; }
+        th { color: var(--muted); font-weight: 500; text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); font-size: 14px; text-transform: uppercase; letter-spacing: .5px; white-space: nowrap; }
         td { padding: 10px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
         tbody tr:hover td { background: var(--surface2); }
         /* highlight fila con regalo (v1.5.0) */
@@ -124,14 +124,14 @@
         .search-input::placeholder { color: var(--muted); }
         .ver-todos-btn {
             background: var(--surface2); border: 1px solid var(--border);
-            color: var(--muted); font-family: var(--font); font-size: 12px;
+            color: var(--muted); font-family: var(--font); font-size: 14px;
             padding: 9px 14px; border-radius: 20px; cursor: pointer; white-space: nowrap;
         }
         .ver-todos-btn:hover { border-color: var(--cyan); color: var(--text); }
         /* [REDISENO 2026-12] montos duales */
-        .mxn { color: var(--muted); font-weight: 400; font-size: 0.85em; white-space: nowrap; }
+        .mxn { color: var(--muted); font-weight: 400; font-size: max(14px, 0.85em); white-space: nowrap; }
 </style>
-<link rel="stylesheet" href="estilos.css?v=20261205a">
+<link rel="stylesheet" href="estilos.css?v=20261223m">
 </head>
 <body>
 <div id="token-screen">
@@ -174,7 +174,7 @@
         </div>
 
         <!-- BANNER PERIODO PARCIAL v1.5.4 -->
-        <div id="banner-periodo" style="display:none;background:rgba(255,204,0,0.1);border:1px solid #ffcc00;border-radius:8px;padding:10px 14px;margin-bottom:12px;font-size:12px;color:#ffcc00;"></div>
+        <div id="banner-periodo" style="display:none;background:rgba(255,204,0,0.1);border:1px solid var(--aviso);border-radius:8px;padding:10px 14px;margin-bottom:12px;font-size:14px;color:var(--aviso);"></div>
 
         <div class="tabs">
             <div class="tab active" onclick="filtrar('todos',this)">Todos</div>
@@ -196,7 +196,7 @@
 <div id="reglas-screen">
     <div class="reglas-card">
         <div class="reglas-title">📋 Antes de continuar, lee esto:</div>
-        <div style="font-size:13px;color:var(--muted);line-height:1.7;">
+        <div style="font-size:14px;color:var(--muted);line-height:1.7;">
             <div style="margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--border);">
                 <strong style="color:var(--cyan);display:block;margin-bottom:4px;">📅 CONTROL DE CORTES</strong>
                 Actualización de datos los días <b style="color:var(--text)">8, 15, 22, 25 y cierre de mes</b>. Es tu obligación estar pendiente en estas fechas y reportar cualquier anomalía a tiempo.
@@ -206,12 +206,12 @@
                 Los regalos se procesan y liquidan entre el <b style="color:var(--text)">día 20 y 30 del mes siguiente</b>.
             </div>
             <div style="margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--border);">
-                <strong style="color:#ffcc00;display:block;margin-bottom:4px;">⚠️ NO ACUMULABLE</strong>
+                <strong style="color:var(--aviso);display:block;margin-bottom:4px;">⚠️ NO ACUMULABLE</strong>
                 Los premios <b style="color:var(--text)">NO se acumulan entre meses</b>. Tienes 30 días tras el cierre para reclamar tu incentivo. Después de ese plazo expiran sin derecho a reclamación.
             </div>
             <div id="soporte-block" style="margin-bottom:4px;">
-                <strong style="color:#22c55e;display:block;margin-bottom:4px;">💬 SOPORTE</strong>
-                Para dudas contacta a tu agente o escribe al <a href="https://wa.me/5215659842514" target="_blank" style="color:#22c55e;font-weight:bold;text-decoration:underline;">WhatsApp General (+52 1 56 5984 2514)</a>.
+                <strong style="color:var(--ok);display:block;margin-bottom:4px;">💬 SOPORTE</strong>
+                Para dudas contacta a tu agente o escribe al <a href="https://wa.me/5215659842514" target="_blank" style="color:var(--ok);font-weight:bold;text-decoration:underline;">WhatsApp General (+52 1 56 5984 2514)</a>.
             </div>
         </div>
         <button class="reglas-btn" onclick="aceptarReglas()">Entendido — Ver mis datos ✅</button>
@@ -338,7 +338,7 @@ function renderMesButtons(periodos) {
         if (esActual) {
             const label = document.createElement('span');
             label.textContent = anio;
-            label.style.cssText = 'font-size:10px;color:var(--muted);align-self:center;flex-shrink:0;padding:0 4px;';
+            label.style.cssText = 'font-size:14px;color:var(--muted);align-self:center;flex-shrink:0;padding:0 4px;';
             container.appendChild(label);
         }
 
@@ -379,7 +379,7 @@ function renderMesButtons(periodos) {
         // Agregar etiqueta de año y botones al historicDiv
         const labelAnio = document.createElement('span');
         labelAnio.textContent = anios.filter(a => a !== anioActual).join(' / ');
-        labelAnio.style.cssText = 'font-size:10px;color:var(--muted);align-self:center;flex-shrink:0;padding:0 4px;';
+        labelAnio.style.cssText = 'font-size:14px;color:var(--muted);align-self:center;flex-shrink:0;padding:0 4px;';
         historicDiv.insertBefore(labelAnio, historicDiv.firstChild);
     }
 }
@@ -520,7 +520,7 @@ function actualizarStats() {
 function textoRegalo(paypal, coins, verPaypal = true, verCoins = true) {
     const p = verPaypal && Number(paypal) > 0 ? `PayPal ${fmtMoney(paypal)}` : null;
     const c = verCoins && Number(coins) > 0 ? `${Number(coins).toLocaleString('es-MX')} monedas` : null;
-    if (p && c) return `${p} <b>o</b> ${c} <span style="opacity:.8">(eliges una)</span>`;
+    if (p && c) return `${p} <b>o</b> ${c} <span>(eliges una)</span>`;
     return p || c || '—';
 }
 
@@ -560,8 +560,8 @@ function renderVistas() {
         if (!esCierre && esPeriodoActual) {
             bannerEl.style.display = 'block';
             bannerEl.style.background = 'rgba(255,204,0,0.08)';
-            bannerEl.style.borderColor = '#ffcc00';
-            bannerEl.style.color = '#ffcc00';
+            bannerEl.style.borderColor = 'var(--aviso)';
+            bannerEl.style.color = 'var(--aviso)';
             bannerEl.innerHTML = '⚠️ <b>Periodo en curso</b> — Estas estadísticas son un avance. Los regalos pueden cambiar al cierre del mes.';
         } else if (esCierre) {
             bannerEl.style.display = 'block';
@@ -598,7 +598,7 @@ function renderVistas() {
             </div>
             <div class="card-grid">
                 <div class="card-item"><div class="card-item-label">Días</div><div class="card-item-val">${r.dias??'—'}</div></div>
-                <div class="card-item"><div class="card-item-label">Horas</div><div class="card-item-val" style="font-size:11px">${r.duracion||'—'}</div></div>
+                <div class="card-item"><div class="card-item-label">Horas</div><div class="card-item-val" style="font-size:14px">${r.duracion||'—'}</div></div>
                 ${extras}
             </div>
         </div>`;
