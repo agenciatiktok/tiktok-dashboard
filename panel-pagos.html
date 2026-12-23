@@ -719,6 +719,7 @@ async function abrirContrato(codigo){
   document.getElementById('seccionesWrap').classList.add('hidden');
   document.getElementById('contractView').classList.remove('hidden');
   document.getElementById('contractTitle').textContent = codigo;
+  document.getElementById('tablaWrap').innerHTML = '<p class="loading">Cargando...</p>'; // la tabla anterior no se queda debajo del título nuevo
   document.getElementById('btnVolver').style.display = (ESTADO.tipo === 'admin') ? 'inline-block' : 'none';
 
   // Boton "volver a mi contrato" -- solo aplica a managers viendo un subordinado
