@@ -710,11 +710,16 @@ function volverASecciones(){
 // ================================================================
 // VISTA DE CONTRATO
 // ================================================================
+// [CAMBIO RÁPIDO 2026-12-23] si se abre otro contrato o periodo mientras carga, la respuesta vieja se descarta
+let ABRIR_N = 0, CARGA_N = 0, BUSCA_N = 0;
 async function abrirContrato(codigo){
+  const n = ++ABRIR_N; CARGA_N++;
+  const sigue = () => n === ABRIR_N;
   ESTADO.contratoAbierto = codigo;
   document.getElementById('seccionesWrap').classList.add('hidden');
   document.getElementById('contractView').classList.remove('hidden');
   document.getElementById('contractTitle').textContent = codigo;
+  document.getElementById('tablaWrap').innerHTML = '<p class="loading">Cargando...</p>'; // la tabla anterior no se queda debajo del título nuevo
   document.getElementById('btnVolver').style.display = (ESTADO.tipo === 'admin') ? 'inline-block' : 'none';
 
   // Boton "volver a mi contrato" -- solo aplica a managers viendo un subordinado
@@ -726,12 +731,13 @@ async function abrirContrato(codigo){
 
   // Pareja Nexus<->Vertex del mismo manager (ej. A002=B003 son la misma Hayaris)
   const equivalenteDe = await parDeContrato(codigo);
+  if(!sigue()) return;
   ESTADO.parActual = equivalenteDe || null;  // [NOTA B PRIMERO 2026-12-08] pareja A/B del contrato abierto
   datosAlDiaEn('datosAlDia', equivalenteDe ? undefined : ladoDeContrato(codigo)); // [V18.2] "datos al día 13" junto al periodo (sin await: si falla no pasa nada)
 
   // Nombre: RPC nombre_contrato; [PAR 2026-12-09] la B con par no tiene token propio -> nombre de su A
   const nombre = await nombreConPar(codigo, equivalenteDe);
-  if(ESTADO.contratoAbierto !== codigo) return;
+  if(!sigue()) return;
   if(nombre) document.getElementById('contractTitle').textContent = `${codigo} — ${nombre}`;
 
   // Subordinados: contratos que le reportan/transfieren a este o a su par (jerarquia_contratos).
@@ -740,10 +746,12 @@ async function abrirContrato(codigo){
   try{
     const codigosABuscar = equivalenteDe ? [codigo, equivalenteDe] : [codigo];
     const { data: subs, error: errSubs } = await sb.rpc('datos_subordinados', { p_token: ESTADO.token, p_codigos: codigosABuscar }); // [V17b 2026-12-12]
+    if(!sigue()) return;
     ESTADO.subordinadosActuales = ((!errSubs && subs) ? subs : []).filter(x => x.contrato !== codigo && x.contrato !== equivalenteDe);
-  }catch(e){ ESTADO.subordinadosActuales = []; }
+  }catch(e){ if(!sigue()) return; ESTADO.subordinadosActuales = []; }
 
   const periodos = await obtenerPeriodosDeContrato(codigo);
+  if(!sigue()) return;
   const select = document.getElementById('periodoSelect');
 
   if(periodos.length === 0){
@@ -909,6 +917,7 @@ async function obtenerPeriodosDeContrato(codigo){
 }
 
 async function cargarPeriodo(periodo){
+  const n = ++CARGA_N, contrato = ESTADO.contratoAbierto;
   ESTADO.periodoActual = periodo;
   const wrap = document.getElementById('tablaWrap');
   wrap.innerHTML = '<p class="loading">Cargando...</p>';
@@ -917,14 +926,14 @@ async function cargarPeriodo(periodo){
     // 1) Filas crudas del periodo (dias/horas/diamantes/pagado)
     // [V16 2026-12-10] antes: usuarios_tiktok directo (fecha_periodo y luego fecha_datos; hoy son iguales)
     const data = await rpcTodo('datos_jugadores_contrato',
-      { p_token: ESTADO.token, p_contrato: ESTADO.contratoAbierto, p_periodo: periodo });
+      { p_token: ESTADO.token, p_contrato: contrato, p_periodo: periodo });
 
     // 2) Sueldo del CONTRATO (manager) este periodo — resumen_contratos completo
     let resumenContrato = null;
     try{
       // [V16 2026-12-10] antes: resumen_contratos directo
       const { data: resumen, error: errResumen } = await sb.rpc('datos_resumen_contratos',
-        { p_token: ESTADO.token, p_contratos: [ESTADO.contratoAbierto], p_periodo: periodo });
+        { p_token: ESTADO.token, p_contratos: [contrato], p_periodo: periodo });
       if(!errResumen && resumen && resumen.length){
         resumenContrato = resumen[0];
       }
@@ -935,11 +944,11 @@ async function cargarPeriodo(periodo){
     //    - A-series (Nexus): se sube a reportes_contratos (confirmado en codigo real
     //      de 12_notas_HIBRIDO_MEVAK.py linea 254), usuarios_tiktok siempre queda en 0 para Nexus
     let incentivoPorUsuario = {};
-    if(!esSerieB(ESTADO.contratoAbierto)){
+    if(!esSerieB(contrato)){
       try{
         // [V16 2026-12-10] antes: reportes_contratos directo
         const rep = await rpcTodo('datos_reportes_contrato',
-          { p_token: ESTADO.token, p_contrato: ESTADO.contratoAbierto, p_periodos: [periodo] });
+          { p_token: ESTADO.token, p_contrato: contrato, p_periodos: [periodo] });
         (rep||[]).forEach(r => { incentivoPorUsuario[r.usuario] = r; });
       }catch(e){ /* silencioso */ }
     }
@@ -948,8 +957,10 @@ async function cargarPeriodo(periodo){
     //    nombre conocido de ese id_tiktok en cualquier otro periodo
     const fallbackUsuarios = await resolverUsuariosFaltantes(data || []);
 
+    if(n !== CARGA_N) return;
     renderTablaUsuarios(data || [], periodo, resumenContrato, fallbackUsuarios, incentivoPorUsuario);
   }catch(e){
+    if(n !== CARGA_N) return;
     wrap.innerHTML = `<div class="errBox">⚠️ Error cargando el periodo: ${e.message}</div>`;
   }
 }
@@ -2031,6 +2042,7 @@ document.addEventListener('click', (e) => {
 });
 
 async function buscarUsuario(q){
+  const n = ++BUSCA_N;
   const resultsBox = document.getElementById('searchResults');
   resultsBox.classList.remove('hidden');
   resultsBox.innerHTML = '<div class="searchItem loading">Buscando...</div>';
@@ -2045,6 +2057,7 @@ async function buscarUsuario(q){
     const data = (ESTADO.tipo !== 'admin' && ESTADO.contrato)
       ? (encontrados || []).filter(r => r.contrato === ESTADO.contrato || (parMio && r.contrato === parMio))
       : (encontrados || []);
+    if(n !== BUSCA_N) return;
 
     if(!data || data.length === 0){
       resultsBox.innerHTML = '<div class="searchItem">Sin resultados.</div>';
@@ -2070,6 +2083,7 @@ async function buscarUsuario(q){
     })))
     // Ocultar jugadores dados de baja: sin ninguna fila dentro de la ventana de actividad reciente
     .filter(it => !ESTADO.fechaCorteBajas || periodoKeyDe(it.row) >= ESTADO.fechaCorteBajas);
+    if(n !== BUSCA_N) return;
 
     if(items.length === 0){
       resultsBox.innerHTML = '<div class="searchItem">Sin resultados activos (puede que el ID/usuario ya esté dado de baja).</div>';
@@ -2087,6 +2101,7 @@ async function buscarUsuario(q){
     `).join('');
 
   }catch(e){
+    if(n !== BUSCA_N) return;
     resultsBox.innerHTML = `<div class="searchItem">⚠️ Error buscando: ${e.message}</div>`;
   }
 }
@@ -2098,6 +2113,7 @@ async function seleccionarDeBusqueda(sel){
   ESTADO.mesActual = sel.periodo ? String(sel.periodo).slice(0, 7) : ESTADO.mesActual; // [REDISENO 2026-12]
   // [BUSCADOR 2026-12-23] admin y manager: se abre el contrato donde está el jugador, no el que esté abierto
   await abrirContrato(sel.contrato);
+  if(ESTADO.contratoAbierto !== sel.contrato) return; // abrió otro mientras cargaba
   // seleccionar el periodo donde efectivamente se encontró (puede no ser el más reciente)
   const select = document.getElementById('periodoSelect');
   if([...select.options].some(o => o.value === sel.periodo) && ESTADO.periodoActual !== sel.periodo){
