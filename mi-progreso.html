@@ -818,7 +818,9 @@ function renderCards() {
                     const diamMin = umbral ? (umbral.diamantes || 0) : 0;
                     const diamTxt = diamMin > 0 ? ` / ${diamMin.toLocaleString('es-MX')} 💎` : '';
                     if (esCierre) {
-                        notaMinimo = umbral
+                        // [V48 2026-12-23] la meta mostrada es la de HOY; si ese mes ya la pasaba y aun así no cumplió, su regla era otra: sin números
+                        const pasaMetaDeHoy = !!umbral && (f.dias || 0) >= umbral.dias && horasDecimal >= umbral.horas && diamantes >= diamMin;
+                        notaMinimo = (umbral && !pasaMetaDeHoy)
                             ? `<div style="margin-top:8px;font-size:11px;color:var(--red-t);">❌ No alcanzó el mínimo de ${umbral.dias} días / ${umbral.horas} horas${diamTxt} este mes.</div>`
                             : `<div style="margin-top:8px;font-size:11px;color:var(--red-t);">❌ No alcanzó el mínimo de su contrato este mes.</div>`;
                     } else if (umbral) {
