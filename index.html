@@ -392,41 +392,46 @@ async function obtenerColumnasOcultas() {
         .map(r => r.columna?.toLowerCase());
 }
 
+// [CORTE POR LADO 2026-12-23] Nexus (A) y Vertex (B) cortan en fechas distintas: por mes se guarda
+// el último corte de CADA contrato (igual que panel-pagos). El botón del mes lleva la fecha más nueva.
+// Fechas como texto YYYY-MM-DD: con toISOString() se recorrían un día desde España.
+let periodoActivo = null;
+let cortesPorMes = {}; // { '2026-12': { A001: '2026-12-18', B002: '2026-12-17' } }
 async function obtenerPeriodos() {
     const contratos = contratoEquiv ? [contrato, contratoEquiv] : [contrato];
-    let todas = new Set();
+    cortesPorMes = {};
     for (const c of contratos) {
         // [V16 2026-12-10] antes: from('usuarios_tiktok') directo
         try {
             const filas = await rpcTodo('datos_periodos_contrato', { p_token: tokenContrato, p_contrato: c });
-            filas.forEach(r => { if(r.fecha_datos) todas.add(r.fecha_datos); });
+            filas.forEach(r => {
+                if (!r.fecha_datos) return;
+                const f = String(r.fecha_datos).slice(0, 10), mes = f.slice(0, 7);
+                if (!cortesPorMes[mes]) cortesPorMes[mes] = {};
+                if (!cortesPorMes[mes][c] || f > cortesPorMes[mes][c]) cortesPorMes[mes][c] = f;
+            });
         } catch (e) { console.error('periodos de', c, e); }
     }
-    return filtrarFechasInteligente([...todas]);
+    return Object.values(cortesPorMes).map(x => Object.values(x).sort().pop()).sort().reverse();
 }
+const cortesDe = periodo => cortesPorMes[String(periodo).slice(0, 7)] || {};
+const esFinDeMes = f => { const [y, m, d] = f.split('-').map(Number); return d === new Date(y, m, 0).getDate(); };
 
-function filtrarFechasInteligente(fechas) {
-    if (!fechas.length) return [];
-    const porMes = {};
-    fechas.forEach(f => {
-        const d = new Date(f+'T00:00:00');
-        const k = `${d.getFullYear()}-${d.getMonth()}`;
-        if (!porMes[k]) porMes[k] = [];
-        porMes[k].push(d);
-    });
-    const result = [];
-    Object.values(porMes).forEach(arr => {
-        arr.sort((a,b)=>b-a);
-        const ultimo = new Date(arr[0].getFullYear(), arr[0].getMonth()+1, 0).getDate();
-        const cierre = arr.find(d => d.getDate() === ultimo);
-        result.push(cierre || arr[0]);
-    });
-    result.sort((a,b)=>b-a);
-    return result.map(d => d.toISOString().split('T')[0]);
+// Contrato con par: las dos fechas ("Nexus al 18 · Vertex al 17"). Sin par: la fecha de siempre.
+function textoCorte(periodo) {
+    if (!contratoEquiv) return formatFecha(periodo);
+    const cortes = cortesDe(periodo), [y, m] = periodo.split('-').map(Number);
+    const lado = (nombre, letra) => {
+        const c = [contrato, contratoEquiv].find(x => x.startsWith(letra));
+        return `${nombre} ${cortes[c] ? 'al ' + Number(cortes[c].slice(8)) : 'sin datos'}`;
+    };
+    return `${MESES[m - 1]} ${y} · ${lado('Nexus', 'A')} · ${lado('Vertex', 'B')}`;
 }
 
 async function cargarDatos(periodo) {
-    document.getElementById('header-sub').textContent = formatFecha(periodo);
+    periodoActivo = periodo;
+    const cortes = cortesDe(periodo); // [CORTE POR LADO 2026-12-23]
+    document.getElementById('header-sub').textContent = textoCorte(periodo);
     const msg = '<div class="center-msg"><span class="spinner"></span> Cargando datos...</div>';
     document.getElementById('cards-container').innerHTML = msg;
     document.getElementById('tabla-container').innerHTML = msg;
@@ -435,9 +440,10 @@ async function cargarDatos(periodo) {
     let baseRows = [];
 
     for (const c of contratos) {
+        if (!cortes[c]) continue; // ese lado no tiene datos este mes
         // [V16 2026-12-10] antes: from('usuarios_tiktok') directo
         try {
-            const filas = await rpcTodo('datos_jugadores_contrato', { p_token: tokenContrato, p_contrato: c, p_periodo: periodo });
+            const filas = await rpcTodo('datos_jugadores_contrato', { p_token: tokenContrato, p_contrato: c, p_periodo: cortes[c] });
             baseRows = baseRows.concat(filas);
         } catch (e) { console.error('jugadores de', c, e); }
     }
@@ -446,15 +452,18 @@ async function cargarDatos(periodo) {
     let reportesMap = {};
 
     for (const c of contratosA) {
+        if (!cortes[c]) continue;
         // [V16 2026-12-10] antes: from('reportes_contratos') directo
         try {
-            const reps = await rpcTodo('datos_reportes_contrato', { p_token: tokenContrato, p_contrato: c, p_periodos: [periodo] });
+            const reps = await rpcTodo('datos_reportes_contrato', { p_token: tokenContrato, p_contrato: c, p_periodos: [cortes[c]] });
             reps.forEach(r => { reportesMap[r.usuario] = r; });
         } catch (e) { console.error('reportes de', c, e); }
     }
 
+    if (periodoActivo !== periodo) return; // ya eligió otro mes mientras cargaba
     todosLosDatos = baseRows.map(r => {
-        const rep = reportesMap[r.usuario];
+        // Vertex (B) no usa reportes_contratos: no se cruza (igual que mi-progreso)
+        const rep = String(r.contrato || '').startsWith('B') ? null : reportesMap[r.usuario];
         return {
             ...r,
             paypal_bruto:      rep ? parseFloat(rep.paypal_bruto||0)      : parseFloat(r.paypal_bruto||0),
@@ -544,9 +553,10 @@ function renderVistas() {
     // v1.5.4: banner siempre visible — mensaje distinto según periodo
     const bannerEl = document.getElementById('banner-periodo');
     if (bannerEl) {
-        const fd = rows.length > 0 ? (rows[0].fecha_datos || '') : '';
-        const esCierre = fd ? (()=>{const d=new Date(fd+'T00:00:00');return d.getDate()===new Date(d.getFullYear(),d.getMonth()+1,0).getDate();})() : false;
-        const esPeriodoActual = fd === periodosDisponibles[0];
+        // [CORTE POR LADO 2026-12-23] cerrado solo si TODOS los lados con datos ya cortaron a fin de mes
+        const fechas = Object.values(cortesDe(periodoActivo || ''));
+        const esCierre = fechas.length > 0 && fechas.every(esFinDeMes);
+        const esPeriodoActual = periodoActivo === periodosDisponibles[0];
         if (!esCierre && esPeriodoActual) {
             bannerEl.style.display = 'block';
             bannerEl.style.background = 'rgba(255,204,0,0.08)';
