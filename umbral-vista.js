@@ -132,6 +132,13 @@ table.umb .tag{font-size:10px;padding:1px 5px;border-radius:6px;border:1px solid
   function txt(c){ return c.n + (c.n === 1 ? ' jugador' : ' jugadores') + ' · ✅ ' + c.ok + ' · ❌ ' + c.bad + (c.open ? ' · ⏳ ' + c.open : ''); }
 
   // opts: { meses: 'ultimo' | 'todos' }
+  // Nombre adicional a un lado del usuario; solo si la página lo manda y es distinto del usuario
+  function apodoDe(j, opts){
+    const n = String((opts.apodos || {})[j.id] || '').trim();
+    const igual = n.replace(/^@/, '').toLowerCase() === String(j.u).replace(/^@/, '').toLowerCase();
+    return n && !igual ? ' <span class="apx">' + esc(n) + '</span>' : '';
+  }
+
   function render(el, data, jugs, opts){
     opts = opts || {};
     const todos = (data.meses || []).slice().sort();
@@ -160,7 +167,7 @@ table.umb .tag{font-size:10px;padding:1px 5px;border-radius:6px;border:1px solid
       const nn = j => { const m = (j.m||{})[ult]; return m && m.n != null ? m.n : -1; };
       const js = x.jugadores.slice().sort((a,b) => dd(b) - dd(a) || nn(b) - nn(a) || String(a.u).localeCompare(String(b.u)));
       for (const j of js) {
-        r += '<tr' + (esAg ? ' class="ag"' : '') + '><td class="u" title="' + esc(j.id) + '">' + esc(j.u) + (j.p ? '' : ' <span class="tag">no presente</span>') + '</td>' +
+        r += '<tr' + (esAg ? ' class="ag"' : '') + '><td class="u" title="' + esc(j.id) + '">' + esc(j.u) + apodoDe(j, opts) + (j.p ? '' : ' <span class="tag">no presente</span>') + '</td>' +
           '<td class="k c" title="' + esc(j.s + ' · ' + j.c) + '">' + esc(j.ag || '—') + '</td>' +
           meses.map(k => celda((j.m||{})[k])).join('') +
           (opts.meses === 'todos'

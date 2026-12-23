@@ -87,3 +87,15 @@ body.light .badge-parcial{color:var(--vx-warning);}
 @media (min-width:1100px){ /* solo si sobra margen a los lados, para no tapar texto */
   #app:has(.header .logo)::after{content:""; position:fixed; left:40px; bottom:0; width:21vh; height:66vh; background:url(logos/colitas.svg?v=20261223a) left bottom/contain no-repeat; z-index:-1; pointer-events:none;}
 }
+
+/* ---------- Página de operador (batallas-operador) ---------- */
+#app header > .top > div:first-child::before{content:""; display:inline-block; width:160px; height:30px; margin-right:10px; vertical-align:middle; background:url(logos/logo-horizontal-oscuro.svg?v=20261223a) left center/contain no-repeat;}
+@media (max-width:760px){
+  #app header:has(> .top){display:flex;}
+  #app header > .top{flex:1; min-width:0;}
+  #app header > .top > div:first-child::before{width:34px; height:28px; margin-right:6px; background-image:url(logos/isotipo.svg?v=20261223a);}
+  #app header:has(.vxBurger) .tabs, #app header:has(.vxBurger) #btnSalir{display:none;} /* viven en el menú */
+}
+@media (min-width:1500px){ /* colitas solo si sobra margen a los lados */
+  #app:has(header > .top)::after{content:""; position:fixed; left:24px; bottom:0; width:min(21vh, calc(50vw - 600px)); height:66vh; background:url(logos/colitas.svg?v=20261223a) left bottom/contain no-repeat; z-index:-1; pointer-events:none;}
+}
