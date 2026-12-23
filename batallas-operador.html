@@ -20,7 +20,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="comun.js?v=20261223f"></script>
 <script src="hora-ampm.js?v=20261212a"></script>
-<script src="umbral-vista.js?v=20261223h"></script>
+<script src="umbral-vista.js?v=20261223i"></script>
 <script src="atras.js?v=20261223d"></script>
 <style>
 :root{--bg:#0a0a0a;--surface:#141414;--surface2:#1e1e1e;--border:rgba(255,255,255,.16);--text:#fff;--muted:#b5b5b5;
@@ -688,7 +688,7 @@ async function pintarJugadores(){
   // [2026-12-23] a un lado del usuario: solo el apodo de TikTok (el nombre de la ficha es para batallas)
   if(!JUGS.length){ try{ JUGS=await rpc('batallas_jugadores')||[]; }catch(e){ console.error('apodos:',e); } }
   const apodos={}; JUGS.forEach(j=>{ const n=j.apodo; if(n) apodos[j.id_tiktok]=n; });
-  UmbralVista.render(el, UMB, js, {meses:'ultimo', apodos, orden:'asc'});
+  UmbralVista.render(el, UMB, js, {meses:'ultimo', apodos, orden:'asc', filtro:true});
 }
 
 /* ---------------- Navegación ---------------- */

@@ -35,6 +35,10 @@ table.umb td.nd{color:var(--muted);text-align:center}
 table.umb td.n{text-align:right}
 table.umb td.falta{color:#ffd400;font-weight:700;text-align:center}
 table.umb td.listo{color:var(--cyan,#25f4ee);font-weight:700;text-align:center}
+.umbf{display:flex;flex-wrap:wrap;gap:8px;padding:10px 0;position:sticky;left:0}
+.umbf button{font:inherit;font-size:17px;font-weight:700;padding:10px 14px;border-radius:10px;border:2px solid var(--muted,#888);background:transparent;color:inherit;cursor:pointer}
+.umbf button[aria-pressed="true"]{border:3px solid var(--cyan,#25f4ee);color:var(--cyan,#25f4ee);text-decoration:underline}
+.umbf button[aria-pressed="true"]::before{content:"● "}
 table.umb tr.gh td{background:#1d2b2b;border-top:2px solid #00f2ea;padding:10px;position:sticky;left:0}
 table.umb .gn{font-size:15px;font-weight:700;color:#fff}
 table.umb .gc{font-size:12px;color:#00f2ea;margin-left:6px;font-weight:700}
@@ -66,12 +70,17 @@ table.umb .tag{font-size:10px;padding:1px 5px;border-radius:6px;border:1px solid
     if (x.c === true) return '<td class="m ok">✅ ' + t + '</td>';
     return '<td class="m bad">❌ ' + t + '</td>';
   }
+  // Ya llego a su minimo: misma regla para "✅ Listo" y para los botones
+  function yaListo(x){
+    if (x && x.c === true) return true;
+    return !!x && x.d != null && x.n != null && x.ud != null && x.un != null && x.d >= x.ud && x.n >= x.un;
+  }
+  let FILTRO = 'faltan';   // botones del operador: faltan | listos | todos
   function faltan(x){
     const listo = '<td class="listo">✅ Listo</td>';
-    if (x && x.c === true) return listo;
+    if (yaListo(x)) return listo;
     if (!x || x.d == null || x.n == null || x.ud == null || x.un == null) return '<td class="k">—</td>';
     const fd = Math.max(0, x.ud - x.d), fm = Math.max(0, x.un - x.n);
-    if (!fd && !fm) return listo;
     return '<td class="falta">' + (fd ? fd + 'd' : '') + (fd && fm ? ' / ' : '') + (fm ? hm(fm) : '') + '</td>';
   }
 
@@ -148,8 +157,18 @@ table.umb .tag{font-size:10px;padding:1px 5px;border-radius:6px;border:1px solid
     const ult = todos[todos.length - 1];
     const meses = opts.meses === 'todos' ? todos.slice().reverse() : (ult ? [ult] : []);
     const conFalta = opts.meses !== 'todos' && estadoMes(data).abierto;  // 'Le falta' solo sirve con el mes abierto
-    if (!jugs.length) { el.innerHTML = '<div class="vacio">Sin resultados</div>'; return; }
-    const nodos = arbol(data, jugs);
+    // [2026-12-23] opts.filtro (operador): Les falta / Ya cumplieron / Todos. Sin dato cuenta como "Les falta".
+    let barra = '';
+    const conectar = () => el.querySelectorAll('.umbf button').forEach(b => b.onclick = () => { FILTRO = b.dataset.f; render(el, data, jugs, opts); el.scrollTop = 0; });
+    let lista = jugs;
+    if (opts.filtro && conFalta && jugs.length) {
+      const listos = jugs.filter(j => yaListo((j.m||{})[ult])), faltanL = jugs.filter(j => !yaListo((j.m||{})[ult]));
+      barra = '<div class="umbf">' + [['faltan','⏳ Les falta',faltanL],['listos','✅ Ya cumplieron',listos],['todos','👥 Todos',jugs]]
+        .map(b => '<button type="button" data-f="' + b[0] + '" aria-pressed="' + (FILTRO === b[0]) + '">' + b[1] + ' (' + b[2].length + ')</button>').join('') + '</div>';
+      lista = FILTRO === 'listos' ? listos : FILTRO === 'faltan' ? faltanL : jugs;
+    }
+    if (!lista.length) { el.innerHTML = barra + '<div class="vacio">' + (barra ? 'Nadie en esta lista' : 'Sin resultados') + '</div>'; conectar(); return; }
+    const nodos = arbol(data, lista);
     const full = arbol(data, data.jugadores || []);   // conteo real de agentes aunque haya filtro
     const nAg = n => ((full.get(n) || {}).hijos || []).filter(k => red(k).length > 0).length;
     const ncol = 2 + meses.length + (opts.meses === 'todos' ? 3 : (conFalta ? 1 : 0));
@@ -210,7 +229,8 @@ table.umb .tag{font-size:10px;padding:1px 5px;border-radius:6px;border:1px solid
       h += '<tbody><tr class="sec"><td colspan="' + ncol + '">INDEPENDIENTES (no dependen de nadie)</td></tr></tbody>';
       for (const x of indeps) { h += cab(x, 'indep', ' <span class="rol i">INDEPENDIENTE</span>'); h += filas(x, false); }
     }
-    el.innerHTML = h + '</table>';
+    el.innerHTML = barra + h + '</table>';
+    conectar();
   }
 
   // Lista para los <select> de contrato, en el mismo orden que la tabla
