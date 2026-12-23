@@ -7,7 +7,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script>window.CINTA_DIFERIDA = true; // [V19b 2026-12-14] el jugador no ve la cinta de corte aquí (no se sabe su lado)</script>
     <script src="comun.js?v=20261223f"></script>
-    <script src="atras.js?v=20261223d"></script>
+    <script src="atras.js?v=20261223m"></script>
     <script src="marca-b.js?v=20261223j"></script>
     <style>
         :root {
@@ -28,28 +28,28 @@
         body { background: var(--bg); color: var(--text); font-family: var(--font); font-size: 14px; min-height: 100vh; transition: background .2s, color .2s; }
         .main { max-width: 640px; margin: 0 auto; padding: 14px 12px 40px; }
         .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; margin-bottom: 12px; }
-        .card-title { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; margin-bottom: 10px; }
-        .nota { font-size: 12px; color: var(--muted); line-height: 1.5; }
-        a.volver { color: var(--cyan); font-size: 12px; text-decoration: underline; }
+        .card-title { font-size: 14px; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; margin-bottom: 10px; }
+        .nota { font-size: 14px; color: var(--muted); line-height: 1.5; }
+        a.volver { color: var(--cyan); font-size: 14px; text-decoration: underline; }
 
         .cupos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
         .cupo { background: var(--surface2); border-radius: 6px; padding: 8px; text-align: center; }
         .cupo-n { font-size: 18px; font-weight: 700; }
-        .cupo-l { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .4px; margin-top: 2px; }
+        .cupo-l { font-size: 14px; color: var(--muted); text-transform: uppercase; letter-spacing: .4px; margin-top: 2px; }
         .cupo.lleno { outline: 2px solid var(--red-t); }
         .cupo.lleno .cupo-n { color: var(--red-t); }
 
-        label { display: block; font-size: 12px; color: var(--muted); margin: 10px 0 4px; }
+        label { display: block; font-size: 14px; color: var(--muted); margin: 10px 0 4px; }
         input, select, textarea { width: 100%; background: var(--surface2); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 10px; font-size: 15px; font-family: var(--font); }
         textarea { resize: vertical; min-height: 64px; }
-        input:focus, select:focus, textarea:focus, button:focus-visible { outline: 2px solid #ffcc00; outline-offset: 1px; }
+        input:focus, select:focus, textarea:focus, button:focus-visible { outline: 2px solid var(--aviso); outline-offset: 1px; }
         .fila2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
         .btn { display: block; width: 100%; margin-top: 14px; background: var(--cyan); color: #000; border: 0; border-radius: 8px; padding: 12px; font-size: 15px; font-weight: 700; cursor: pointer; }
         .btn:disabled { opacity: .45; cursor: not-allowed; }
-        .btn-sec { background: var(--surface2); color: var(--text); border: 1px solid var(--border); font-weight: 500; margin-top: 0; padding: 8px 12px; font-size: 13px; width: auto; display: inline-block; }
-        .btn-peligro { background: var(--red-t); color: #fff; margin-top: 0; padding: 8px 12px; font-size: 13px; width: auto; display: inline-block; }
+        .btn-sec { background: var(--surface2); color: var(--text); border: 1px solid var(--border); font-weight: 500; margin-top: 0; padding: 8px 12px; font-size: 14px; width: auto; display: inline-block; }
+        .btn-peligro { background: var(--red-t); color: #fff; margin-top: 0; padding: 8px 12px; font-size: 14px; width: auto; display: inline-block; }
 
-        .aviso { border-radius: 8px; padding: 10px 12px; margin-top: 12px; font-size: 13px; line-height: 1.5; }
+        .aviso { border-radius: 8px; padding: 10px 12px; margin-top: 12px; font-size: 14px; line-height: 1.5; }
         .aviso.ok { background: var(--green); color: var(--green-t); border: 1px solid var(--green-t); }
         .aviso.error { background: var(--red); color: var(--red-t); border: 1px solid var(--red-t); }
         .aviso.info { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
@@ -58,17 +58,18 @@
         .bat.activa { border-left: 3px solid var(--cyan); }
         .bat-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
         .bat-fecha { font-size: 14px; font-weight: 600; }
-        .bat-hora { font-size: 13px; margin-top: 2px; }
-        .bat-sub { font-size: 12px; color: var(--muted); margin-top: 3px; line-height: 1.5; }
-        .badge { font-size: 11px; padding: 3px 9px; border-radius: 12px; font-weight: 600; white-space: nowrap; background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+        .bat-hora { font-size: 14px; margin-top: 2px; }
+        .bat-sub { font-size: 14px; color: var(--muted); margin-top: 3px; line-height: 1.5; }
+        .badge { font-size: 14px; padding: 3px 9px; border-radius: 12px; font-weight: 600; white-space: nowrap; background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
         .badge.ok { background: var(--green); color: var(--green-t); border-color: var(--green-t); }
         .badge.mal { background: var(--red); color: var(--red-t); border-color: var(--red-t); }
-        .badge.aviso-b { background: rgba(255,204,0,0.12); color: #ffcc00; border-color: #ffcc00; }
+        .badge.aviso-b { background: rgba(255,204,0,0.12); color: var(--aviso); border-color: var(--aviso); }
         .acciones { margin-top: 10px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-        .titulo-seccion { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; margin: 16px 2px 8px; }
-        details > summary { cursor: pointer; font-size: 12px; color: var(--muted); margin: 14px 2px 8px; }
+        .titulo-seccion { font-size: 14px; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; margin: 16px 2px 8px; }
+        details > summary { cursor: pointer; font-size: 14px; color: var(--muted); margin: 14px 2px 8px; }
+        body:not(.light) .aviso.error, body:not(.light) .cupo.lleno .cupo-n { color: #ff7a70; }
     </style>
-    <link rel="stylesheet" href="estilos.css?v=20261205a">
+    <link rel="stylesheet" href="estilos.css?v=20261223m">
 </head>
 <body>
 <div id="msg-screen" style="display:none"><div class="center-msg" id="msg-texto"></div></div>

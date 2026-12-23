@@ -68,11 +68,23 @@
     capas.push(c); sinVentana = salir;
   }
 
+  // [2026-12-23] "← Volver" (Mis datos y Mis batallas): pregunta si hay algo sin guardar, igual que el menú ☰
+  let saliendo = false; // ya dijo que sí: no preguntar dos veces
+  window.addEventListener('pageshow', () => { saliendo = false; });
+  document.addEventListener('click', e => {
+    if (e.target.closest && e.target.closest('#volver') && !window.Atras.puedeSalir()) e.preventDefault();
+  }, true);
+
   window.Atras = {
     capa(c){ capas.push(c); },
     formulario,
     // [MARCA] antes de salir por el menú ☰: si hay algo escrito sin guardar, pregunta
-    puedeSalir(){ return !capas.some(c => c.pagina && c.sucio) || window.confirm('Tienes cambios sin guardar. ¿Salir y perderlos?'); },
+    puedeSalir(){
+      if (saliendo || !capas.some(c => c.pagina && c.sucio)) return true;
+      return saliendo = window.confirm('Tienes cambios sin guardar. ¿Salir y perderlos?');
+    },
+    // [2026-12-23] botón "Cancelar" de una ventana con formulario: mismo aviso que Escape. true = ya se puede cerrar
+    cancelar(form){ const c = capas.find(x => x.form === form && abiertas().includes(x)); return !c || cerrar(c); },
     limpio(){ for (const c of capas) if (c.pagina) c.sucio = false; sync(); } // ya se guardó
   };
 })();

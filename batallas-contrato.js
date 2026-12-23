@@ -114,9 +114,10 @@ body:has(#bcView:not(.hidden)) #btnMoneda{display:none} /* aquí no hay montos y
     </div><div id="bcToast"></div>`;
     document.body.appendChild(v);
     if (window.HoraAMPM) HoraAMPM.montar('bcHora');   // [FIX 2026-12-09] AM/PM en celulares
-    $('bcCerrar').onclick = () => v.classList.add('hidden');
+    const sePuede = () => !window.Atras || !Atras.cancelar || Atras.cancelar('bcForm'); // [2026-12-23] pregunta si hay algo sin guardar
+    $('bcCerrar').onclick = () => { if (sePuede()) v.classList.add('hidden'); };
     $('bcNueva').onclick = abrirNueva;
-    $('bcCancelarForm').onclick = () => $('bcForm').classList.add('hidden');
+    $('bcCancelarForm').onclick = () => { if (sePuede()) $('bcForm').classList.add('hidden'); };
     $('bcGuardar').onclick = guardar;
     // [2026-12-10] el error se ve completo y la pantalla se mueve hasta el (celular)
     new MutationObserver(() => { const e=$('bcErr'); if(e.textContent) e.scrollIntoView({block:'center', behavior:'smooth'}); })

@@ -7,7 +7,7 @@
 <title>PAGOS</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="comun.js?v=20261223f"></script>
-<script src="atras.js?v=20261223d"></script>
+<script src="atras.js?v=20261223m"></script>
 <script src="marca-b.js?v=20261223j"></script>
 <style>
   :root{
@@ -1743,8 +1743,9 @@ async function toggleMatrizMultiMes(contrato){
       const celdas = periodosAsc.map(p => {
         const d = pivot[id].datos[p];
         if(!d) return `<td class="smallNote">—</td>`;
-        // [2026-12-23] ícono además del color; el mes en curso sin cumplir es ⏳, no ❌
-        const enCurso = !d.cumpleReal && String(p).slice(0, 7) === hoyMerida().slice(0, 7);
+        // [2026-12-23] ícono además del color; ⏳ = corte más nuevo que aún no es fin de mes
+        const [aa, mm, dd] = String(p).slice(0, 10).split('-').map(Number);
+        const enCurso = !d.cumpleReal && p === periodos[0] && dd !== new Date(aa, mm, 0).getDate();
         const color = d.cumpleReal ? 'var(--green)' : (enCurso ? 'var(--white)' : 'var(--red)');
         return `<td style="color:${color}; font-weight:bold;">${d.cumpleReal ? '✅' : (enCurso ? '⏳' : '❌')} ${d.dias ?? 0}d / ${formatDuracionTexto(d)}</td>`;
       }).join('');
@@ -2110,6 +2111,6 @@ async function seleccionarDeBusqueda(sel){
 </script>
 <script src="hora-ampm.js?v=20261223k"></script>
 <script src="mi-equipo.js?v=20261215b"></script>
-<script src="batallas-contrato.js?v=20261223k"></script>
+<script src="batallas-contrato.js?v=20261223m"></script>
 </body>
 </html>

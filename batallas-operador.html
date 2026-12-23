@@ -21,7 +21,7 @@
 <script src="comun.js?v=20261223f"></script>
 <script src="hora-ampm.js?v=20261223k"></script>
 <script src="umbral-vista.js?v=20261223i"></script>
-<script src="atras.js?v=20261223d"></script>
+<script src="atras.js?v=20261223m"></script>
 <style>
 :root{--bg:#0a0a0a;--surface:#141414;--surface2:#1e1e1e;--border:rgba(255,255,255,.16);--text:#fff;--muted:#b5b5b5;
 --cyan:#00f2ea;--pink:#fe2c55;--ok:#25f4ee;--bad:#ff8a9b;--warn:#ffd400;--radius:10px;
@@ -480,7 +480,8 @@ async function abrirEditar(id){
   $('bNotas').value=b.notas||'';$('bEst').value=b.estatus;
   nomBtns();$('mBat').classList.add('on');
 }
-$('mBatNo').onclick=()=>$('mBat').classList.remove('on');
+const cancelarVentana=id=>{ if(!window.Atras||!Atras.cancelar||Atras.cancelar(id)) $(id).classList.remove('on'); }; // [2026-12-23] pregunta si hay algo sin guardar
+$('mBatNo').onclick=()=>cancelarVentana('mBat');
 $('mBatOk').onclick=async()=>{
   if($('mBatOk').disabled) return;
   $('mBatErr').textContent='';
@@ -658,7 +659,7 @@ $('bNomJ').onclick=()=>nomAbrir(jugadorActual());
 $('bNomR').onclick=()=>nomAbrir(idRivalAg());
 $('nomOk').onclick=nomOkClic;
 $('nomTk').onclick=()=>nomGuardar('');
-$('nomNo').onclick=()=>$('mNom').classList.remove('on');
+$('nomNo').onclick=()=>cancelarVentana('mNom');
 $('nomTxt').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();nomOkClic();}});
 
 /* ---------------- Jugadores ----------------

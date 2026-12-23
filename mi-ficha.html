@@ -7,7 +7,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script>window.CINTA_DIFERIDA = true; // [V20A 2026-12-14] aquí no se muestra la cinta de corte</script>
     <script src="comun.js?v=20261223f"></script>
-    <script src="atras.js?v=20261223d"></script>
+    <script src="atras.js?v=20261223m"></script>
     <script src="marca-b.js?v=20261223j"></script>
     <style>
         :root {
@@ -28,45 +28,45 @@
         body { background: var(--bg); color: var(--text); font-family: var(--font); font-size: 14px; min-height: 100vh; transition: background .2s, color .2s; }
         .main { max-width: 640px; margin: 0 auto; padding: 14px 12px 40px; }
         .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; margin-bottom: 12px; }
-        .card-title { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; margin-bottom: 10px; }
-        .nota { font-size: 12px; color: var(--muted); line-height: 1.5; }
-        a.volver { color: var(--cyan); font-size: 12px; text-decoration: underline; }
+        .card-title { font-size: 14px; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; margin-bottom: 10px; }
+        .nota { font-size: 14px; color: var(--muted); line-height: 1.5; }
+        a.volver { color: var(--cyan); font-size: 14px; text-decoration: underline; }
         .dato { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
         .dato:last-child { border-bottom: 0; }
         .dato span:first-child { color: var(--muted); }
 
-        label { display: block; font-size: 12px; color: var(--muted); margin: 12px 0 4px; }
+        label { display: block; font-size: 14px; color: var(--muted); margin: 12px 0 4px; }
         input, select { width: 100%; background: var(--surface2); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 10px; font-size: 15px; font-family: var(--font); }
-        input:focus, select:focus, button:focus-visible, a:focus-visible { outline: 2px solid #ffcc00; outline-offset: 1px; }
+        input:focus, select:focus, button:focus-visible, a:focus-visible { outline: 2px solid var(--aviso); outline-offset: 1px; }
         .fila2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
         .franjas { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 4px; }
         .franja { display: flex; align-items: center; gap: 8px; margin: 0; padding: 10px; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; font-size: 14px; color: var(--text); cursor: pointer; }
         .franja input { width: 20px; height: 20px; padding: 0; flex: none; }
-        .franja small { display: block; color: var(--muted); font-size: 11px; }
-        .nuevo { margin-top: 14px; padding: 8px 10px; border-radius: 8px; background: var(--green); border: 1px solid var(--green-t); font-size: 13px; line-height: 1.5; }
+        .franja small { display: block; color: var(--muted); font-size: 14px; }
+        .nuevo { margin-top: 14px; padding: 8px 10px; border-radius: 8px; background: var(--green); border: 1px solid var(--green-t); font-size: 14px; line-height: 1.5; }
         .tel { display: grid; grid-template-columns: auto 1fr; gap: 8px; align-items: center; }
         .lada { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; font-size: 15px; font-weight: 600; min-width: 64px; text-align: center; }
         .btn { display: block; width: 100%; margin-top: 16px; background: var(--cyan); color: #000; border: 0; border-radius: 8px; padding: 12px; font-size: 15px; font-weight: 700; cursor: pointer; }
         .btn:disabled { opacity: .45; cursor: not-allowed; }
-        .btn-sec { background: var(--surface2); color: var(--text); border: 1px solid var(--border); font-weight: 500; margin-top: 0; padding: 8px 12px; font-size: 13px; width: auto; display: inline-block; }
-        .btn-peligro { background: var(--red-t); color: #fff; margin-top: 0; padding: 8px 12px; font-size: 13px; width: auto; display: inline-block; }
-        .enlace { background: none; border: 0; color: var(--cyan); text-decoration: underline; font-size: 13px; cursor: pointer; padding: 0; font-family: var(--font); }
+        .btn-sec { background: var(--surface2); color: var(--text); border: 1px solid var(--border); font-weight: 500; margin-top: 0; padding: 8px 12px; font-size: 14px; width: auto; display: inline-block; }
+        .btn-peligro { background: var(--red-t); color: #fff; margin-top: 0; padding: 8px 12px; font-size: 14px; width: auto; display: inline-block; }
+        .enlace { background: none; border: 0; color: var(--cyan); text-decoration: underline; font-size: 14px; cursor: pointer; padding: 0; font-family: var(--font); }
 
-        .aviso { border-radius: 8px; padding: 10px 12px; margin-top: 12px; font-size: 13px; line-height: 1.5; }
+        .aviso { border-radius: 8px; padding: 10px 12px; margin-top: 12px; font-size: 14px; line-height: 1.5; }
         .aviso.ok { background: var(--green); color: var(--text); border: 1px solid var(--green-t); }
         .aviso.error { background: var(--red); color: var(--text); border: 1px solid var(--red-t); }
         .aviso.info { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
-        #aviso-privacidad { margin-top: 10px; font-size: 13px; line-height: 1.6; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
+        #aviso-privacidad { margin-top: 10px; font-size: 14px; line-height: 1.6; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
         .acciones { margin-top: 10px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-        #aviso-privacidad { margin-top: 16px; font-size: 13px; line-height: 1.6; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
+        #aviso-privacidad { margin-top: 16px; font-size: 14px; line-height: 1.6; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
         #aviso-privacidad p { margin-top: 6px; }
-        #aviso-completo { margin-top: 10px; font-size: 13px; line-height: 1.6; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
+        #aviso-completo { margin-top: 10px; font-size: 14px; line-height: 1.6; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
         #aviso-completo .av-h { font-weight: 700; margin-top: 12px; }
         #aviso-completo ul { margin: 4px 0 0 18px; }
         #aviso-completo li { margin-top: 2px; }
         .resp-pendiente { background: #ffcc00; color: #000; font-weight: 700; padding: 0 4px; border-radius: 3px; }
     </style>
-    <link rel="stylesheet" href="estilos.css?v=20261205a">
+    <link rel="stylesheet" href="estilos.css?v=20261223m">
 </head>
 <body>
 <div id="msg-screen" style="display:none"><div class="center-msg" id="msg-texto"></div></div>
