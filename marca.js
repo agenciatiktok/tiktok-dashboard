@@ -23,7 +23,14 @@
     menu.innerHTML = ['oscuro', 'claro'].map(t => '<img class="vx-' + (t === 'oscuro' ? 'osc' : 'cla') + '" src="logos/logo-horizontal-' + t + '.svg?v=20261223a" alt="VERTEX LIVE">').join('');
     // Páginas del jugador: las opciones son los botones del encabezado
     const delJugador = header.querySelectorAll('.theme-btn');
-    if (delJugador.length) opcion('📈 Mi progreso', true, () => {});
+    const volver = document.getElementById('volver'); // solo existe en Mis datos y Mis batallas
+    if (volver) {
+      const enBatallas = location.pathname.includes('mis-batallas');
+      const ir = pagina => () => { location.href = pagina + location.search; };
+      opcion('📈 Mi progreso', false, () => volver.click());
+      opcion('⚔️ Mis batallas', enBatallas, enBatallas ? () => {} : ir('mis-batallas.html'));
+      opcion('📝 Mis datos', !enBatallas, enBatallas ? ir('mi-ficha.html') : () => {});
+    } else if (delJugador.length) opcion('📈 Mi progreso', true, () => {});
     delJugador.forEach(o => { if (visible(o)) opcion(o.textContent.trim(), false, () => o.click()); });
     app.querySelectorAll('.ppTab, #sectionTabs .sectionTab').forEach(o => {
       if (!visible(o)) return;
