@@ -36,6 +36,7 @@
   // Escape solo cierra ventanas (no cambia de pestaña). Si hay una lista de sugerencias abierta, cierra primero la lista.
   window.addEventListener('keydown', e => {
     if (e.key !== 'Escape' || e.repeat || e.isComposing) return;
+    if (document.body.classList.contains('vxAbierto')) return; // [MARCA] con el menú ☰ abierto, Escape solo cierra el menú
     if (document.querySelector('.ac.on, #bcAc.on, #bcRivAc.on') && e.target.tagName === 'INPUT') return;
     const a = abiertas(), c = a[a.length - 1];
     if (!c || !c.ventana) { if (sinVentana) { e.preventDefault(); sinVentana(); } return; }
@@ -70,6 +71,8 @@
   window.Atras = {
     capa(c){ capas.push(c); },
     formulario,
+    // [MARCA] antes de salir por el menú ☰: si hay algo escrito sin guardar, pregunta
+    puedeSalir(){ return !capas.some(c => c.pagina && c.sucio) || window.confirm('Tienes cambios sin guardar. ¿Salir y perderlos?'); },
     limpio(){ for (const c of capas) if (c.pagina) c.sucio = false; sync(); } // ya se guardó
   };
 })();

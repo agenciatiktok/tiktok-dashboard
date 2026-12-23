@@ -26,8 +26,9 @@
     const volver = document.getElementById('volver'); // solo existe en Mis datos y Mis batallas
     if (volver) {
       const enBatallas = location.pathname.includes('mis-batallas');
-      const ir = pagina => () => { location.href = pagina + location.search; };
-      opcion('📈 Mi progreso', false, () => volver.click());
+      const siSePuede = fn => () => { if (!window.Atras || !window.Atras.puedeSalir || window.Atras.puedeSalir()) fn(); };
+      const ir = pagina => siSePuede(() => { location.href = pagina + location.search; });
+      opcion('📈 Mi progreso', false, siSePuede(() => volver.click()));
       opcion('⚔️ Mis batallas', enBatallas, enBatallas ? () => {} : ir('mis-batallas.html'));
       opcion('📝 Mis datos', !enBatallas, enBatallas ? ir('mi-ficha.html') : () => {});
     } else if (delJugador.length) opcion('📈 Mi progreso', true, () => {});
