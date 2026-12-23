@@ -102,3 +102,5 @@ body.light input[type="date"], body.light input[type="time"] { color-scheme: lig
     .header-left { min-width: 0; }
     .header:has(.vxBurger) { flex-wrap: nowrap; } /* con menú, todo cabe en un renglón */
 }
+body.light #datosAlDiaTop { color: var(--muted) !important; }
+body:not(.light) .badge.mal { color: #ff7a70; }
