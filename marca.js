@@ -31,7 +31,7 @@
       opcion('📈 Mi progreso', false, siSePuede(() => volver.click()));
       opcion('⚔️ Mis batallas', enBatallas, enBatallas ? () => {} : ir('mis-batallas.html'));
       opcion('📝 Mis datos', !enBatallas, enBatallas ? ir('mi-ficha.html') : () => {});
-    } else if (delJugador.length) opcion('📈 Mi progreso', true, () => {});
+    } else if (delJugador.length) opcion(document.title.includes('MI EQUIPO') ? '👥 Mi equipo' : '📈 Mi progreso', true, () => {});
     delJugador.forEach(o => { if (visible(o)) opcion(o.textContent.trim(), false, () => o.click()); });
     app.querySelectorAll('.ppTab, #sectionTabs .sectionTab, header > .tabs > .tab').forEach(o => {
       if (!visible(o)) return;
