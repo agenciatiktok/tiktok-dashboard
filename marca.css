@@ -78,3 +78,12 @@ body.light .badge-parcial{color:var(--vx-warning);}
 
 /* Mi progreso: el título de incentivos usa el acento de marca, no el color de error */
 #reglas-screen strong[style*="--pink"]{color:var(--vx-accent-text) !important;}
+
+/* ---------- Mi progreso en compu: logo con nombre en el encabezado y colitas en el margen ---------- */
+@media (min-width:761px){
+  #app .header .logo{width:196px; height:36px; background-image:url(logos/logo-horizontal-oscuro.svg?v=20261223a); background-position:left center;}
+  body.light #app .header .logo{background-image:url(logos/logo-horizontal-claro.svg?v=20261223a);}
+}
+@media (min-width:1100px){ /* solo si sobra margen a los lados, para no tapar texto */
+  #app:has(.header .logo)::after{content:""; position:fixed; left:40px; bottom:0; width:21vh; height:66vh; background:url(logos/colitas.svg?v=20261223a) left bottom/contain no-repeat; z-index:-1; pointer-events:none;}
+}

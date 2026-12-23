@@ -477,7 +477,7 @@ let marcaVertex = false;
 function activarMarca(contrato) {
     if (marcaVertex || !String(contrato || '').toUpperCase().startsWith('B0')) return;
     marcaVertex = true;
-    const V = '?v=20261223a';
+    const V = '?v=20261223b';
     const poner = (tag, attrs) => document.head.appendChild(Object.assign(document.createElement(tag), attrs));
     poner('link', { rel: 'icon', href: 'logos/favicon.ico' + V });
     poner('link', { rel: 'icon', type: 'image/svg+xml', href: 'logos/favicon.svg' + V });
