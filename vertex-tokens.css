@@ -1,0 +1,23 @@
+/* VERTEX LIVE · tokens de marca. Tema oscuro por defecto; claro con data-theme="light". */
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700&display=swap');
+:root{
+  --vx-turquesa:#00DEDB; --vx-naranja:#FF6B4A; --vx-coral:var(--vx-naranja); --vx-negro:#0A0A0A; --vx-blanco:#FFFFFF;
+  --vx-font:'Montserrat',system-ui,sans-serif;
+  --vx-bg:#0A0A0A; --vx-surface:#161616; --vx-border:#2A2A2A;
+  --vx-text:#FFFFFF; --vx-text-muted:#A3A3A3;
+  --vx-primary:#00DEDB; --vx-on-primary:#0A0A0A; --vx-link:#00DEDB;
+  --vx-accent:#FF6B4A; --vx-on-accent:#0A0A0A; --vx-accent-text:#FF6B4A;
+  /* estados: el naranja es marca, NO significa error */
+  --vx-success:#3DDC84; --vx-warning:#FFB020; --vx-danger:#F04438;
+}
+[data-theme="light"]{
+  --vx-bg:#FFFFFF; --vx-surface:#F5F6F7; --vx-border:#E2E4E7;
+  --vx-text:#0A0A0A; --vx-text-muted:#555555;
+  --vx-link:#007573; --vx-accent-text:#B8391C;            /* el turquesa de marca no se lee sobre blanco */
+  --vx-success:#146C43; --vx-warning:#8A5300; --vx-danger:#B3261E;
+}
+body{background:var(--vx-bg);color:var(--vx-text);font-family:var(--vx-font);font-weight:500}
+h1,h2,h3{font-weight:700}
+a{color:var(--vx-link)}
+.vx-btn{background:var(--vx-primary);color:var(--vx-on-primary);border:0;border-radius:8px;padding:.6rem 1.1rem;font:600 1rem var(--vx-font)}
+.vx-num{font-variant-numeric:tabular-nums}

@@ -1,0 +1,80 @@
+/* [MARCA 2026-12-22] VERTEX LIVE — capa de apariencia. Se carga al final del <head>, después de vertex-tokens.css.
+   Coral = acento de marca, NO error: donde la página usaba coral para errores ahora va --vx-danger. */
+body.light{ /* tema claro de las páginas -> tokens claros */
+  --vx-bg:#FFFFFF; --vx-surface:#F5F6F7; --vx-border:#E2E4E7; --vx-text:#0A0A0A; --vx-text-muted:#555555;
+  --vx-primary:#007573; --vx-link:#007573; --vx-success:#146C43; --vx-warning:#8A5300; --vx-danger:#B3261E; --vx-accent-text:#B8391C;
+}
+:root, body.light{
+  --bg:var(--vx-bg); --surface:var(--vx-surface); --panel:var(--vx-surface);
+  --text:var(--vx-text); --white:var(--vx-text); --font:var(--vx-font);
+  --cyan:var(--vx-primary); --pink:var(--vx-danger); --red-t:var(--vx-danger);
+}
+:root{--surface2:#1f1f1f; --panel-2:#1f1f1f;}
+:root:has(#gate){--green:var(--vx-success); --red:var(--vx-danger);}
+body{font-family:var(--vx-font); font-weight:500;}
+h1,h2,h3{font-weight:700;}
+input,select,button,textarea{font-family:var(--vx-font);}
+td,.stat-val,.card-item-val,.month-item-val,.resumenMes,.notaSuma,.parTab b{font-variant-numeric:tabular-nums;}
+.btn:not(.btn-secondary):not(.btn-danger):not(.btn-peligro), .token-btn, .reglas-btn{background:#00DEDB; color:#0A0A0A; font-weight:600;}
+.btn-secondary{background:var(--panel-2,var(--surface2)); color:var(--vx-text);}
+.btn-danger,.btn-peligro{background:var(--vx-danger); color:var(--vx-bg);}
+#btnMoneda{border-color:#00DEDB; background:#0A0A0A; font-family:var(--vx-font);}
+#btnMoneda b{color:#00DEDB;}
+
+/* ---------- Logos ---------- */
+.logo,.token-logo{background:url(logos/isotipo.svg?v=20261223a) center/contain no-repeat; border-radius:0; font-size:0;}
+.token-logo{width:200px; height:145px; background-image:url(logos/logo-principal-oscuro.svg?v=20261223a);}
+body.light .token-logo{background-image:url(logos/logo-principal-claro.svg?v=20261223a);}
+.top h1::before{content:""; display:inline-block; width:30px; height:30px; margin-right:8px; vertical-align:middle; background:url(logos/isotipo.svg?v=20261223a) center/contain no-repeat;}
+.vxLogoHead{height:36px; width:auto; flex-shrink:0;}
+.vxIso{height:46px; width:46px; display:none; flex-shrink:0;}
+.vxLogoGate{display:block; width:220px; max-width:80%; height:auto; margin:0 auto 18px;}
+.vx-cla{display:none !important;}
+body.light .vx-osc{display:none !important;}
+body.light img.vx-cla{display:block !important;}
+
+/* ---------- Panel de pagos ---------- */
+#app header{border-image:linear-gradient(90deg,#00DEDB 0 85%,#FF6B4A 85% 100%) 1;}
+#gate h2, #gate .smallNote{text-align:center;}
+#gate .btn{width:100%;}
+.contractCard:hover{border-color:var(--vx-primary);}
+
+/* ---------- Menú ☰ (solo en vertical / pantalla angosta) ---------- */
+.vxBurger,.vxVelo,.vxMenu{display:none;}
+@media (max-width:760px){
+  .vxBurger{display:flex; align-items:center; justify-content:center; width:46px; height:46px; flex-shrink:0; font-size:28px; line-height:1; background:var(--vx-surface); color:var(--vx-text); border:2px solid var(--vx-text); border-radius:10px; cursor:pointer;}
+  #app header{gap:10px; padding:10px 12px;}
+  #app header .vxLogoHead{display:none !important;}
+  #app header .vxIso{display:block;}
+  #app header .who{display:none;}
+  #app header > .btn-secondary{display:none;} /* Salir vive en el menú */
+  #app header #searchBox{order:9; flex:1 1 100%; min-width:0;}
+  .ppTabs{display:none;} /* las pestañas viven en el menú */
+  .header{justify-content:flex-start; gap:10px;}
+  .header:has(.vxBurger) .theme-btn{display:none !important;} /* viven en el menú (solo si el menú cargó) */
+  main{padding:14px 12px 80px;}
+  body.vxAbierto{overflow:hidden;}
+  body.vxAbierto .vxVelo{display:block; position:fixed; inset:0; background:rgba(0,0,0,.7); z-index:10000;}
+  body.vxAbierto .vxMenu{display:flex; flex-direction:column; gap:8px; position:fixed; top:0; left:0; bottom:0; width:min(82vw,320px); padding:16px; overflow-y:auto; background:var(--vx-bg); border-right:3px solid #00DEDB; z-index:10001;}
+  .vxMenu img{width:200px; height:auto; margin-bottom:4px; align-self:flex-start;}
+  .vxMenu button{text-align:left; font-size:19px; font-weight:700; padding:14px; border-radius:10px; border:2px solid var(--vx-border); background:var(--vx-surface); color:var(--vx-text); cursor:pointer;}
+  .vxMenu button[aria-current="page"]{border-color:var(--vx-primary); color:var(--vx-primary); text-decoration:underline;}
+  .vxMenu button[aria-current="page"]::before{content:"● ";}
+}
+
+/* Logo principal en la entrada de operadores y matriz */
+#login .card h1::before{content:""; display:block; width:200px; max-width:80%; height:145px; margin:0 auto 14px; background:url(logos/logo-principal-oscuro.svg?v=20261223a) center/contain no-repeat;}
+body.light #login .card h1::before{background-image:url(logos/logo-principal-claro.svg?v=20261223a);}
+
+/* ---------- Colitas del toh (archivo oficial, sin alterar). Solo adorno: entradas y menú, sin tapar texto ---------- */
+#gate::after, #token-screen::after, #login::after{content:""; position:fixed; right:4vw; bottom:0; width:26vh; height:80vh; background:url(logos/colitas.svg?v=20261223a) right bottom/contain no-repeat; z-index:-1; pointer-events:none;}
+@media (max-width:760px){
+  #gate{margin:12px auto 0;}
+  #token-screen, #login{align-items:flex-start !important; min-height:0; padding-top:12px;}
+  #gate::after, #token-screen::after, #login::after{width:110px; height:28vh; right:12px;}
+  .vxMenu::after{content:""; flex:1 0 180px; background:url(logos/colitas.svg?v=20261223a) right bottom/contain no-repeat; margin-bottom:-16px;}
+}
+body.light .badge-parcial{color:var(--vx-warning);}
+
+/* Mi progreso: el título de incentivos usa el acento de marca, no el color de error */
+#reglas-screen strong[style*="--pink"]{color:var(--vx-accent-text) !important;}

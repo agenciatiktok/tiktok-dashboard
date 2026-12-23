@@ -472,6 +472,21 @@ async function validarYEntrar(token) {
     if (reglasYaAceptadas(token)) aceptarReglas(); // [V35 2026-12-18] ya las aceptó en esta pestaña
 }
 
+// [MARCA 2026-12-23] VERTEX LIVE solo si el contrato empieza con B0. A, sin dato o error: la página queda igual.
+let marcaVertex = false;
+function activarMarca(contrato) {
+    if (marcaVertex || !String(contrato || '').toUpperCase().startsWith('B0')) return;
+    marcaVertex = true;
+    const V = '?v=20261223a';
+    const poner = (tag, attrs) => document.head.appendChild(Object.assign(document.createElement(tag), attrs));
+    poner('link', { rel: 'icon', href: 'logos/favicon.ico' + V });
+    poner('link', { rel: 'icon', type: 'image/svg+xml', href: 'logos/favicon.svg' + V });
+    poner('link', { rel: 'apple-touch-icon', href: 'logos/favicon-180.png' + V });
+    poner('link', { rel: 'stylesheet', href: 'vertex-tokens.css' + V });
+    poner('link', { rel: 'stylesheet', href: 'marca.css' + V });
+    poner('script', { src: 'marca.js' + V });
+}
+
 async function precargarTodo() {
     await cargarUmbralesVertex();
     await cargarEscalera();      // [REDISENO 2026-12]
@@ -516,6 +531,7 @@ async function precargarTodo() {
     if (historialCompleto.length) {
         const contratoActual = historialCompleto[historialCompleto.length - 1].contrato;
         CONTRATO_ACTUAL_MP = contratoActual ? String(contratoActual).toUpperCase() : null; // [REDISENO 2026-12]
+        activarMarca(contratoActual); // [MARCA 2026-12-23]
 
         // Misma regla que index.html v1.5.7: A002/B003 ocultan el bloque de soporte (telefono compromete)
         if (contratoActual === 'A002' || contratoActual === 'B003') {
@@ -698,10 +714,10 @@ function renderGrafica() {
             labels,
             datasets: [{
                 data: valores,
-                borderColor: '#00f2ea',
-                backgroundColor: 'rgba(0,242,234,0.08)',
+                borderColor: marcaVertex ? '#00DEDB' : '#00f2ea',
+                backgroundColor: marcaVertex ? 'rgba(0,222,219,0.08)' : 'rgba(0,242,234,0.08)',
                 borderWidth: 2,
-                pointBackgroundColor: '#00f2ea',
+                pointBackgroundColor: marcaVertex ? '#00DEDB' : '#00f2ea',
                 pointRadius: 3,
                 tension: 0.25,
                 fill: true,
