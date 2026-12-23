@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <title>PAGOS</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="comun.js?v=20261221b"></script>
+<script src="comun.js?v=20261223f"></script>
 <script src="atras.js?v=20261223d"></script>
 <script src="marca-b.js?v=20261223j"></script>
 <style>
@@ -410,8 +410,13 @@ function cerrarSesion(){
   document.getElementById('tokenInput').value = '';
   ponerTitulo('PAGOS'); // [V18.1]
   document.getElementById('tituloPagina').textContent = '📊 PAGOS';
+  // [SALIR 2026-12-23] nada del contrato anterior queda en pantalla ni en memoria (tablas, notas, batallas, cachés)
+  ['contractTitle','periodoSelect','tablaWrap','datosAlDia','whoAmI','sectionTabs','contractGrid','searchResults','errGlobal','modalOverlay']
+    .forEach(id => { const e = document.getElementById(id); if(e) e.innerHTML = ''; });
+  document.getElementById('searchInput').value = '';
   lsDel();
   limpiarURL();
+  location.reload();
 }
 
 // ================================================================
@@ -1010,6 +1015,8 @@ function calcularCumpleReal(row, repRow){
   return tieneRegalo;
 }
 
+// [2026-12-23] solo para el título de la columna: en estos contratos calcularCumpleReal ve días/horas, no el regalo
+const cumpleEsMinimo = (c) => c === 'A002' || c === 'A006' || c === 'A014';
 function renderCumpleTexto(cumpleBool){
   return cumpleBool ? 'Sí' : 'No';
 }
@@ -1145,7 +1152,7 @@ function renderTablaUsuarios(rows, periodo, resumenContrato, fallbackUsuarios, i
         ${renderBotonNota()}
         <div style="display:flex; gap:24px; margin-top:12px; flex-wrap:wrap; font-size:14px; color:var(--gray);">
           <!-- [2026-12-09] "Total Coins" quitado: en A siempre es 0 (el regalo no es parte del pago del contrato; va por jugador en la tabla). En B las monedas ya salen en el desglose de Vertex. -->
-          <div>👥 Usuarios que cumplen: <b style="color:var(--white);">${usuariosValidos ?? '—'}</b></div>
+          <div>👥 Jugadores que cuentan para la comisión: <b style="color:var(--white);">${usuariosValidos ?? '—'}</b></div>
         </div>
       ` : ''}
     </div>
@@ -1157,7 +1164,7 @@ function renderTablaUsuarios(rows, periodo, resumenContrato, fallbackUsuarios, i
       <thead>
         <tr>
           <th>Usuario</th><th>Agencia</th><th>Días</th><th>Horas</th>${verDiamantes() ? '<th>Diamantes</th>' : ''}
-          <th>Cumple</th><th>Coins</th><th>Paypal</th><th>Regalo pagado</th><th>Enlace</th>
+          <th>${cumpleEsMinimo(ESTADO.contratoAbierto) ? 'Cumple mínimo' : 'Cumple regalo'}</th><th>Coins</th><th>Paypal</th><th>Regalo pagado</th><th>Enlace</th>
         </tr>
       </thead>
       <tbody>${filas}</tbody>
@@ -1736,14 +1743,16 @@ async function toggleMatrizMultiMes(contrato){
       const celdas = periodosAsc.map(p => {
         const d = pivot[id].datos[p];
         if(!d) return `<td class="smallNote">—</td>`;
-        const color = d.cumpleReal ? 'var(--green)' : 'var(--red)';
-        return `<td style="color:${color}; font-weight:bold;">${d.dias ?? 0}d / ${formatDuracionTexto(d)}</td>`;
+        // [2026-12-23] ícono además del color; el mes en curso sin cumplir es ⏳, no ❌
+        const enCurso = !d.cumpleReal && String(p).slice(0, 7) === hoyMerida().slice(0, 7);
+        const color = d.cumpleReal ? 'var(--green)' : (enCurso ? 'var(--white)' : 'var(--red)');
+        return `<td style="color:${color}; font-weight:bold;">${d.cumpleReal ? '✅' : (enCurso ? '⏳' : '❌')} ${d.dias ?? 0}d / ${formatDuracionTexto(d)}</td>`;
       }).join('');
       return `<tr><td style="color:var(--cyan); font-weight:bold;">${nombre}</td><td class="smallNote">${pivot[id].agencia}</td>${celdas}</tr>`;
     }).join('');
 
     const html = `
-      <p class="smallNote">Últimos ${periodos.length} periodos disponibles — primera columna es el mes en curso, el resto en orden cronológico ascendente (igual que el Excel).</p>
+      <p class="smallNote">Últimos ${periodos.length} periodos disponibles — primera columna es el mes en curso, el resto del más nuevo al más viejo. ✅ cumplió ${cumpleEsMinimo(contrato) ? 'el mínimo' : 'para regalo'} · ❌ no cumplió · ⏳ mes en curso.</p>
       <div style="overflow-x:auto;">
         <table>
           <thead><tr><th>Usuario</th><th>Agencia</th>${headerCols}</tr></thead>
@@ -1764,9 +1773,14 @@ async function toggleMatrizMultiMes(contrato){
 // ================================================================
 // CONFIRMACIÓN DE PAGO (preview + confirmar, con seguro)
 // ================================================================
+// [FECHA 2026-12-23] hoy en Mérida (YYYY-MM-DD); con toISOString() después de las 6 pm salía mañana
+function hoyMerida(){
+  try{ return new Intl.DateTimeFormat('en-CA', { timeZone:'America/Merida', year:'numeric', month:'2-digit', day:'2-digit' }).format(new Date()); }
+  catch(e){ const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+}
 function abrirConfirmacion(payload){
   const nuevoValor = !payload.valorActual;
-  const hoy = new Date().toISOString().slice(0,10);
+  const hoy = hoyMerida();
 
   const esContrato = payload.scope === 'contrato';
   const tituloContexto = esContrato
@@ -1809,7 +1823,7 @@ async function confirmarPago(payload, nuevoValor){
 
   const confirmadoPor = ESTADO.tipo === 'admin' ? 'admin' : ESTADO.contrato;
   const fechaInput = document.getElementById('fechaPagoInput');
-  const fechaPago = nuevoValor ? (fechaInput ? fechaInput.value : new Date().toISOString().slice(0,10)) : null;
+  const fechaPago = nuevoValor ? (fechaInput ? fechaInput.value : hoyMerida()) : null;
 
   const campoPagado = payload.campo === 'sueldo' ? 'sueldo_pagado' : 'regalo_pagado';
   const campoFecha  = payload.campo === 'sueldo' ? 'fecha_pago_sueldo' : 'fecha_pago_regalo';
@@ -2025,9 +2039,10 @@ async function buscarUsuario(q){
     // solo en contratos que el token puede ver, máx 1000.
     const { data: encontrados, error } = await sb.rpc('datos_buscar_jugador', { p_token: ESTADO.token, p_q: q });
     if(error) throw error;
-    // Igual que antes: el manager busca solo en SU contrato
+    // [BUSCADOR 2026-12-23] el manager busca en SU contrato y en su par (A y B)
+    const parMio = (ESTADO.tipo !== 'admin' && ESTADO.contrato) ? await parDeContrato(ESTADO.contrato) : null;
     const data = (ESTADO.tipo !== 'admin' && ESTADO.contrato)
-      ? (encontrados || []).filter(r => r.contrato === ESTADO.contrato)
+      ? (encontrados || []).filter(r => r.contrato === ESTADO.contrato || (parMio && r.contrato === parMio))
       : (encontrados || []);
 
     if(!data || data.length === 0){
@@ -2080,17 +2095,12 @@ async function seleccionarDeBusqueda(sel){
   document.getElementById('searchInput').value = '';
 
   ESTADO.mesActual = sel.periodo ? String(sel.periodo).slice(0, 7) : ESTADO.mesActual; // [REDISENO 2026-12]
-  if(ESTADO.tipo === 'admin'){
-    await abrirContrato(sel.contrato);
-    // seleccionar el periodo donde efectivamente se encontró (puede no ser el más reciente)
-    const select = document.getElementById('periodoSelect');
-    if([...select.options].some(o => o.value === sel.periodo)){
-      select.value = sel.periodo;
-      await cargarPeriodo(sel.periodo);
-    }
-  } else {
-    const select = document.getElementById('periodoSelect');
-    if(select && [...select.options].some(o => o.value === sel.periodo)) select.value = sel.periodo;
+  // [BUSCADOR 2026-12-23] admin y manager: se abre el contrato donde está el jugador, no el que esté abierto
+  await abrirContrato(sel.contrato);
+  // seleccionar el periodo donde efectivamente se encontró (puede no ser el más reciente)
+  const select = document.getElementById('periodoSelect');
+  if([...select.options].some(o => o.value === sel.periodo) && ESTADO.periodoActual !== sel.periodo){
+    select.value = sel.periodo;
     await cargarPeriodo(sel.periodo);
   }
 
@@ -2098,8 +2108,8 @@ async function seleccionarDeBusqueda(sel){
   setTimeout(() => abrirHistorial(sel.id_tiktok), 300);
 }
 </script>
-<script src="hora-ampm.js?v=20261212a"></script>
+<script src="hora-ampm.js?v=20261223k"></script>
 <script src="mi-equipo.js?v=20261215b"></script>
-<script src="batallas-contrato.js?v=20261221c"></script>
+<script src="batallas-contrato.js?v=20261223k"></script>
 </body>
 </html>

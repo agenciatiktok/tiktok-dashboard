@@ -28,6 +28,7 @@
   const css = document.createElement('style');
   css.textContent = `
 #bcBtn{margin-left:8px}
+body:has(#bcView:not(.hidden)) #btnMoneda{display:none} /* aquí no hay montos y tapaba botones */
 #bcView{position:fixed;inset:0;background:#000;z-index:500;overflow:auto;padding:16px}
 #bcView .bc-in{max-width:900px;margin:0 auto}
 #bcView .bc-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
@@ -176,7 +177,8 @@
   function paisesRival(actual){
     const m=new Map();
     for(const z of ((CAT&&CAT.zonas)||[])){ if(!m.has(z.pais)) m.set(z.pais,{c:z.pais,b:z.bandera||'',n:NOM_PAIS[z.pais]||(z.estado?z.pais:z.etiqueta)}); if(!z.estado&&!NOM_PAIS[z.pais]) m.get(z.pais).n=z.etiqueta; }
-    const xs=[...m.values()].sort((a,b)=>a.n.localeCompare(b.n,'es'));
+    const orden={MX:0,US:2,CA:3,ES:4}, lugar=c=>orden[c]??1; // [2026-12-23] México, Latinoamérica, EE. UU., Canadá, España
+    const xs=[...m.values()].sort((a,b)=>lugar(a.c)-lugar(b.c)||a.n.localeCompare(b.n,'es'));
     let h='<option value="">—</option>'+xs.map(x=>'<option value="'+escA(x.c)+'">'+esc(x.b+' '+x.n)+'</option>').join('');
     if(actual && !m.has(actual)) h+='<option value="'+escA(actual)+'">'+esc(actual)+'</option>';
     $('bcPaisR').innerHTML=h; $('bcPaisR').value=actual||'';
