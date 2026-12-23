@@ -5,7 +5,7 @@ async function marcaPorToken(token) {
         const filas = await rpcTodo('datos_mi_historial', { p_token: token });
         const ultima = filas.filter(f => f.fecha_datos).sort((a, b) => a.fecha_datos < b.fecha_datos ? -1 : 1).pop();
         if (!ultima || !String(ultima.contrato || '').toUpperCase().startsWith('B0')) return;
-        const V = '?v=20261223c';
+        const V = '?v=20261223d';
         const poner = (tag, attrs) => document.head.appendChild(Object.assign(document.createElement(tag), attrs));
         poner('link', { rel: 'icon', href: 'logos/favicon.ico' + V });
         poner('link', { rel: 'icon', type: 'image/svg+xml', href: 'logos/favicon.svg' + V });
