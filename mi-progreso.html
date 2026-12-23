@@ -82,6 +82,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script>window.CINTA_DIFERIDA = true; // [V18.1] la cinta se pide cuando ya se conoce el contrato del jugador</script>
     <script src="comun.js?v=20261217a"></script>
+    <script src="marca-b.js?v=20261223h"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
     <style>
         :root {
@@ -472,21 +473,6 @@ async function validarYEntrar(token) {
     if (reglasYaAceptadas(token)) aceptarReglas(); // [V35 2026-12-18] ya las aceptó en esta pestaña
 }
 
-// [MARCA 2026-12-23] VERTEX LIVE solo si el contrato empieza con B0. A, sin dato o error: la página queda igual.
-let marcaVertex = false;
-function activarMarca(contrato) {
-    if (marcaVertex || !String(contrato || '').toUpperCase().startsWith('B0')) return;
-    marcaVertex = true;
-    const V = '?v=20261223e';
-    const poner = (tag, attrs) => document.head.appendChild(Object.assign(document.createElement(tag), attrs));
-    poner('link', { rel: 'icon', href: 'logos/favicon.ico' + V });
-    poner('link', { rel: 'icon', type: 'image/svg+xml', href: 'logos/favicon.svg' + V });
-    poner('link', { rel: 'apple-touch-icon', href: 'logos/favicon-180.png' + V });
-    poner('link', { rel: 'stylesheet', href: 'vertex-tokens.css' + V });
-    poner('link', { rel: 'stylesheet', href: 'marca.css' + V });
-    poner('script', { src: 'marca.js' + V });
-}
-
 async function precargarTodo() {
     await cargarUmbralesVertex();
     await cargarEscalera();      // [REDISENO 2026-12]
@@ -531,7 +517,7 @@ async function precargarTodo() {
     if (historialCompleto.length) {
         const contratoActual = historialCompleto[historialCompleto.length - 1].contrato;
         CONTRATO_ACTUAL_MP = contratoActual ? String(contratoActual).toUpperCase() : null; // [REDISENO 2026-12]
-        activarMarca(contratoActual); // [MARCA 2026-12-23]
+        marcaJugador(contratoActual); // [MARCA 2026-12-23]
 
         // Misma regla que index.html v1.5.7: A002/B003 ocultan el bloque de soporte (telefono compromete)
         if (contratoActual === 'A002' || contratoActual === 'B003') {
