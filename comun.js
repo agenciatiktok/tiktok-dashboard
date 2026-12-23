@@ -177,8 +177,9 @@ function fmtMoney(v){
 // valor(z, i): value de la opcion (i = posicion original). marcada(z): true si va elegida.
 function opcionesZonas(zonas, valor, marcada, conBandera) {
     const limpio = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
-    const secciones = [['México', p => p === 'MX'], ['Canadá', p => p === 'CA'],
-        ['Estados Unidos', p => p === 'US'], ['Latinoamérica', p => !['MX', 'CA', 'US', 'ES'].includes(p)], ['España', p => p === 'ES']];
+    // [2026-12-23] orden pedido por Ángel: México, Latinoamérica, EE. UU., Canadá, España
+    const secciones = [['México', p => p === 'MX'], ['Latinoamérica', p => !['MX', 'CA', 'US', 'ES'].includes(p)],
+        ['Estados Unidos', p => p === 'US'], ['Canadá', p => p === 'CA'], ['España', p => p === 'ES']];
     const todas = (zonas || []).map((z, i) => ({ z: z, i: i }));
     return secciones.map(([titulo, es]) => {
         const xs = todas.filter(x => es(x.z.pais)).sort((a, b) => a.z.etiqueta.localeCompare(b.z.etiqueta, 'es'));

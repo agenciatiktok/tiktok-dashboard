@@ -18,7 +18,7 @@
 <meta name="robots" content="noindex,nofollow">
 <title>Batallas — Operador</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="comun.js?v=20261221b"></script>
+<script src="comun.js?v=20261223f"></script>
 <script src="hora-ampm.js?v=20261212a"></script>
 <script src="umbral-vista.js?v=20261223e"></script>
 <script src="atras.js?v=20261223d"></script>
@@ -283,7 +283,8 @@ function armarPaisesRival(){
     if(!m.has(z.pais)) m.set(z.pais,{pais:z.pais,bandera:z.bandera||'',nombre:NOM_PAIS[z.pais]||(z.estado?z.pais:z.etiqueta)});
     if(!z.estado&&!NOM_PAIS[z.pais]) m.get(z.pais).nombre=z.etiqueta;
   }
-  PAISES=[...m.values()].sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));
+  const orden={MX:0,US:2,CA:3,ES:4}, lugar=p=>orden[p]??1; // [2026-12-23] México, Latinoamérica, EE. UU., Canadá, España
+  PAISES=[...m.values()].sort((a,b)=>lugar(a.pais)-lugar(b.pais)||a.nombre.localeCompare(b.nombre,'es'));
   pintarPaisesRival('');
 }
 function pintarPaisesRival(actual){
