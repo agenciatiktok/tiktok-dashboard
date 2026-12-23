@@ -99,3 +99,12 @@ body.light .badge-parcial{color:var(--vx-warning);}
 @media (min-width:1500px){ /* colitas solo si sobra margen a los lados */
   #app:has(header > .top)::after{content:""; position:fixed; left:24px; bottom:0; width:min(21vh, calc(50vw - 600px)); height:66vh; background:url(logos/colitas.svg?v=20261223a) left bottom/contain no-repeat; z-index:-1; pointer-events:none;}
 }
+
+/* ---------- Panel de pagos en compu: colitas solo si sobra margen ---------- */
+@media (min-width:1500px){
+  #app:has(> header > .vxLogoHead)::after{content:""; position:fixed; left:24px; bottom:0; width:min(21vh, calc(50vw - 600px)); height:66vh; background:url(logos/colitas.svg?v=20261223a) left bottom/contain no-repeat; z-index:-1; pointer-events:none;}
+}
+/* Batallas dentro del panel (colores fijos en batallas-contrato.js). Solo apariencia. */
+#bcView h2, #bcView .bc-dia{color:var(--vx-primary);}
+#bcForm, #bcMsg, #bcAc, #bcRivAc, #bcToast{border-color:var(--vx-primary);}
+#bcToast.mal{border-color:var(--vx-danger);}

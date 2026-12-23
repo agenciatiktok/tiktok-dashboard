@@ -7,7 +7,8 @@
 <title>PAGOS</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="comun.js?v=20261221b"></script>
-<script src="atras.js?v=20261221b"></script>
+<script src="atras.js?v=20261223d"></script>
+<script src="marca-b.js?v=20261223h"></script>
 <style>
   :root{
     --bg:#000000;
@@ -422,6 +423,7 @@ async function iniciarApp(){
   initMoneda(); // [MONEDA 2026-12-04]
 
   if(ESTADO.tipo === 'admin'){
+    marcaPanel(true); // [MARCA] solo apariencia
     document.getElementById('seccionesWrap').classList.remove('hidden');
     await cargarContratosYEquivalencias();
     renderSecciones();
@@ -430,6 +432,7 @@ async function iniciarApp(){
     // [PAR 2026-12-09] si su contrato tiene par B (Vertex), abre primero la B
     document.getElementById('seccionesWrap').classList.add('hidden');
     const par = await parDeContrato(ESTADO.contrato);
+    marcaPanel(false, ESTADO.contrato, par); // [MARCA] solo apariencia
     ESTADO.contratoInicio = (par && esSerieB(par) && !esSerieB(ESTADO.contrato)) ? par : ESTADO.contrato;
     await abrirContrato(ESTADO.contratoInicio);
   }
