@@ -433,10 +433,24 @@ async function iniciarApp(){
     document.getElementById('seccionesWrap').classList.add('hidden');
     const par = await parDeContrato(ESTADO.contrato);
     marcaPanel(false, ESTADO.contrato, par); // [MARCA] solo apariencia
+    ESTADO.ocultarDiamantes = await debeOcultarDiamantes(ESTADO.contrato, par);
     ESTADO.contratoInicio = (par && esSerieB(par) && !esSerieB(ESTADO.contrato)) ? par : ESTADO.contrato;
     await abrirContrato(ESTADO.contratoInicio);
   }
 }
+
+// [DIAMANTES 2026-12-23] config_columnas_ocultas también aplica en el panel, SOLO para diamantes
+// (PayPal y monedas se quedan: con eso el manager paga y marca). Manda el contrato del que entró,
+// también cuando abre a sus agentes. El admin ve todo. Si no se puede leer la config, se ocultan.
+async function debeOcultarDiamantes(contrato, par){
+  try{
+    const { data, error } = await sb.rpc('datos_columnas_ocultas', { p_token: ESTADO.token });
+    if(error) throw error;
+    return (data || []).some(r => String(r.columna || '').toLowerCase() === 'diamantes'
+      && (!r.contrato || r.contrato === contrato || r.contrato === par));
+  }catch(e){ console.error('columnas ocultas:', e); return true; }
+}
+const verDiamantes = () => ESTADO.tipo === 'admin' || !ESTADO.ocultarDiamantes;
 
 async function cargarContratosYEquivalencias(){
   // 1) Contratos reales: distinct 'contrato' desde usuarios_tiktok, PERO solo
@@ -1058,7 +1072,7 @@ function renderTablaUsuarios(rows, periodo, resumenContrato, fallbackUsuarios, i
       <td>${r.agencia || '—'}</td>
       <td>${r.dias ?? '—'}</td>
       <td>${formatDuracionTexto(r)}</td>
-      <td>${(r.diamantes ?? 0).toLocaleString('es-MX')}</td>
+      ${verDiamantes() ? `<td>${(r.diamantes ?? 0).toLocaleString('es-MX')}</td>` : ''}
       <td>${renderCumpleTexto(calcularCumpleReal(r, incentivoPorUsuario[r.usuario]))}</td>
       <td>${renderCoinsTexto(r, incentivoPorUsuario[r.usuario])}</td>
       <td>${renderPaypalTexto(r, incentivoPorUsuario[r.usuario])}</td>
@@ -1142,7 +1156,7 @@ function renderTablaUsuarios(rows, periodo, resumenContrato, fallbackUsuarios, i
     <table>
       <thead>
         <tr>
-          <th>Usuario</th><th>Agencia</th><th>Días</th><th>Horas</th><th>Diamantes</th>
+          <th>Usuario</th><th>Agencia</th><th>Días</th><th>Horas</th>${verDiamantes() ? '<th>Diamantes</th>' : ''}
           <th>Cumple</th><th>Coins</th><th>Paypal</th><th>Regalo pagado</th><th>Enlace</th>
         </tr>
       </thead>
@@ -1469,9 +1483,12 @@ async function cargarResumenEquipo(){
   const mesObjetivo = ESTADO.mesActual || (ESTADO.periodoActual || "").slice(0, 7);
 
   const filas = [];
+  // [RECIBES 2026-12-23] "Recibes" y TOTAL = solo este contrato + su par (igual que "ESTE MES RECIBES").
+  // El total_final del líder ya incluye lo de los agentes que cobran por él; a los demás se les paga directo.
   let totalPaypalGeneral = 0;
   let totalCoinsGeneral = 0;
   let faltanDatos = false;
+  const esPropio = (c) => c === codigoBase || c === parBase;
 
   for(const c of todos){
     let montoPaypal = null;
@@ -1502,9 +1519,11 @@ async function cargarResumenEquipo(){
       }
     }catch(e){ /* silencioso */ }
 
-    if(montoPaypal !== null) totalPaypalGeneral += montoPaypal;
-    if(montoCoins !== null) totalCoinsGeneral += montoCoins;
-    if(montoPaypal === null && montoCoins === null) faltanDatos = true;
+    if(esPropio(c)){
+      if(montoPaypal !== null) totalPaypalGeneral += montoPaypal;
+      if(montoCoins !== null) totalCoinsGeneral += montoCoins;
+      if(montoPaypal === null && montoCoins === null) faltanDatos = true;
+    }
 
     filas.push({ contrato:c, montoPaypal, montoCoins, pagoLider });
   }
@@ -1544,6 +1563,10 @@ async function cargarResumenEquipo(){
     </div>`;
   };
 
+  const pagoDirecto = (f) => (!esPropio(f.contrato) && !f.pagoLider && f.montoPaypal > 0)
+    ? '<div class="smallNote" style="max-width:480px; text-align:right; padding-bottom:4px;">se le paga directo, no se suma</div>' : '';
+  const plPropio = filas.find(f => esPropio(f.contrato) && f.pagoLider); // a este contrato le paga su líder
+
   const filasHtml = filas.map(f => `
     <div style="display:flex; justify-content:space-between; gap:12px; max-width:480px; padding:4px 0;">
       <span>${f.contrato}${nombreDe[f.contrato] ? ' · ' + escTxt(nombreDe[f.contrato]) : ''}${(f.contrato === codigoBase || f.contrato === parBase) ? ' (tú)' : ''}</span>
@@ -1552,14 +1575,14 @@ async function cargarResumenEquipo(){
         ${f.montoCoins !== null && f.montoCoins > 0 ? ` · ${f.montoCoins.toLocaleString('es-MX')} coins` : ''}
         ${f.montoPaypal === null && (f.montoCoins === null || f.montoCoins === 0) ? 'Sin dato' : ''}
       </span>
-    </div>${repartoLider(f)}
+    </div>${repartoLider(f)}${pagoDirecto(f)}
   `).join('');
 
   wrap.innerHTML = `
     <div style="background:var(--panel); border:2px solid var(--cyan); border-radius:10px; padding:14px 18px; margin-top:14px;">
-      <div class="smallNote">💰 SUMA TOTAL DEL EQUIPO — este periodo (tú + todos los que te reportan)</div>
+      <div class="smallNote">💰 LO QUE RECIBES Y TU EQUIPO — este periodo</div>
       <div style="font-size:15px; color:var(--white); margin-top:6px; line-height:1.5;">
-        📌 Recibes <b>${fmtMoney(totalPaypalGeneral)}</b> en un solo pago; el desglose es para que repartas.
+        📌 Recibes <b>${fmtMoney(totalPaypalGeneral)}</b> en un solo pago${plPropio ? ' (aparte, lo que te entrega tu líder)' : ''}. Abajo dice a quién le pagas tú y a quién se le paga directo.
       </div>
       <div style="margin-top:12px;">${filasHtml}</div>
       <div style="max-width:480px; padding:6px 0; border-top:1px solid var(--border); margin-top:6px; font-weight:bold;">
@@ -1571,7 +1594,7 @@ async function cargarResumenEquipo(){
           <span>TOTAL Coins</span><span style="color:var(--cyan);">${totalCoinsGeneral.toLocaleString('es-MX')}</span>
         </div>` : ''}
       </div>
-      ${faltanDatos ? '<div class="smallNote" style="color:var(--pink); margin-top:6px;">⚠️ Algún(os) contrato(s) no tienen dato confirmado en resumen_contratos — no se sumaron, el total puede estar incompleto.</div>' : ''}
+      ${faltanDatos ? '<div class="smallNote" style="color:var(--pink); margin-top:6px;">⚠️ Falta el dato de este contrato o de su par en este mes: el total puede estar incompleto.</div>' : ''}
     </div>
   `;
 }
@@ -1898,7 +1921,7 @@ async function abrirHistorial(idTiktok){
           </td>
           <td>${r.dias ?? '—'}</td>
           <td>${formatDuracionTexto(r)}</td>
-          <td>${(r.diamantes ?? 0).toLocaleString('es-MX')}</td>
+          ${verDiamantes() ? `<td>${(r.diamantes ?? 0).toLocaleString('es-MX')}</td>` : ''}
           <td>${renderCoinsTexto(r, incentivoPorPeriodo[`${periodoKeyDe(r)}|${r.usuario}`])}</td>
           <td>${renderPaypalTexto(r, incentivoPorPeriodo[`${periodoKeyDe(r)}|${r.usuario}`])}</td>
           <td>${r.regalo_pagado ? '✅ '+(r.confirmado_por_regalo||'') : (esPeriodoMarcable(periodoKeyDe(r)) ? '⬜' : '🔒')}</td>
@@ -1915,7 +1938,7 @@ async function abrirHistorial(idTiktok){
           <table>
             <thead><tr>
               <th>Periodo</th><th>Contrato</th><th>Agencia</th><th>Usuario</th><th>Días</th><th>Horas</th>
-              <th>Diamantes</th><th>Coins</th><th>Paypal</th><th>Regalo pag.</th>
+              ${verDiamantes() ? '<th>Diamantes</th>' : ''}<th>Coins</th><th>Paypal</th><th>Regalo pag.</th>
             </tr></thead>
             <tbody>${filas}</tbody>
           </table>
