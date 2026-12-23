@@ -8,7 +8,9 @@
 // =====================================================================
 (function(){
   const st = document.createElement('style');
-  st.textContent = '.hampm{display:flex;gap:6px}.hampm select{flex:1;min-width:0}';
+  st.textContent = '.hampm{display:flex;gap:6px}.hampm select{flex:1;min-width:0}'
+    // [2026-12-23] en cel la hora va en su propio renglón: en media columna no se leía el número elegido
+    + '@media (max-width:760px){.g2 > div:has(> .hampm){grid-column:1/-1}}';
   document.head.appendChild(st);
   const pad = n => String(n).padStart(2,'0');
   function montar(id){
