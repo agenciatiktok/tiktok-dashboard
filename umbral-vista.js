@@ -34,6 +34,7 @@ table.umb td.open{background:rgba(255,255,255,.07)}
 table.umb td.nd{color:var(--muted);text-align:center}
 table.umb td.n{text-align:right}
 table.umb td.falta{color:#ffd400;font-weight:700;text-align:center}
+table.umb td.listo{color:var(--cyan,#25f4ee);font-weight:700;text-align:center}
 table.umb tr.gh td{background:#1d2b2b;border-top:2px solid #00f2ea;padding:10px;position:sticky;left:0}
 table.umb .gn{font-size:15px;font-weight:700;color:#fff}
 table.umb .gc{font-size:12px;color:#00f2ea;margin-left:6px;font-weight:700}
@@ -66,9 +67,11 @@ table.umb .tag{font-size:10px;padding:1px 5px;border-radius:6px;border:1px solid
     return '<td class="m bad">❌ ' + t + '</td>';
   }
   function faltan(x){
-    if (!x || x.c === true || x.d == null || x.n == null || x.ud == null || x.un == null) return x && x.c === true ? '<td class="k">—</td>' : '<td class="k">—</td>';
+    const listo = '<td class="listo">✅ Listo</td>';
+    if (x && x.c === true) return listo;
+    if (!x || x.d == null || x.n == null || x.ud == null || x.un == null) return '<td class="k">—</td>';
     const fd = Math.max(0, x.ud - x.d), fm = Math.max(0, x.un - x.n);
-    if (!fd && !fm) return '<td class="k">—</td>';
+    if (!fd && !fm) return listo;
     return '<td class="falta">' + (fd ? fd + 'd' : '') + (fd && fm ? ' / ' : '') + (fm ? hm(fm) : '') + '</td>';
   }
 
