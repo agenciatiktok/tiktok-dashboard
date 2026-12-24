@@ -425,6 +425,14 @@ function cerrarSesion(){
 // ================================================================
 // INICIO DE APP — carga contratos reales + equivalencias
 // ================================================================
+// [HX 2026-12-24] Quien entra y NO lleva la marca nunca lee "Vertex": para esa persona se llama HX.
+// Misma regla que marcaPanel (marca-b.js): SIN_MARCA (A003/B030) o quien solo tiene Nexus (ej. A056, A058).
+// Solo cambia el nombre que se ve; ni montos ni datos.
+const ocultaVertex = () => ESTADO.tipo !== 'admin' && (sinMarca(ESTADO.contrato)
+  || (!esSerieB(ESTADO.contrato) && !esSerieB(ESTADO.contratoInicio)));
+const nombreB = () => ocultaVertex() ? 'HX' : 'Vertex';
+const textoB = t => ocultaVertex() ? String(t == null ? '' : t).replace(/\bvertex(\s+live)?\b/gi, 'HX') : t;
+
 async function iniciarApp(){
   limpiarErrorGlobal();
   await cargarTipoCambio();
@@ -432,6 +440,7 @@ async function iniciarApp(){
 
   if(ESTADO.tipo === 'admin'){
     marcaPanel(true); // [MARCA] solo apariencia
+    _CINTA_NOMBRE.B = nombreB();
     ESTADO.esLider = true; document.getElementById('btnComoUsar').style.display = ''; // [2026-12-23] admin ve la del manager
     document.getElementById('seccionesWrap').classList.remove('hidden');
     await cargarContratosYEquivalencias();
@@ -444,6 +453,7 @@ async function iniciarApp(){
     marcaPanel(false, ESTADO.contrato, par); // [MARCA] solo apariencia
     ESTADO.ocultarDiamantes = await debeOcultarDiamantes(ESTADO.contrato, par);
     ESTADO.contratoInicio = (par && esSerieB(par) && !esSerieB(ESTADO.contrato)) ? par : ESTADO.contrato;
+    _CINTA_NOMBRE.B = nombreB(); // [HX] pestaña Info
     await abrirContrato(ESTADO.contratoInicio);
   }
 }
@@ -875,12 +885,12 @@ async function cargarParArriba(contrato, periodo){
     resumen = `
       <div class="resumenMes">
         ESTE MES RECIBES: <span class="grande">${fmtMoney(vb + va)}</span><br>
-        · Por Vertex (${b}${nb ? ' ' + escTxt(nb) : ''}): ${fmtMoney(vb)}<br>
+        · Por ${nombreB()} (${b}${nb ? ' ' + escTxt(nb) : ''}): ${fmtMoney(vb)}<br>
         · Por Nexus (${a}${na ? ' ' + escTxt(na) : ''}): ${fmtMoney(va)}<br>
         Todo te llega en un solo pago.
       </div>`;
   }
-  el.innerHTML = resumen + `<div class="parTabs">${tab(b, 'Vertex', nb, vb)}${tab(a, 'Nexus', na, va)}</div>`;
+  el.innerHTML = resumen + `<div class="parTabs">${tab(b, nombreB(), nb, vb)}${tab(a, 'Nexus', na, va)}</div>`;
 }
 
 // [REDISENO 2026-12] cambio de periodo hecho por el usuario (unico lugar que cambia el mes)
@@ -1142,7 +1152,7 @@ function renderTablaUsuarios(rows, periodo, resumenContrato, fallbackUsuarios, i
           <div style="font-size:22px; font-weight:bold; color:var(--cyan);">
             ${totalFinal !== null ? fmtMoney(totalFinal) : 'Sin dato'}
           </div>`}
-          ${(!resumenContrato) ? '<div class="smallNote" style="color:var(--pink);">⚠️ Vertex no sube el sueldo del manager a Supabase todavía (confirmado con ellos) — no hay número confiable que mostrar aquí para este contrato</div>' : ''}
+          ${(!resumenContrato) ? '<div class="smallNote" style="color:var(--pink);">⚠️ Todavía no hay un monto confiable para este contrato en este periodo.</div>' : ''}
         </div>
         <div>${renderToggleSueldoContrato(sueldoPagado, confirmadoPorSueldo, fechaPagoSueldo, marcable)}</div>
       </div>
@@ -1160,14 +1170,14 @@ function renderTablaUsuarios(rows, periodo, resumenContrato, fallbackUsuarios, i
           <div style="display:flex; justify-content:space-between; max-width:420px; padding:3px 0;">
             <span class="smallNote">− Regalo pagado por el manager</span><span style="color:var(--pink);">−${fmtMoney(Math.abs(regaloManager))}</span>
           </div>` : (!esSerieB(resumenContrato.contrato || ESTADO.contratoAbierto) && resumenContrato.observaciones && /regalo/i.test(resumenContrato.observaciones) ? `
-          <div class="smallNote" style="margin-top:4px; font-style:italic;">📝 ${escTxt(resumenContrato.observaciones)}</div>
+          <div class="smallNote" style="margin-top:4px; font-style:italic;">📝 ${escTxt(textoB(resumenContrato.observaciones))}</div>
           ` : '')}
           <div style="display:flex; justify-content:space-between; max-width:420px; padding:3px 0; border-top:1px solid var(--border); margin-top:4px; font-weight:bold;">
             <span>= Total final</span><span style="color:var(--cyan);">${fmtMoney(totalFinal)}</span>
           </div>
         </div>` : ''}
           ${(!pagoLider && esSerieB(resumenContrato.contrato || ESTADO.contratoAbierto) && resumenContrato.observaciones) ? `
-          <div class="smallNote" style="margin-top:6px; font-style:italic;">📝 ${escTxt(resumenContrato.observaciones)}</div>` : ''}
+          <div class="smallNote" style="margin-top:6px; font-style:italic;">📝 ${escTxt(textoB(resumenContrato.observaciones))}</div>` : ''}
         ${pagoLider ? '' : renderDesgloseVertex(resumenContrato)}
         ${renderBotonNota()}
         <div style="display:flex; gap:24px; margin-top:12px; flex-wrap:wrap; font-size:14px; color:var(--gray);">
@@ -1234,7 +1244,8 @@ async function obtenerNotaTexto(contrato){
     p_periodo: String(ESTADO.periodoActual || ''), p_tipo: 'nota'
   });
   if(error) throw error;
-  return (data || [])[0] || null;
+  const nota = (data || [])[0] || null;
+  return nota ? Object.assign({}, nota, { texto: textoB(nota.texto) }) : null; // [HX]
 }
 // [NOTA B PRIMERO 2026-12-08] Si el contrato tiene pareja A/B (misma persona en Vertex y Nexus),
 // la explicación muestra LAS DOS juntas: primero Vertex (B), después Nexus (A), cada una con un
@@ -1264,14 +1275,14 @@ async function armarNotaPar(){
     f ? f.texto : 'Todavía no hay explicación de esta parte para este periodo.'
   ].join('\n');
   const texto = [
-    'TU PAGO SE EXPLICA EN 2 PARTES (Vertex y Nexus).',
+    'TU PAGO SE EXPLICA EN 2 PARTES (' + nombreB() + ' y Nexus).',
     'Aquí van las dos, una después de la otra.',
     '',
-    bloque(1, 'VERTEX', b, fb), '', bloque(2, 'NEXUS', a, fa)
+    bloque(1, nombreB().toUpperCase(), b, fb), '', bloque(2, 'NEXUS', a, fa)
   ].join('\n');
   const ref = fb || fa;
   const partes = [
-    { titulo: `Vertex · contrato ${b}`, texto: fb ? fb.texto : 'Todavía no hay explicación de esta parte para este periodo.' },
+    { titulo: `${nombreB()} · contrato ${b}`, texto: fb ? fb.texto : 'Todavía no hay explicación de esta parte para este periodo.' },
     { titulo: `Nexus · contrato ${a}`,  texto: fa ? fa.texto : 'Todavía no hay explicación de esta parte para este periodo.' }
   ];
   return { texto, partes, b, a, periodo: ref.periodo, archivo: `nota_${b}_${a}_${ref.periodo}.txt` };
@@ -1301,7 +1312,7 @@ async function cargarSumaPar(f, contrato){
     if(!el || !mb || !ma || mb.total_final == null || ma.total_final == null) return;   // si falta una parte, no se muestra suma
     const vb = Number(mb.total_final), va = Number(ma.total_final);
     el.innerHTML = `Suma de las dos partes: <b>${fmtMoney(vb + va)}</b>`
-      + `<small>Vertex (${f.b}): ${fmtMoney(vb)} · Nexus (${f.a}): ${fmtMoney(va)}. Se calculan por separado; cada una se explica abajo.</small>`;
+      + `<small>${nombreB()} (${f.b}): ${fmtMoney(vb)} · Nexus (${f.a}): ${fmtMoney(va)}. Se calculan por separado; cada una se explica abajo.</small>`;
     el.classList.remove('hidden');
   }catch(e){ /* sin suma */ }
 }
@@ -1369,7 +1380,7 @@ function renderPagoLider(pl){
     <div style="font-size:22px; font-weight:bold; color:var(--cyan);">
       💵 Sueldo por tus jugadores — te paga tu líder <span id="pagoLiderNombre">${pl.lider}</span>: <span id="pagoLiderMonto">${fmtMoney(pl.sueldo)}</span>
     </div>
-    <div class="smallNote" id="pagoLiderNota" style="margin-top:2px;">Tu líder te entrega tu pago. Vertex no te paga directo.</div>`;
+    <div class="smallNote" id="pagoLiderNota" style="margin-top:2px;">Tu líder te entrega tu pago. ${nombreB()} no te paga directo.</div>`;
 }
 async function cargarPagoLider(pl, contrato, periodo){
   const sigue = () => ESTADO.contratoAbierto === contrato && ESTADO.periodoActual === periodo;
@@ -1393,7 +1404,7 @@ async function cargarPagoLider(pl, contrato, periodo){
   if(monto !== null){
     if(elM) elM.innerHTML = fmtMoney(monto);
   } else if(elN){
-    elN.textContent = 'Tu líder te entrega tu pago. Vertex no te paga directo.';
+    elN.textContent = `Tu líder te entrega tu pago. ${nombreB()} no te paga directo.`;
   }
 }
 
@@ -1407,7 +1418,7 @@ function renderDesgloseVertex(rc){
   const coins = Number(rc.total_coins || 0);
   return `
     <div style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border); font-size:14px;">
-      <div class="smallNote" style="margin-bottom:4px;">📊 GANANCIA DEL CONTRATO (calculado por Vertex)</div>
+      <div class="smallNote" style="margin-bottom:4px;">📊 GANANCIA DEL CONTRATO (calculado por ${nombreB()})</div>
       <div style="display:flex; justify-content:space-between; max-width:520px; padding:3px 0;">
         <span class="smallNote">Ganancia bruta</span>${celda(bruta)}
       </div>
@@ -1466,7 +1477,12 @@ function ppClickPestana(id){
   ppElegirPestana(id);
   if(id === 'batallas' && window.BatallasContrato) window.BatallasContrato.abrir(); // igual que el botón de antes: abre sus batallas
 }
-function ppCargarInfo(){ cintaInfoEn('ppInfo'); } // ambos lados, como la cinta de antes en este panel
+// Ambos lados, salvo quien solo tiene Nexus (sin par): ve solo el suyo. [HX 2026-12-24]
+function ppCargarInfo(){
+  const c = ESTADO.contratoPropio || ESTADO.contrato;
+  const soloA = ESTADO.tipo !== 'admin' && !esSerieB(c) && !esSerieB(ESTADO.contratoInicio);
+  cintaInfoEn('ppInfo', soloA ? 'A' : undefined);
+}
 
 // Tarjetas de contratos subordinados (jerarquia_contratos.reporta_a = este contrato)
 // -- permite a un manager ver tambien los contratos/jugadores de su equipo
