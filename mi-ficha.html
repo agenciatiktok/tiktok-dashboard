@@ -330,7 +330,7 @@ async function cargar(primera) {
         $('app').style.display = 'block';
         const esJugador = D.tipo === 'jugador';
         if (esJugador) marcaPorToken(TOKEN); // [MARCA 2026-12-23]
-        $('volver').href = (esJugador ? 'mi-progreso.html' : 'index.html') + '?token=' + encodeURIComponent(TOKEN);
+        $('volver').href = (esJugador ? 'mi-progreso.html?token=' : 'panel-pagos.html#t=') + encodeURIComponent(TOKEN); // [V53] index ya no acepta esta llave
         $('volver').textContent = esJugador ? '← Volver a Mi progreso' : '← Volver a mi panel';
         const usr = String(D.usuario || '').replace(/^@/, '');
         const apodo = D.apodo ? String(D.apodo).trim() : '';

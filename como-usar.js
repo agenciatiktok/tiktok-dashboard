@@ -3,6 +3,7 @@
 // Lo cargan mi-progreso, index, panel-pagos y batallas-operador, DESPUÉS de comun.js y atras.js.
 //
 //  - Se abre encima de la misma página: el enlace personal (token) no viaja a otro lado.
+//  - [V53] "equipo" es la página Mi equipo, que ven los jugadores con llave propia.
 //  - Sin base de datos: no lee ni guarda nada en Supabase. No recibe el token.
 //  - Un solo texto por rol. Lo único que cambia con la marca es "Toca ☰" o "Toca el botón".
 //  - Los ejemplos son dibujos hechos con HTML y datos inventados: no hay imágenes que actualizar.
@@ -105,12 +106,12 @@
           dib('fecha, zona y hora de la batalla', campo('Fecha', '28/12/2026') + campo('Tu zona', 'México - Yucatán') + campo('Hora', '8:00 PM') + bt('Pedir batalla', 'cu-lleno'))]
       ]
     }),
-    equipo: () => ({ // página "Mi equipo" (index)
-      titulo: 'Tu página de equipo', dudas: 'Escríbele a tu manager. Si no tienes, a la agencia.', reglas: 'equipo',
+    equipo: () => ({ // página "Mi equipo" (index): la ven los jugadores [V53]
+      titulo: 'Así va tu equipo', dudas: 'Escríbele a tu agente.', reglas: '',
       pasos: [
-        ['Entra con tu enlace', 'Una vez al mes sale un aviso: léelo y toca <b>Entendido</b>. <b>El enlace es solo tuyo: no lo mandes a grupos ni a tus jugadores.</b>', ''],
-        ['Elige el mes', 'Los meses están arriba. Si dice <b>Periodo en curso</b>, es un avance: puede cambiar. Lo que cuenta es <b>Periodo cerrado</b>.', dib('botones de meses', `<span class="cu-fila">${bt('Diciembre')}${bt('Noviembre')}${bt('Octubre')}</span>`)],
-        ['Revisa a tus jugadores', 'Ahí ves los días y las horas de cada uno. Para encontrar a alguien, escribe su usuario en el buscador.', TABLA]
+        ['Mira cómo van todos', `Ahí salen los días y las horas de cada quien. Para encontrar a alguien, escribe su usuario en el buscador.`, TABLA],
+        ['Elige el mes', '<b>Mes en curso</b> es un avance: puede cambiar. Lo que cuenta es <b>Mes cerrado</b>.', dib('botones de meses', `<span class="cu-fila">${bt('Diciembre 2026')}${bt('Noviembre 2026')}</span>`)],
+        ['El enlace cambia cada mes', 'Cambia con cada cierre de mes. Cuando ya no abra, pídele el nuevo a tu agente. <b>Lo tuyo (tu regalo y tus batallas) está en tu enlace personal.</b>', '']
       ]
     }),
     agente: () => ({
@@ -119,7 +120,7 @@
         ['Entra con tu enlace', `Ábrelo en tu celular: queda guardado ahí. <b>El enlace es solo tuyo: no lo mandes a grupos ni a tus jugadores.</b> ${SALIR}`, menu(PESTANAS(false))],
         ['Revisa a tus jugadores', `${ir('Pagos')}. Ahí ves los días y las horas de cada uno. Arriba, en <b>Periodo</b>, eliges la fecha. Si el mes no ha cerrado, es un avance: puede cambiar.
           <span class="cu-ojo">¿Ves <b>“No pagado”</b>? Márcalo solo si TÚ entregas el regalo y ya lo entregaste, en el mes cerrado. Si lo entrega alguien más, no lo toques.</span>`, TABLA],
-        ['Mándale su enlace a cada quien', 'En esa misma tabla, desliza a la derecha y toca <b>📋 Copiar</b>. Pégalo en el <b>chat privado</b> de ese jugador, <b>nunca en un grupo</b>. <b>Antes de enviarlo, revisa que diga el usuario de ese jugador.</b> Ahí ve su avance, llena sus datos y pide batallas.',
+        ['Mándale su enlace a cada quien', 'En esa misma tabla, desliza a la derecha y toca <b>📋 Copiar</b>. Pégalo en el <b>chat privado</b> de ese jugador, <b>nunca en un grupo</b>. <b>Antes de enviarlo, revisa que diga el usuario de ese jugador.</b> Ahí ve su avance, llena sus datos y pide batallas.<span class="cu-ojo">👥 <b>¿Quieres que vean cómo van todos?</b> Arriba de la tabla, toca <b>Copiar enlace del equipo</b>. <b>Ese sí va en tu grupo.</b> Cambia con cada cierre de mes. Si alguien se va antes, toca <b>Cambiarlo ahora</b>.</span>',
           dib('botón Copiar en la columna Enlace', campo('Enlace', bt('📋 Copiar')))],
         ['Pide una batalla', `${ir('Batallas')} → <b>+ Pedir batalla</b>. Pídela con tiempo: la página te dice el mínimo. <b>¿Ya tienes rival?</b> Ponlo y confírmala tú. Si no, un operador lo busca.`,
           dib('jugador y fecha de la batalla', campo('Jugador', '@jugador_uno') + campo('Fecha', '28/12/2026') + campo('Hora del país del jugador', '8:00 PM'))],
@@ -139,7 +140,7 @@
           dib('periodo cerrado y botones No pagado y Pagado', campo('Periodo', '30 nov 2026') + campo('Regalo pagado', bt('⬜ No pagado') + ' ' + bt('✅ Pagado', 'cu-cia')))],
         ['Si tú le pagas a tu agente', `La entrega te toca a ti. Cuando ya se la hiciste, ve a <b>Mi equipo</b> → <b>Abrir contrato</b>, <b>elige el mes cerrado que pagaste</b> y márcala en <b>Resumen</b>. Tu agente lo ve en su página.
           <span class="cu-ojo">¿También entregas los regalos de sus jugadores? Márcalos ahí mismo, en <b>Pagos</b>.</span>`, ''],
-        ['Enlaces y batallas', 'En <b>Pagos</b>, el botón <b>📋 Copiar</b> da el enlace de cada jugador: mándalo a su <b>chat privado</b> y <b>revisa antes que diga su usuario</b>. En <b>Batallas</b> puedes pedir una batalla.', '']
+        ['Enlaces y batallas', 'En <b>Pagos</b>, el botón <b>📋 Copiar</b> da el enlace de cada jugador: mándalo a su <b>chat privado</b> y <b>revisa antes que diga su usuario</b>. En <b>Batallas</b> puedes pedir una batalla.<span class="cu-ojo">👥 <b>¿Quieres que vean cómo van todos?</b> Arriba de la tabla, toca <b>Copiar enlace del equipo</b>. <b>Ese sí va en tu grupo.</b> Cambia con cada cierre de mes. Si alguien se va antes, toca <b>Cambiarlo ahora</b>.</span>', '']
       ]
     }),
     operador: () => ({
