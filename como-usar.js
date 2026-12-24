@@ -185,18 +185,18 @@
   function ofrecemosHtml() {
     const li = xs => `<ul class="cu-lista">${xs.map(x => `<li><span aria-hidden="true">${x[0]}</span><span><b>${x[1]}</b> ${x[2]}</span></li>`).join('')}</ul>`;
     return `<section id="cuOfrece"><h3>🤝 Qué te ofrecemos</h3>
-      <p><b>Es gratis. Nunca te pedimos tu contraseña. No te quitamos nada de lo que ganas.</b></p>
+      <p><b>Es gratis. Nunca te pedimos tu contraseña. No te quitamos nada de lo que ganas en TikTok.</b></p>
       ${li([
         ['🎧', 'Asesoría.', 'Consejos sobre tu contenido, tu presentación y tu iluminación, y para llegar a tu meta del mes.'],
         ['📈', 'Crecimiento.', 'Ideas para ganar seguidores y que tu gente participe más.'],
         ['🛡️', 'Reportes y restricciones.', 'Mándale la captura a tu agente. Te orientamos y le damos seguimiento, siempre dentro de las normas de TikTok. La decisión final es de TikTok.'],
         ['⚔️', 'Batallas.', 'Te ayudamos a buscar rival y a programarlas. Pídelas con tiempo.'],
-        ['🎓', 'Clase semanal.', `Sábados, <b>2:00 PM de México (CDMX)</b>.${claseAqui()} Para resolver dudas y aprender.`],
+        ['🎓', 'Clase semanal.', `Sábados, <b>2:00 PM de México (CDMX)</b>.${claseAqui()} Para resolver dudas y aprender. Pregúntale a tu agente cómo entrar.`],
         ['👥', 'Comunidad.', 'Actividades para conocer a otros creadores.']
       ])}
       <h3 class="cu-no">✖ Lo que NO ofrecemos</h3>
       ${li([
-        ['✖', 'Regalos en tus lives.', 'Los decide quien te apoya.'],
+        ['✖', 'Mandarte regalos en tus lives.', 'Eso lo decide quien te ve. No es lo mismo que tu regalo del mes.'],
         ['✖', 'Préstamos ni adelantos.', ''],
         ['✖', 'Likes.', 'Dependen de tu comunidad y tu contenido.'],
         ['✖', 'Resolver problemas personales', 'o pleitos que no tengan que ver con tu cuenta.'],
