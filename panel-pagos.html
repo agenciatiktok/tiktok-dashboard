@@ -451,25 +451,16 @@ async function iniciarApp(){
     document.getElementById('seccionesWrap').classList.add('hidden');
     const par = await parDeContrato(ESTADO.contrato);
     marcaPanel(false, ESTADO.contrato, par); // [MARCA] solo apariencia
-    ESTADO.ocultarDiamantes = await debeOcultarDiamantes(ESTADO.contrato, par);
     ESTADO.contratoInicio = (par && esSerieB(par) && !esSerieB(ESTADO.contrato)) ? par : ESTADO.contrato;
     _CINTA_NOMBRE.B = nombreB(); // [HX] pestaña Info
     await abrirContrato(ESTADO.contratoInicio);
   }
 }
 
-// [DIAMANTES 2026-12-23] config_columnas_ocultas también aplica en el panel, SOLO para diamantes
-// (PayPal y monedas se quedan: con eso el manager paga y marca). Manda el contrato del que entró,
-// también cuando abre a sus agentes. El admin ve todo. Si no se puede leer la config, se ocultan.
-async function debeOcultarDiamantes(contrato, par){
-  try{
-    const { data, error } = await sb.rpc('datos_columnas_ocultas', { p_token: ESTADO.token });
-    if(error) throw error;
-    return (data || []).some(r => String(r.columna || '').toLowerCase() === 'diamantes'
-      && (!r.contrato || r.contrato === contrato || r.contrato === par));
-  }catch(e){ console.error('columnas ocultas:', e); return true; }
-}
-const verDiamantes = () => ESTADO.tipo === 'admin' || !ESTADO.ocultarDiamantes;
+// [DIAMANTES 2026-12-24] Decisión de Ángel: en Pagos e historial el manager SÍ ve los diamantes (también A002).
+// En "Mi equipo" siguen ocultos según config_columnas_ocultas: eso lo decide el servidor (equipo_umbral).
+// Si el servidor no los manda, sale "—", nunca un 0 falso.
+const textoDiamantes = (d) => d == null ? '—' : Number(d).toLocaleString('es-MX');
 
 async function cargarContratosYEquivalencias(){
   // 1) Contratos reales: distinct 'contrato' desde usuarios_tiktok, PERO solo
@@ -1109,7 +1100,7 @@ function renderTablaUsuarios(rows, periodo, resumenContrato, fallbackUsuarios, i
       <td>${r.agencia || '—'}</td>
       <td>${r.dias ?? '—'}</td>
       <td>${formatDuracionTexto(r)}</td>
-      ${verDiamantes() ? `<td>${(r.diamantes ?? 0).toLocaleString('es-MX')}</td>` : ''}
+      <td>${textoDiamantes(r.diamantes)}</td>
       <td>${renderCumpleTexto(calcularCumpleReal(r, incentivoPorUsuario[r.usuario]))}</td>
       <td>${renderCoinsTexto(r, incentivoPorUsuario[r.usuario])}</td>
       <td>${renderPaypalTexto(r, incentivoPorUsuario[r.usuario])}</td>
@@ -1201,7 +1192,7 @@ function renderTablaUsuarios(rows, periodo, resumenContrato, fallbackUsuarios, i
     <table>
       <thead>
         <tr>
-          <th>Usuario</th><th>Agencia</th><th>Días</th><th>Horas</th>${verDiamantes() ? '<th>Diamantes</th>' : ''}
+          <th>Usuario</th><th>Agencia</th><th>Días</th><th>Horas</th><th>Diamantes</th>
           <th>${cumpleEsMinimo(ESTADO.contratoAbierto) ? 'Cumple mínimo' : 'Cumple regalo'}</th><th>Coins</th><th>Paypal</th><th>Regalo pagado</th><th>Enlace</th>
         </tr>
       </thead>
@@ -1980,7 +1971,7 @@ async function abrirHistorial(idTiktok){
           </td>
           <td>${r.dias ?? '—'}</td>
           <td>${formatDuracionTexto(r)}</td>
-          ${verDiamantes() ? `<td>${(r.diamantes ?? 0).toLocaleString('es-MX')}</td>` : ''}
+          <td>${textoDiamantes(r.diamantes)}</td>
           <td>${renderCoinsTexto(r, incentivoPorPeriodo[`${periodoKeyDe(r)}|${r.usuario}`])}</td>
           <td>${renderPaypalTexto(r, incentivoPorPeriodo[`${periodoKeyDe(r)}|${r.usuario}`])}</td>
           <td>${r.regalo_pagado ? '✅ '+(r.confirmado_por_regalo||'') : (esPeriodoMarcable(periodoKeyDe(r)) ? '⬜' : '🔒')}</td>
@@ -1997,7 +1988,7 @@ async function abrirHistorial(idTiktok){
           <table>
             <thead><tr>
               <th>Periodo</th><th>Contrato</th><th>Agencia</th><th>Usuario</th><th>Días</th><th>Horas</th>
-              ${verDiamantes() ? '<th>Diamantes</th>' : ''}<th>Coins</th><th>Paypal</th><th>Regalo pag.</th>
+              <th>Diamantes</th><th>Coins</th><th>Paypal</th><th>Regalo pag.</th>
             </tr></thead>
             <tbody>${filas}</tbody>
           </table>
