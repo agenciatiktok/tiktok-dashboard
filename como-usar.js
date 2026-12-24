@@ -93,7 +93,7 @@
 
   const ROLES = {
     jugador: () => ({
-      titulo: 'Tu página de jugador', dudas: 'Escríbele a tu agente.', reglas: 'jugador',
+      titulo: 'Tu página de jugador', dudas: 'Escríbele a tu agente.', reglas: 'jugador', ofrece: true,
       pasos: [
         ['Entra con tu enlace', 'Ábrelo en tu celular. Una vez al mes sale un aviso: léelo y toca <b>Entendido</b>. <b>El enlace es solo tuyo: no lo compartas.</b>', ''],
         ['Mira cómo vas', `Cada quien tiene su propia meta. Tu avance sale en la tarjeta del mes. <b>¿Dudas de tu meta? Pregúntale a tu agente.</b>
@@ -161,10 +161,48 @@
     if (!tipo) return '';
     const eq = tipo === 'equipo', a = plazo(mas(cerrado(), -1)), b = plazo(cerrado());
     const linea = p => `<li><b>${p.mes[0].toUpperCase() + p.mes.slice(1)}:</b> se entrega ${p.entrega}. Se reclama hasta el <b>${p.limite}</b>.</li>`;
-    return `<section class="cu-reglas"><h3>📋 Las reglas completas</h3>
+    return `<section class="cu-reglas" id="cuReglas"><h3>📋 Las reglas completas</h3>
       <p><b>📅 Datos.</b> Se actualizan varias veces al mes. La página dice hasta qué día van. Revísalos y avisa pronto si algo no cuadra.</p>
       <p><b>🎁 Regalos.</b> ${eq ? 'Los de tus jugadores se entregan' : 'Se entregan'} al mes siguiente:</p><ul>${linea(a)}${linea(b)}</ul>
       <p><b>⚠️ No se juntan.</b> El regalo de un mes no se suma con el de otro. Si no se reclama a tiempo, se pierde.</p></section>`;
+  }
+
+  // ---------- qué te ofrecemos (solo jugador) [2026-12-23] ----------
+  // Textos de los flyers 1 y 3, generales: sin metas, montos, % ni forma de pago (cada jugador tiene la suya).
+  // La clase es sábados 2:00 PM de México. Si cambia, se cambia aquí Y en config_global (clase_semanal_dia / clase_semanal_hora, que usa Muse).
+  const CLASE = { dia: 6, horaUTC: 20 }; // 2:00 PM CDMX = 20:00 UTC todo el año (México ya no cambia de horario)
+  function claseAqui() { // la próxima clase en la hora del celular; vacío si es la misma de México o si no se puede saber
+    try {
+      const d = new Date(); d.setUTCHours(CLASE.horaUTC, 0, 0, 0);
+      d.setUTCDate(d.getUTCDate() + (CLASE.dia - d.getUTCDay() + 7) % 7);
+      const f = z => new Intl.DateTimeFormat('es-MX', { weekday: 'long', hour: 'numeric', minute: '2-digit', hour12: true, timeZone: z }).formatToParts(d);
+      const v = (p, t) => (p.find(x => x.type === t) || {}).value || '';
+      const txt = z => { const p = f(z); return `${v(p, 'weekday')} ${v(p, 'hour')}:${v(p, 'minute')} ${/^a/i.test(v(p, 'dayPeriod')) ? 'AM' : 'PM'}`; };
+      const aqui = txt(undefined);
+      return aqui === txt('America/Mexico_City') ? '' : ` En la hora de tu celular: <b>${aqui}</b>.`;
+    } catch (e) { return ''; }
+  }
+  function ofrecemosHtml() {
+    const li = xs => `<ul class="cu-lista">${xs.map(x => `<li><span aria-hidden="true">${x[0]}</span><span><b>${x[1]}</b> ${x[2]}</span></li>`).join('')}</ul>`;
+    return `<section id="cuOfrece"><h3>🤝 Qué te ofrecemos</h3>
+      <p><b>Es gratis. Nunca te pedimos tu contraseña. No te quitamos nada de lo que ganas en TikTok.</b></p>
+      ${li([
+        ['🎧', 'Asesoría.', 'Consejos sobre tu contenido, tu presentación y tu iluminación, y para llegar a tu meta del mes.'],
+        ['📈', 'Crecimiento.', 'Ideas para ganar seguidores y que tu gente participe más.'],
+        ['🛡️', 'Reportes y restricciones.', 'Mándale la captura a tu agente. Te orientamos y le damos seguimiento, siempre dentro de las normas de TikTok. La decisión final es de TikTok.'],
+        ['⚔️', 'Batallas.', 'Te ayudamos a buscar rival y a programarlas. Pídelas con tiempo.'],
+        ['🎓', 'Clase semanal.', `Sábados, <b>2:00 PM de México (CDMX)</b>.${claseAqui()} Para resolver dudas y aprender. Es por Google Meet. Pídele el enlace a tu agente.`],
+        ['👥', 'Comunidad.', 'Actividades para conocer a otros creadores.']
+      ])}
+      <h3 class="cu-no">✖ Lo que NO ofrecemos</h3>
+      ${li([
+        ['✖', 'Mandarte regalos en tus lives.', 'Eso lo decide quien te ve. No es lo mismo que tu regalo del mes.'],
+        ['✖', 'Préstamos ni adelantos.', ''],
+        ['✖', 'Likes.', 'Dependen de tu comunidad y tu contenido.'],
+        ['✖', 'Resolver problemas personales', 'o pleitos que no tengan que ver con tu cuenta.'],
+        ['✖', 'Estar siempre en tus lives.', 'El apoyo es a distancia. Si tu agente entra, es decisión suya.']
+      ])}
+      <p><b>Tu crecimiento depende de tu constancia.</b> Te acompañamos, pero los lives los haces tú.</p></section>`;
   }
 
   // ---------- ventana ----------
@@ -175,7 +213,9 @@
     const r = ROLES[rolActual]();
     dibujado = firma();
     vista.querySelector('.cu-in').innerHTML = `<h2 id="cuTit">${r.titulo}</h2><p class="cu-sub">Lo que necesitas saber, en ${r.pasos.length} pasos.</p>
+      ${r.ofrece ? '<div class="cu-ir"><button type="button" data-ir="cuOfrece">🤝 Qué te ofrecemos ↓</button><button type="button" data-ir="cuReglas">📋 Reglas ↓</button></div>' : ''}
       ${r.pasos.map((p, i) => `<section><h3><span class="cu-n">${i + 1}</span>${p[0]}</h3><div class="cu-tx">${p[1]}</div>${p[2]}</section>`).join('')}
+      ${r.ofrece ? ofrecemosHtml() : ''}
       ${reglasHtml(r.reglas)}
       <div class="cu-dudas"><b>¿Dudas?</b>${r.dudas}${api.soporte ? ` También está el <a href="${WHATSAPP}" target="_blank" rel="noopener">WhatsApp General (+52 1 56 5984 2514)</a>.` : ''}</div>${r.pasos.some(p => p[2]) ? '<p class="cu-sub">Los dibujos son un ejemplo, no son datos reales.</p>' : ''}
       <button type="button" class="cu-cerrar cu-abajo">✕ Cerrar</button>`;
@@ -189,7 +229,11 @@
       vista.id = 'cuVista'; vista.hidden = true;
       vista.setAttribute('role', 'dialog'); vista.setAttribute('aria-modal', 'true'); vista.setAttribute('aria-labelledby', 'cuTit');
       vista.innerHTML = '<div class="cu-barra"><b>❓ Cómo usar</b><button type="button" class="cu-cerrar">✕ Cerrar</button></div><div class="cu-in"></div>';
-      vista.addEventListener('click', e => { if (e.target.closest('.cu-cerrar')) cerrar(); });
+      vista.addEventListener('click', e => {
+        if (e.target.closest('.cu-cerrar')) return cerrar();
+        const ir = e.target.closest('[data-ir]'), sec = ir && document.getElementById(ir.dataset.ir);
+        if (sec) sec.scrollIntoView(); // sin # en la dirección, para no tocar el historial
+      });
       document.body.appendChild(vista);
     }
     // se registra al abrir, no al cargar: así queda encima de las otras capas y "atrás" la cierra primero
@@ -232,6 +276,12 @@ body.cuAbierto{overflow:hidden;}
 #cuVista p{margin:0 0 12px;}
 #cuVista .cu-sub{font-size:17px;margin:12px 0;}
 #cuVista section{border-top:2px solid var(--cu-borde);padding:20px 0;}
+#cuVista section{scroll-margin-top:64px;}
+#cuVista .cu-ir{display:grid;gap:10px;margin:16px 0 20px;}
+#cuVista .cu-ir button{font:inherit;font-weight:700;padding:13px 16px;border:2px solid var(--cu-ac);border-radius:10px;background:none;color:var(--cu-ac);text-align:left;cursor:pointer;}
+#cuVista .cu-lista{list-style:none;margin:0 0 20px;padding:0;}
+#cuVista .cu-lista li{display:flex;gap:12px;margin-bottom:14px;}
+#cuVista .cu-lista li>span:first-child{flex:none;width:28px;text-align:center;}
 #cuVista .cu-n{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:#00DEDB;color:#0a0a0a;font-weight:700;font-size:22px;}
 #cuVista .cu-ojo{display:block;margin:12px 0;padding:10px 14px;border-left:5px solid var(--cu-am);background:var(--cu-caja);}
 #cuVista .cu-dos{display:grid;gap:8px;margin-top:12px;}
