@@ -82,7 +82,9 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script>window.CINTA_DIFERIDA = true; // [V18.1] la cinta se pide cuando ya se conoce el contrato del jugador</script>
     <script src="comun.js?v=20261223f"></script>
-    <script src="marca-b.js?v=20261223j"></script>
+    <script src="atras.js?v=20261223m"></script>
+    <script src="como-usar.js?v=20261223n"></script>
+    <script src="marca-b.js?v=20261223n"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
     <style>
         :root {
@@ -180,26 +182,9 @@
 
 <div id="reglas-screen">
     <div class="reglas-card">
-        <div class="reglas-title">📋 Antes de continuar, lee esto:</div>
-        <div style="font-size:14px;color:var(--muted);line-height:1.7;">
-            <div style="margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--border);">
-                <strong style="color:var(--cyan);display:block;margin-bottom:4px;">📅 CONTROL DE CORTES</strong>
-                Actualización de datos los días <b style="color:var(--text)">8, 15, 22, 25 y cierre de mes</b>. Es tu obligación estar pendiente en estas fechas y reportar cualquier anomalía a tiempo.
-            </div>
-            <div style="margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--border);">
-                <strong style="color:var(--pink);display:block;margin-bottom:4px;">🎁 PROCESAMIENTO DE INCENTIVOS</strong>
-                Los regalos se procesan y liquidan entre el <b style="color:var(--text)">día 20 y 30 del mes siguiente</b>.
-            </div>
-            <div style="margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--border);">
-                <strong style="color:var(--aviso);display:block;margin-bottom:4px;">⚠️ NO ACUMULABLE</strong>
-                Los premios <b style="color:var(--text)">NO se acumulan entre meses</b>. Tienes 30 días tras el cierre para reclamar tu incentivo. Después de ese plazo expiran sin derecho a reclamación.
-            </div>
-            <div style="margin-bottom:4px;" id="soporte-block">
-                <strong style="color:var(--ok);display:block;margin-bottom:4px;">💬 SOPORTE</strong>
-                Para dudas contacta a tu agente o escribe al <a href="https://wa.me/5215659842514" target="_blank" style="color:var(--ok);font-weight:bold;text-decoration:underline;">WhatsApp General (+52 1 56 5984 2514)</a>.
-            </div>
-        </div>
-        <button class="reglas-btn" onclick="aceptarReglas()">Entendido — Ver mi progreso ✅</button>
+        <div class="reglas-title" style="font-size:22px;">📋 Aviso del mes</div>
+        <div id="aviso-mes"></div>
+        <button class="reglas-btn" style="font-size:18px;" onclick="aceptarReglas()">Entendido — Ver mi progreso ✅</button>
     </div>
 </div>
 
@@ -215,6 +200,7 @@
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
             <a class="theme-btn" id="btn-batallas" href="mis-batallas.html" style="display:none;text-decoration:none;color:var(--cyan);border-color:var(--cyan);">⚔️ Mis batallas</a>
             <a class="theme-btn" id="btn-ficha" href="mi-ficha.html" style="display:none;text-decoration:none;color:var(--cyan);border-color:var(--cyan);">📝 Mis datos</a>
+            <button class="theme-btn" id="btnComoUsar" type="button" onclick="ComoUsar.abrir('jugador')" style="color:var(--cyan);border-color:var(--cyan);">❓ Cómo usar</button>
             <button class="theme-btn" id="theme-btn" onclick="toggleTheme()">☀ Claro</button>
         </div>
     </div>
@@ -438,10 +424,6 @@ async function entrarConToken() {
 }
 document.getElementById('token-input').addEventListener('keydown', e => { if(e.key==='Enter') entrarConToken(); });
 
-// [V35 2026-12-18] no repetir la pantalla de reglas al volver dentro de la misma pestana (mis-batallas / mi-ficha -> Volver)
-function reglasYaAceptadas(t) { try { return !!t && sessionStorage.getItem('reglas_ok') === t; } catch (e) { return false; } }
-function reglasMarcarAceptadas(t) { try { if (t) sessionStorage.setItem('reglas_ok', t); } catch (e) {} }
-
 async function validarYEntrar(token) {
     // [SEGURIDAD 2026-12] validacion en servidor (RPC); tokens_jugadores ya no es legible con anon
     const { data: filas } = await sb.rpc('validar_token_jugador', { p_token: token });
@@ -470,7 +452,8 @@ async function validarYEntrar(token) {
     apodoPromise = pedirApodo(token); // [V19a 2026-12-14]
     entregasPromise = pedirEntregas(token); // [V20e 2026-12-14]
     precargaPromise = precargarTodo();
-    if (reglasYaAceptadas(token)) aceptarReglas(); // [V35 2026-12-18] ya las aceptó en esta pestaña
+    ComoUsar.pintarAviso('aviso-mes', 'jugador'); // [2026-12-23] aviso una vez al mes (como-usar.js)
+    if (ComoUsar.visto('j' + idTiktok)) aceptarReglas();
 }
 
 async function precargarTodo() {
@@ -519,11 +502,8 @@ async function precargarTodo() {
         CONTRATO_ACTUAL_MP = contratoActual ? String(contratoActual).toUpperCase() : null; // [REDISENO 2026-12]
         marcaJugador(contratoActual); // [MARCA 2026-12-23]
 
-        // Misma regla que index.html v1.5.7: A002/B003 ocultan el bloque de soporte (telefono compromete)
-        if (contratoActual === 'A002' || contratoActual === 'B003') {
-            const sb_el = document.getElementById('soporte-block');
-            if (sb_el) sb_el.style.display = 'none';
-        }
+        // Misma regla que index.html v1.5.7: A002/B003 no ven el WhatsApp General en "Cómo usar" (telefono compromete)
+        ComoUsar.soporte = !(contratoActual === 'A002' || contratoActual === 'B003');
 
         const esVertexActual = contratoActual && contratoActual.toString().toUpperCase().startsWith('B');
 
@@ -583,7 +563,7 @@ function filtrarCierres(filas) {
 
 async function aceptarReglas() {
     document.getElementById('reglas-screen').style.display = 'none';
-    reglasMarcarAceptadas(tokenJugador); // [V35 2026-12-18]
+    ComoUsar.marcar('j' + idTiktok); // [2026-12-23]
     document.getElementById('app').style.display = 'block';
 
     // Bug historico (desde v1.1): antes solo se esperaba a que

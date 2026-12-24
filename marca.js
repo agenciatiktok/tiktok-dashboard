@@ -37,7 +37,9 @@
       if (!visible(o)) return;
       opcion(o.textContent.trim(), o.getAttribute('aria-selected') === 'true' || o.classList.contains('active') || o.classList.contains('on'), () => o.click());
     });
-    const salir = header.querySelector(':scope > .btn-secondary') || header.querySelector('#btnSalir');
+    const ayuda = document.getElementById('btnComoUsar'); // en las del jugador ya salió arriba (es .theme-btn)
+    if (ayuda && !ayuda.classList.contains('theme-btn') && visible(ayuda)) opcion(ayuda.textContent.trim(), false, () => ayuda.click());
+    const salir = header.querySelector(':scope > .btn-secondary:not(#btnComoUsar)') || header.querySelector('#btnSalir');
     if (salir) opcion('Salir', false, () => salir.click());
     document.body.classList.add('vxAbierto'); burger.setAttribute('aria-expanded', 'true');
   }

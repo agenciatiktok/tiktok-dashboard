@@ -8,7 +8,7 @@ const sinMarca = c => SIN_MARCA.includes(String(c || '').toUpperCase());
 function ponerMarca() {
     if (marcaPuesta) return;
     marcaPuesta = true;
-    const V = '?v=20261223j';
+    const V = '?v=20261223n';
     const poner = (tag, attrs) => document.head.appendChild(Object.assign(document.createElement(tag), attrs));
     poner('link', { rel: 'icon', href: 'logos/favicon.ico' + V });
     poner('link', { rel: 'icon', type: 'image/svg+xml', href: 'logos/favicon.svg' + V });

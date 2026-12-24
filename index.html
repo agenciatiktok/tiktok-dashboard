@@ -23,7 +23,9 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script>window.CINTA_DIFERIDA = true; // [V18.1] la cinta se pide al conocer si el contrato tiene par</script>
     <script src="comun.js?v=20261223f"></script>
-    <script src="marca-b.js?v=20261223j"></script>
+    <script src="atras.js?v=20261223m"></script>
+    <script src="como-usar.js?v=20261223n"></script>
+    <script src="marca-b.js?v=20261223n"></script>
     <style>
         :root {
             --bg: #0a0a0a; --surface: #141414; --surface2: #1e1e1e;
@@ -153,7 +155,10 @@
                 <div class="header-sub" id="header-sub">—</div>
             </div>
         </div>
-        <button class="theme-btn" id="theme-btn" onclick="toggleTheme()">☀ Claro</button>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <button class="theme-btn" id="btnComoUsar" type="button" onclick="ComoUsar.abrir('equipo')" style="color:var(--cyan);border-color:var(--cyan);">❓ Cómo usar</button>
+            <button class="theme-btn" id="theme-btn" onclick="toggleTheme()">☀ Claro</button>
+        </div>
     </div>
     <div class="main">
         <div class="stats-row">
@@ -192,29 +197,12 @@
     </div>
 </div>
 
-<!-- PANTALLA DE REGLAS v1.5.3: se muestra cada vez que entran, antes de los datos -->
+<!-- AVISO DEL MES [2026-12-23]: sale una vez al mes; el texto y la fecha viven en como-usar.js -->
 <div id="reglas-screen">
     <div class="reglas-card">
-        <div class="reglas-title">📋 Antes de continuar, lee esto:</div>
-        <div style="font-size:14px;color:var(--muted);line-height:1.7;">
-            <div style="margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--border);">
-                <strong style="color:var(--cyan);display:block;margin-bottom:4px;">📅 CONTROL DE CORTES</strong>
-                Actualización de datos los días <b style="color:var(--text)">8, 15, 22, 25 y cierre de mes</b>. Es tu obligación estar pendiente en estas fechas y reportar cualquier anomalía a tiempo.
-            </div>
-            <div style="margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--border);">
-                <strong style="color:var(--pink);display:block;margin-bottom:4px;">🎁 PROCESAMIENTO DE INCENTIVOS</strong>
-                Los regalos se procesan y liquidan entre el <b style="color:var(--text)">día 20 y 30 del mes siguiente</b>.
-            </div>
-            <div style="margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--border);">
-                <strong style="color:var(--aviso);display:block;margin-bottom:4px;">⚠️ NO ACUMULABLE</strong>
-                Los premios <b style="color:var(--text)">NO se acumulan entre meses</b>. Tienes 30 días tras el cierre para reclamar tu incentivo. Después de ese plazo expiran sin derecho a reclamación.
-            </div>
-            <div id="soporte-block" style="margin-bottom:4px;">
-                <strong style="color:var(--ok);display:block;margin-bottom:4px;">💬 SOPORTE</strong>
-                Para dudas contacta a tu agente o escribe al <a href="https://wa.me/5215659842514" target="_blank" style="color:var(--ok);font-weight:bold;text-decoration:underline;">WhatsApp General (+52 1 56 5984 2514)</a>.
-            </div>
-        </div>
-        <button class="reglas-btn" onclick="aceptarReglas()">Entendido — Ver mis datos ✅</button>
+        <div class="reglas-title" style="font-size:22px;">📋 Aviso del mes</div>
+        <div id="aviso-mes"></div>
+        <button class="reglas-btn" style="font-size:18px;" onclick="aceptarReglas()">Entendido — Ver mis datos ✅</button>
     </div>
 </div>
 <script>
@@ -268,13 +256,12 @@ async function iniciarApp() {
     document.getElementById('token-screen').style.display = 'none';
     // v1.5.3: mostrar pantalla de reglas — app sigue oculto hasta aceptar
     document.getElementById('reglas-screen').style.display = 'flex';
-    // v1.5.7: ocultar bloque SOPORTE -- A002/B003 (decision Angel 2026-06-22, telefono compromete). REVERTIR: quitar este if.
-    if (contrato === 'A002' || contrato === 'B003') {
-        const sb_el = document.getElementById('soporte-block');
-        if (sb_el) sb_el.style.display = 'none';
-    }
+    // v1.5.7: ocultar bloque SOPORTE -- A002/B003 (decision Angel 2026-06-22, telefono compromete). Ahora: WhatsApp General dentro de "Cómo usar".
+    ComoUsar.soporte = !(contrato === 'A002' || contrato === 'B003');
+    ComoUsar.pintarAviso('aviso-mes', 'equipo'); // [2026-12-23]
     // Precargar datos en background mientras el usuario lee las reglas
     precargaPromise = precargarDatos();
+    if (ComoUsar.visto('c' + contrato)) aceptarReglas(); // [2026-12-23] ya vio el aviso de este mes
 }
 
 async function precargarDatos() {
@@ -295,6 +282,7 @@ async function precargarDatos() {
 
 // v1.5.3: usuario acepta reglas y pasa a ver datos
 async function aceptarReglas() {
+    ComoUsar.marcar('c' + contrato); // [2026-12-23]
     document.getElementById('reglas-screen').style.display = 'none';
     document.getElementById('app').style.display = 'block';
     // Ahora sí podemos escribir en elementos del app

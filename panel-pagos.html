@@ -8,7 +8,8 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="comun.js?v=20261223f"></script>
 <script src="atras.js?v=20261223m"></script>
-<script src="marca-b.js?v=20261223j"></script>
+<script src="como-usar.js?v=20261223n"></script>
+<script src="marca-b.js?v=20261223n"></script>
 <style>
   :root{
     --bg:#000000;
@@ -208,6 +209,7 @@
       <input id="searchInput" placeholder="Buscar por ID o @usuario (A o B, cualquier periodo)...">
       <div id="searchResults" class="hidden"></div>
     </div>
+    <button class="btn btn-secondary" id="btnComoUsar" type="button" onclick="ComoUsar.abrir(ESTADO.esLider ? 'manager' : 'agente')" style="display:none">❓ Cómo usar</button>
     <button class="btn btn-secondary" onclick="cerrarSesion()">Salir</button>
   </header>
 
@@ -267,6 +269,7 @@ let ESTADO = {
   contratoInicio: null,      // [PAR 2026-12-09] con el que arranca: la B si el contrato tiene par
   subordinadosActuales: [],  // contratos que reportan al contrato abierto ahora
   periodoActual: null,
+  esLider: false,            // [2026-12-23] su propio contrato tiene equipo
   mesActual: null            // [REDISENO 2026-12] YYYY-MM elegido por el usuario; cambiar de contrato NO lo cambia
 };
 
@@ -429,6 +432,7 @@ async function iniciarApp(){
 
   if(ESTADO.tipo === 'admin'){
     marcaPanel(true); // [MARCA] solo apariencia
+    ESTADO.esLider = true; document.getElementById('btnComoUsar').style.display = ''; // [2026-12-23] admin ve la del manager
     document.getElementById('seccionesWrap').classList.remove('hidden');
     await cargarContratosYEquivalencias();
     renderSecciones();
@@ -749,6 +753,11 @@ async function abrirContrato(codigo){
     if(!sigue()) return;
     ESTADO.subordinadosActuales = ((!errSubs && subs) ? subs : []).filter(x => x.contrato !== codigo && x.contrato !== equivalenteDe);
   }catch(e){ if(!sigue()) return; ESTADO.subordinadosActuales = []; }
+  // [2026-12-23] "Cómo usar": con equipo propio = manager; sin equipo = agente. Lo decide SU contrato, no el que tenga abierto.
+  if(ESTADO.tipo !== 'admin' && (codigo === ESTADO.contratoInicio || codigo === ESTADO.contratoPropio)){
+    ESTADO.esLider = ESTADO.subordinadosActuales.length > 0;
+    document.getElementById('btnComoUsar').style.display = '';
+  }
 
   const periodos = await obtenerPeriodosDeContrato(codigo);
   if(!sigue()) return;
