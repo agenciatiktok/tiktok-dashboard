@@ -8,7 +8,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="comun.js?v=20261223f"></script>
 <script src="atras.js?v=20261223m"></script>
-<script src="como-usar.js?v=20261223p"></script>
+<script src="como-usar.js?v=20261223q"></script>
 <script src="marca-b.js?v=20261223n"></script>
 <style>
   :root{
@@ -1179,6 +1179,14 @@ function renderTablaUsuarios(rows, periodo, resumenContrato, fallbackUsuarios, i
   `;
 
   const pagosHtml = `
+    <div style="background:var(--panel); border:2px solid var(--border); border-radius:10px; padding:14px 18px; margin-bottom:16px;">
+      <div style="font-size:18px; font-weight:bold; margin-bottom:4px;">👥 Enlace para tu grupo</div>
+      <div style="font-size:16px; margin-bottom:12px;">Este enlace <b>sí va en tu grupo</b>: tus jugadores ven los días y horas de todos, sin dinero. Cambia con cada cierre de mes.</div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <button class="btn" onclick="enlaceEquipo(this, false)">👥 Copiar enlace del equipo</button>
+        <button class="btn btn-secondary" onclick="enlaceEquipo(this, true)">🔄 Cambiarlo ahora</button>
+      </div>
+    </div>
     <div class="tablaScroll">
     <table>
       <thead>
@@ -1997,6 +2005,32 @@ async function copiarAlPortapapeles(txt){
     const ta = document.createElement('textarea'); ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
     document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); return ok;
   }catch(e){ return false; }
+}
+// [V53 2026-12-23] Enlace de "Mi equipo": llave aparte, solo ver. La da la RPC equipo_enlace (valida el permiso).
+const URL_EQUIPO = 'https://agenciatiktok.github.io/tiktok-dashboard/index.html#t=';
+async function enlaceEquipo(btn, cambiar){
+  if(btn.disabled) return;
+  const original = btn.dataset.txt || (btn.dataset.txt = btn.textContent);
+  // cambiarlo pide un segundo toque: el enlace que ya está en el grupo deja de abrir
+  if(cambiar && !btn.dataset.seguro){
+    btn.dataset.seguro = '1'; btn.textContent = '⚠️ El actual dejará de abrir. Toca otra vez';
+    setTimeout(() => { if(btn.dataset.seguro){ delete btn.dataset.seguro; btn.textContent = original; } }, 6000);
+    return;
+  }
+  delete btn.dataset.seguro;
+  const aviso = (t) => { btn.textContent = t; setTimeout(() => { btn.textContent = original; }, 3500); };
+  btn.disabled = true; btn.textContent = 'Un momento…';
+  try{
+    const { data, error } = await sb.rpc('equipo_enlace', { p_token: ESTADO.token, p_contrato: ESTADO.contratoAbierto, p_renovar: cambiar });
+    if(error) throw error;
+    const msg = `Hola equipo 👋\n👥 *Aquí ven cómo vamos todos* este mes: días y horas de cada quien.\n\n👉 ${URL_EQUIPO}${data.token}\n\n🔑 Este enlace cambia con cada cierre de mes. Cuando no abra, pídanme el nuevo.`;
+    if(await copiarAlPortapapeles(msg)) aviso(cambiar ? '✅ Cambiado y copiado' : '✅ Copiado: pégalo en tu grupo');
+    else { btn.textContent = original; window.prompt('Copia el mensaje (Ctrl+C):', msg); }
+  }catch(e){
+    const m = (e && e.message) || '';
+    aviso(/sin permiso/i.test(m) ? '🔒 No es de tu equipo' : /sin enlace activo/i.test(m) ? '⚠️ Este contrato no tiene enlace activo' : '⚠️ No se pudo. Intenta otra vez');
+    console.error('enlaceEquipo', m);
+  }finally{ btn.disabled = false; }
 }
 async function copiarEnlace(idTiktok, btn){
   const original = btn ? btn.textContent : '';

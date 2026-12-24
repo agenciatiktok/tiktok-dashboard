@@ -1,31 +1,24 @@
 <!DOCTYPE html>
 <!--
-  index.html — TikTok Live Mi Progreso
-  VERSION: v1.5.3 — 2026-06-14
-  ORIGEN: v1.5.0
-
-  CAMBIOS v1.5.1 (Angel Varguez / Claude Nexus):
-  1. BOTONES DE MES → muestran fecha exacta del corte (ej: "Jun 12") en lugar de solo mes
-     - Permite al usuario saber exactamente que corte esta viendo
-     - Formato: "Ene 11", "Feb 28", "Jun 12", etc.
-  2. ANOS SEPARADOS → 2026 y 2025 se muestran en grupos separados con etiqueta de año
-     - Evita confusion entre meses del mismo nombre en anos distintos
-  3. CUMPLE → logica corregida: requiere dias+horas+diamantes minimos
-     - Antes: ✅ si cumplia dias y horas aunque tuviera 0 diamantes (nivel 0 en tabla)
-     - Ahora: ✅ solo si tiene regalo > 0 O es contrato B-series con paypal/coins > 0
-     - Si tiene dias y horas pero no llega a 5000 diamantes → ❌
+  index.html — MI EQUIPO (V53, 2026-12-23)
+  La ven los jugadores de un equipo. Solo usuario, días, horas y si ya cumple.
+  - Llave propia en #t= (RPC equipo_progreso). NO acepta la llave de Pagos ni la manda a ningún lado.
+  - La llave cambia con cada cierre de mes. El agente la copia desde su panel, en Pagos.
+  - NO agregar aquí diamantes, regalos, dinero, contrato ni enlaces: todos ven lo de todos.
+  La versión anterior (con la llave de Pagos) está en git: commit c3becba.
 -->
 <html lang="es">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="referrer" content="no-referrer">
     <title>MI EQUIPO</title>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script>window.CINTA_DIFERIDA = true; // [V18.1] la cinta se pide al conocer si el contrato tiene par</script>
+    <script>window.CINTA_DIFERIDA = true;</script>
     <script src="comun.js?v=20261223f"></script>
     <script src="atras.js?v=20261223m"></script>
-    <script src="como-usar.js?v=20261223p"></script>
-    <script src="marca-b.js?v=20261223n"></script>
+    <script src="como-usar.js?v=20261223q"></script>
+    <script src="marca-b.js?v=20261223q"></script>
     <style>
         :root {
             --bg: #0a0a0a; --surface: #141414; --surface2: #1e1e1e;
@@ -134,18 +127,18 @@
         .mxn { color: var(--muted); font-weight: 400; font-size: max(14px, 0.85em); white-space: nowrap; }
 </style>
 <link rel="stylesheet" href="estilos.css?v=20261223m">
+<style>
+    #aviso { max-width: 560px; margin: 0 auto; padding: 60px 20px; font-size: 19px; line-height: 1.5; }
+    #aviso h1 { font-size: 26px; line-height: 1.25; margin: 0 0 14px; }
+    #aviso a { color: var(--cyan); font-weight: 700; }
+    .nota { font-size: 16px; line-height: 1.45; color: var(--text); margin: 0 0 14px; }
+    .card-user, .card-item-val { font-size: 17px; }
+    #tabla-container td { font-size: 16px; }
+    body.light { --cyan: #006b66; }
+</style>
 </head>
 <body>
-<div id="token-screen">
-    <div class="token-card">
-        <div class="token-logo">T</div>
-        <div class="token-title">TikTok Live</div>
-        <div class="token-sub">Ingresa tu token para ver tu progreso</div>
-        <input class="token-input" id="token-input" type="password" placeholder="Token de acceso" autocomplete="off"/>
-        <button class="token-btn" onclick="entrarConToken()">Entrar</button>
-        <div class="token-error" id="token-error"></div>
-    </div>
-</div>
+<div id="aviso" role="status">Cargando…</div>
 <div id="app" style="display:none">
     <div class="header">
         <div class="header-left">
@@ -157,489 +150,91 @@
         </div>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
             <button class="theme-btn" id="btnComoUsar" type="button" onclick="ComoUsar.abrir('equipo')" style="color:var(--cyan);border-color:var(--cyan);">❓ Cómo usar</button>
-            <button class="theme-btn" id="theme-btn" onclick="toggleTheme()">☀ Claro</button>
+            <button class="theme-btn" id="theme-btn" type="button" onclick="toggleTheme()">☀ Claro</button>
         </div>
     </div>
     <div class="main">
+        <p class="nota">🔑 <b>Este enlace cambia con cada cierre de mes.</b> Cuando deje de abrir, pídele el nuevo a tu agente.</p>
         <div class="stats-row">
-            <div class="stat"><div class="stat-label">Total</div><div class="stat-val" id="stat-total">—</div></div>
-            <div class="stat"><div class="stat-label">Cumplen</div><div class="stat-val c-cyan" id="stat-cumplen">—</div></div>
-            <div class="stat"><div class="stat-label">No cumplen</div><div class="stat-val c-pink" id="stat-no">—</div></div>
+            <div class="stat"><div class="stat-label">Jugadores</div><div class="stat-val" id="stat-total">—</div></div>
+            <div class="stat ver-cumple"><div class="stat-label">Ya cumplen</div><div class="stat-val c-cyan" id="stat-cumplen">—</div></div>
+            <div class="stat ver-cumple"><div class="stat-label">Aún no</div><div class="stat-val c-pink" id="stat-no">—</div></div>
         </div>
-
-        <!-- SELECTOR DE MES v1.5.0: botones pill en lugar de dropdown -->
         <div class="mes-row" id="mes-row"></div>
-
-        <!-- info-box movido a pantalla de reglas (v1.5.3) -->
-        <!-- BUSCADOR v1.5.3: filtro en tiempo real por @usuario -->
-        <div class="search-row">
-            <input class="search-input" id="search-input" type="text"
-                placeholder="🔍 Buscar por @usuario..."
-                oninput="buscarUsuario(this.value)"/>
+        <div class="search-row"><input class="search-input" id="search-input" type="text" aria-label="Buscar por usuario" placeholder="🔍 Buscar por @usuario..." oninput="buscar(this.value)"/></div>
+        <p class="nota" id="banner-periodo"></p>
+        <div class="tabs ver-cumple">
+            <div class="tab active" role="button" tabindex="0" onclick="filtrar('todos',this)">Todos</div>
+            <div class="tab" role="button" tabindex="0" onclick="filtrar('si',this)">Ya cumplen</div>
+            <div class="tab" role="button" tabindex="0" onclick="filtrar('no',this)">Aún no</div>
         </div>
-
-        <!-- BANNER PERIODO PARCIAL v1.5.4 -->
-        <div id="banner-periodo" style="display:none;background:rgba(255,204,0,0.1);border:1px solid var(--aviso);border-radius:8px;padding:10px 14px;margin-bottom:12px;font-size:14px;color:var(--aviso);"></div>
-
-        <div class="tabs">
-            <div class="tab active" onclick="filtrar('todos',this)">Todos</div>
-            <div class="tab" onclick="filtrar('si',this)">Cumplen</div>
-            <div class="tab" onclick="filtrar('no',this)">No cumplen</div>
-        </div>
-        <div class="cards-list" id="cards-container">
-            <div class="center-msg"><span class="spinner"></span> Cargando...</div>
-        </div>
-        <div class="table-wrap">
-            <div id="tabla-container">
-                <div class="center-msg"><span class="spinner"></span> Cargando...</div>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- AVISO DEL MES [2026-12-23]: sale una vez al mes; el texto y la fecha viven en como-usar.js -->
-<div id="reglas-screen">
-    <div class="reglas-card">
-        <div class="reglas-title" style="font-size:22px;">📋 Aviso del mes</div>
-        <div id="aviso-mes"></div>
-        <button class="reglas-btn" style="font-size:18px;" onclick="aceptarReglas()">Entendido — Ver mis datos ✅</button>
+        <div class="cards-list" id="cards-container"></div>
+        <div class="table-wrap"><div id="tabla-container"></div></div>
     </div>
 </div>
 <script>
-// [COMUN 2026-12-05] SUPA_URL, SUPA_KEY, sb, moneda, esc y MESES viven en comun.js
+let D = null, MES = null, filtro = 'todos', q = '', oscuro = true;
+const $ = id => document.getElementById(id);
+const PAGOS = 'panel-pagos.html';
 
-let contrato = null, contratoEquiv = null, nombreContrato = '';
-let tokenContrato = null; // [V16 2026-12-10] las lecturas de datos van por RPC con este token
-let columnasOcultas = [], todosLosDatos = [], filtroActual = 'todos', modoOscuro = true;
-let esVertex = false;
-let nivel1Tabla3 = false;
-let periodosDisponibles = []; // v1.5.0: guardamos para el selector de mes
-let precargaPromise = null; // v1.5.6: fix race condition Sin Datos
-
-
-window.onload = async function() {
-    const token = new URLSearchParams(window.location.search).get('token');
-    if (token) await validarYEntrar(token);
-};
-
-async function entrarConToken() {
-    const val = document.getElementById('token-input').value.trim();
-    if (!val) return;
-    const btn = document.querySelector('.token-btn');
-    btn.textContent = 'Verificando...'; btn.disabled = true;
-    await validarYEntrar(val);
-    btn.textContent = 'Entrar'; btn.disabled = false;
+function aviso(titulo, texto) {
+    $('app').style.display = 'none'; $('aviso').style.display = 'block';
+    $('aviso').innerHTML = `<h1>${titulo}</h1><p>${texto}</p>`;
 }
+const VENCIDO = ['🔑 Este enlace ya no abre', `El enlace de Mi equipo cambia con cada cierre de mes. <b>Pídele el nuevo a tu agente.</b></p>
+    <p>¿Eres agente o manager? Entra a <a href="${PAGOS}">tu panel</a>, abre <b>Pagos</b> y toca <b>👥 Copiar enlace del equipo</b>.`];
 
-document.getElementById('token-input').addEventListener('keydown', e => { if(e.key==='Enter') entrarConToken(); });
-
-async function validarYEntrar(token) {
-    // [SEGURIDAD 2026-12] validacion en servidor (RPC); contratos_tokens ya no es legible con anon
-    const { data: filas } = await sb.rpc('validar_token', { p_token: token });
-    const data = (filas || []).find(f => f.tipo === 'contrato') || null;
-    if (!data) { document.getElementById('token-error').textContent = 'Token inválido o inactivo.'; return; }
-    contrato = data.contrato;
-    tokenContrato = token; // [V16 2026-12-10]
-    nombreContrato = data.nombre_display || data.nombre || contrato;
-    esVertex = contrato.startsWith('B');
-    ponerTitulo('MI EQUIPO', nombreContrato); // [V18.1]
-    const { data: cfgRows } = await sb.rpc('datos_contrato_cfg', { p_token: token, p_contrato: contrato }); // [V17b 2026-12-12] antes: from('contratos')
-    const cfgContrato = (cfgRows || [])[0] || null;
-    nivel1Tabla3 = cfgContrato?.nivel1_tabla3 === true;
-    const url = new URL(window.location);
-    url.searchParams.set('token', token);
-    window.history.replaceState({}, '', url);
-    await iniciarApp();
+async function iniciar() {
+    // solo #t=. Los enlaces viejos (?token=) llevaban la llave de Pagos: se quitan de la barra y NO se usan.
+    if (new URLSearchParams(location.search).has('token')) { history.replaceState(null, '', location.pathname); return aviso(...VENCIDO); }
+    const t = new URLSearchParams(location.hash.slice(1)).get('t');
+    if (!t) return aviso('👥 Mi equipo', 'Abre el enlace que te mandó tu agente.');
+    if (!/^[0-9a-f]{32}$/.test(t)) return aviso(...VENCIDO); // cualquier otra llave no se manda
+    let r = null;
+    try { const { data, error } = await sb.rpc('equipo_progreso', { p_token_equipo: t }); if (error) throw error; r = data; }
+    catch (e) { console.error('equipo:', e && e.message); return aviso('No se pudo cargar', 'Revisa tu internet y vuelve a abrir el enlace.'); }
+    if (!r || !r.ok) return aviso(...VENCIDO);
+    D = r;
+    if (D.marca) ponerMarca(); // solo apariencia
+    ponerTitulo('MI EQUIPO', D.equipo);
+    $('header-nombre').textContent = D.equipo;
+    $('logo-inicial').textContent = D.equipo.charAt(0).toUpperCase();
+    document.querySelectorAll('.ver-cumple').forEach(e => { if (!D.ver_cumple) e.style.display = 'none'; });
+    $('aviso').style.display = 'none'; $('app').style.display = 'block';
+    $('mes-row').innerHTML = D.meses.map((m, i) => `<button type="button" class="mes-btn" onclick="elegir(${i})">${nombreMes(m.mes)}</button>`).join('');
+    if (D.meses.length) elegir(0);
+    else $('cards-container').innerHTML = $('tabla-container').innerHTML = '<div class="center-msg"><b>Sin datos</b>Todavía no hay un corte de tu equipo.</div>';
 }
-
-async function iniciarApp() {
-    document.getElementById('token-screen').style.display = 'none';
-    // v1.5.3: mostrar pantalla de reglas — app sigue oculto hasta aceptar
-    document.getElementById('reglas-screen').style.display = 'flex';
-    // v1.5.7: ocultar bloque SOPORTE -- A002/B003 (decision Angel 2026-06-22, telefono compromete). Ahora: WhatsApp General dentro de "Cómo usar".
-    ComoUsar.soporte = !(contrato === 'A002' || contrato === 'B003');
-    ComoUsar.pintarAviso('aviso-mes', 'equipo'); // [2026-12-23]
-    // Precargar datos en background mientras el usuario lee las reglas
-    precargaPromise = precargarDatos();
-    if (ComoUsar.visto('c' + contrato)) aceptarReglas(); // [2026-12-23] ya vio el aviso de este mes
+function nombreMes(m) { const [y, n] = m.split('-').map(Number); return `${MESES[n - 1]} ${y}`; }
+function elegir(i) {
+    MES = D.meses[i];
+    document.querySelectorAll('.mes-btn').forEach((b, n) => { b.classList.toggle('active', n === i); b.setAttribute('aria-pressed', n === i); });
+    const dias = MES.cortes.map(f => Number(f.slice(8)));
+    $('header-sub').textContent = `Datos al ${dias.join(' y ')} de ${nombreMes(MES.mes)}`;
+    $('banner-periodo').innerHTML = MES.cerrado ? '✅ <b>Mes cerrado.</b> Así terminó.' : '⏳ <b>Mes en curso.</b> Es un avance: puede cambiar.';
+    const js = MES.jugadores || [], si = js.filter(j => j.c).length;
+    $('stat-total').textContent = js.length; $('stat-cumplen').textContent = si; $('stat-no').textContent = js.length - si;
+    pintar();
 }
-
-async function precargarDatos() {
-    const { data: eqRows } = await sb.rpc('datos_equivalencia', { p_token: tokenContrato, p_codigo: contrato }); // [V17b 2026-12-12]
-    const eq = (eqRows || [])[0] || null;
-    if (eq) {
-        contratoEquiv = eq.nexus_codigo === contrato ? eq.vertex_codigo : eq.nexus_codigo;
-    }
-    marcaPanel(false, contrato, contratoEquiv); // [MARCA] solo apariencia: B (o A con par B)
-    // [V18.1] Cinta: contrato con par (esta página ya junta A y B) = ambas líneas; sin par = solo su lado.
-    // Si la RPC falla, eq es null y queda solo su lado.
-    cintaVersion(contratoEquiv ? undefined : ladoDeContrato(contrato));
-    columnasOcultas = await obtenerColumnasOcultas();
-    await cargarTipoCambio(); // [REDISENO 2026-12]
-    initMoneda(); // [MONEDA 2026-12-04]
-    periodosDisponibles = await obtenerPeriodos();
+function pintar() {
+    if (!MES) return;
+    let js = MES.jugadores || [];
+    if (filtro !== 'todos') js = js.filter(j => !!j.c === (filtro === 'si'));
+    if (q) js = js.filter(j => j.u.toLowerCase().includes(q));
+    if (!js.length) { $('cards-container').innerHTML = $('tabla-container').innerHTML = '<div class="center-msg"><b>Sin resultados</b>No hay jugadores aquí.</div>'; return; }
+    const c = j => j.c ? '✅ Ya cumple' : '⏳ Aún no', h = j => esc(j.h || '—');
+    $('cards-container').innerHTML = js.map(j => `<div class="player-card"><div class="card-top"><div class="card-user">${esc(j.u)}</div>${D.ver_cumple ? `<span style="font-size:16px;white-space:nowrap">${c(j)}</span>` : ''}</div>
+        <div class="card-grid" style="grid-template-columns:1fr 2fr"><div class="card-item"><div class="card-item-label">Días</div><div class="card-item-val">${Number(j.d)}</div></div>
+        <div class="card-item"><div class="card-item-label">Horas</div><div class="card-item-val">${h(j)}</div></div></div></div>`).join('');
+    $('tabla-container').innerHTML = `<table><thead><tr><th>Usuario</th><th>Días</th><th>Horas</th>${D.ver_cumple ? '<th>Cumple</th>' : ''}</tr></thead><tbody>${
+        js.map(j => `<tr><td>${esc(j.u)}</td><td>${Number(j.d)}</td><td>${h(j)}</td>${D.ver_cumple ? `<td>${c(j)}</td>` : ''}</tr>`).join('')}</tbody></table>`;
 }
-
-// v1.5.3: usuario acepta reglas y pasa a ver datos
-async function aceptarReglas() {
-    ComoUsar.marcar('c' + contrato); // [2026-12-23]
-    document.getElementById('reglas-screen').style.display = 'none';
-    document.getElementById('app').style.display = 'block';
-    // Ahora sí podemos escribir en elementos del app
-    document.getElementById('header-nombre').textContent = nombreContrato;
-    if (precargaPromise) await precargaPromise; // v1.5.6: fix race condition Sin Datos
-    renderMesButtons(periodosDisponibles);
-    if (periodosDisponibles.length) await cargarDatos(periodosDisponibles[0]);
-    else {
-        const msg = '<div class="center-msg"><b>Sin datos</b>No hay periodos disponibles aún.</div>';
-        document.getElementById('cards-container').innerHTML = msg;
-        document.getElementById('tabla-container').innerHTML = msg;
-    }
-}
-
-// v1.5.2: año actual visible, años anteriores ocultos bajo "Ver historial"
-function renderMesButtons(periodos) {
-    const row = document.getElementById('mes-row');
-    row.innerHTML = '';
-
-    const anioActual = new Date().getFullYear().toString();
-    const porAnio = {};
-    periodos.forEach(p => {
-        const anio = p.split('-')[0];
-        if (!porAnio[anio]) porAnio[anio] = [];
-        porAnio[anio].push(p);
-    });
-
-    const anios = Object.keys(porAnio).sort((a,b) => b - a);
-    let primerBoton = true;
-    let historicVisible = false;
-
-    // Contenedor para botones de años anteriores (oculto por defecto)
-    const historicDiv = document.createElement('div');
-    historicDiv.id = 'historic-btns';
-    historicDiv.style.cssText = 'display:none;gap:6px;align-items:center;flex-wrap:nowrap;';
-
-    anios.forEach(anio => {
-        const esActual = anio === anioActual;
-        const container = esActual ? row : historicDiv;
-
-        if (esActual) {
-            const label = document.createElement('span');
-            label.textContent = anio;
-            label.style.cssText = 'font-size:14px;color:var(--muted);align-self:center;flex-shrink:0;padding:0 4px;';
-            container.appendChild(label);
-        }
-
-        porAnio[anio].forEach(p => {
-            const d = new Date(p + 'T00:00:00');
-            const mes = MESES[d.getMonth()].substring(0, 3);
-            const dia = d.getDate();
-            const btn = document.createElement('button');
-            btn.className = 'mes-btn' + (primerBoton ? ' active' : '');
-            btn.textContent = `${mes} ${dia}`;
-            btn.dataset.periodo = p;
-            btn.onclick = async function() {
-                document.querySelectorAll('.mes-btn').forEach(b => b.classList.remove('active'));
-                btn.classList.add('active');
-                await cargarDatos(p);
-            };
-            container.appendChild(btn);
-            primerBoton = false;
-        });
-    });
-
-    // Botón "Ver historial" si hay años anteriores
-    const tieneHistorico = anios.some(a => a !== anioActual);
-    if (tieneHistorico) {
-        const btnHistoric = document.createElement('button');
-        btnHistoric.className = 'mes-btn';
-        btnHistoric.id = 'btn-historic';
-        btnHistoric.textContent = '📂 Historial';
-        btnHistoric.style.cssText = 'border-style:dashed;';
-        btnHistoric.onclick = function() {
-            historicVisible = !historicVisible;
-            historicDiv.style.display = historicVisible ? 'flex' : 'none';
-            btnHistoric.textContent = historicVisible ? '✕ Cerrar' : '📂 Historial';
-        };
-        row.appendChild(btnHistoric);
-        row.appendChild(historicDiv);
-
-        // Agregar etiqueta de año y botones al historicDiv
-        const labelAnio = document.createElement('span');
-        labelAnio.textContent = anios.filter(a => a !== anioActual).join(' / ');
-        labelAnio.style.cssText = 'font-size:14px;color:var(--muted);align-self:center;flex-shrink:0;padding:0 4px;';
-        historicDiv.insertBefore(labelAnio, historicDiv.firstChild);
-    }
-}
-
-async function obtenerColumnasOcultas() {
-    const { data } = await sb.rpc('datos_columnas_ocultas', { p_token: tokenContrato }); // [V17b 2026-12-12]
-    if (!data) return [];
-    return data
-        .filter(r => !r.contrato || r.contrato === contrato || r.contrato === contratoEquiv)
-        .map(r => r.columna?.toLowerCase());
-}
-
-// [CORTE POR LADO 2026-12-23] Nexus (A) y Vertex (B) cortan en fechas distintas: por mes se guarda
-// el último corte de CADA contrato (igual que panel-pagos). El botón del mes lleva la fecha más nueva.
-// Fechas como texto YYYY-MM-DD: con toISOString() se recorrían un día desde España.
-let periodoActivo = null;
-let cortesPorMes = {}; // { '2026-12': { A001: '2026-12-18', B002: '2026-12-17' } }
-async function obtenerPeriodos() {
-    const contratos = contratoEquiv ? [contrato, contratoEquiv] : [contrato];
-    cortesPorMes = {};
-    for (const c of contratos) {
-        // [V16 2026-12-10] antes: from('usuarios_tiktok') directo
-        try {
-            const filas = await rpcTodo('datos_periodos_contrato', { p_token: tokenContrato, p_contrato: c });
-            filas.forEach(r => {
-                if (!r.fecha_datos) return;
-                const f = String(r.fecha_datos).slice(0, 10), mes = f.slice(0, 7);
-                if (!cortesPorMes[mes]) cortesPorMes[mes] = {};
-                if (!cortesPorMes[mes][c] || f > cortesPorMes[mes][c]) cortesPorMes[mes][c] = f;
-            });
-        } catch (e) { console.error('periodos de', c, e); }
-    }
-    return Object.values(cortesPorMes).map(x => Object.values(x).sort().pop()).sort().reverse();
-}
-const cortesDe = periodo => cortesPorMes[String(periodo).slice(0, 7)] || {};
-const esFinDeMes = f => { const [y, m, d] = f.split('-').map(Number); return d === new Date(y, m, 0).getDate(); };
-
-// Contrato con par: las dos fechas ("Nexus al 18 · Vertex al 17"). Sin par: la fecha de siempre.
-function textoCorte(periodo) {
-    if (!contratoEquiv) return formatFecha(periodo);
-    const cortes = cortesDe(periodo), [y, m] = periodo.split('-').map(Number);
-    const lado = (nombre, letra) => {
-        const c = [contrato, contratoEquiv].find(x => x.startsWith(letra));
-        return `${nombre} ${cortes[c] ? 'al ' + Number(cortes[c].slice(8)) : 'sin datos'}`;
-    };
-    return `${MESES[m - 1]} ${y} · ${lado('Nexus', 'A')} · ${lado('Vertex', 'B')}`;
-}
-
-async function cargarDatos(periodo) {
-    periodoActivo = periodo;
-    const cortes = cortesDe(periodo); // [CORTE POR LADO 2026-12-23]
-    document.getElementById('header-sub').textContent = textoCorte(periodo);
-    const msg = '<div class="center-msg"><span class="spinner"></span> Cargando datos...</div>';
-    document.getElementById('cards-container').innerHTML = msg;
-    document.getElementById('tabla-container').innerHTML = msg;
-
-    const contratos = contratoEquiv ? [contrato, contratoEquiv] : [contrato];
-    let baseRows = [];
-
-    for (const c of contratos) {
-        if (!cortes[c]) continue; // ese lado no tiene datos este mes
-        // [V16 2026-12-10] antes: from('usuarios_tiktok') directo
-        try {
-            const filas = await rpcTodo('datos_jugadores_contrato', { p_token: tokenContrato, p_contrato: c, p_periodo: cortes[c] });
-            baseRows = baseRows.concat(filas);
-        } catch (e) { console.error('jugadores de', c, e); }
-    }
-
-    const contratosA = contratos.filter(c => c.startsWith('A'));
-    let reportesMap = {};
-
-    for (const c of contratosA) {
-        if (!cortes[c]) continue;
-        // [V16 2026-12-10] antes: from('reportes_contratos') directo
-        try {
-            const reps = await rpcTodo('datos_reportes_contrato', { p_token: tokenContrato, p_contrato: c, p_periodos: [cortes[c]] });
-            reps.forEach(r => { reportesMap[r.usuario] = r; });
-        } catch (e) { console.error('reportes de', c, e); }
-    }
-
-    if (periodoActivo !== periodo) return; // ya eligió otro mes mientras cargaba
-    todosLosDatos = baseRows.map(r => {
-        // Vertex (B) no usa reportes_contratos: no se cruza (igual que mi-progreso)
-        const rep = String(r.contrato || '').startsWith('B') ? null : reportesMap[r.usuario];
-        return {
-            ...r,
-            paypal_bruto:      rep ? parseFloat(rep.paypal_bruto||0)      : parseFloat(r.paypal_bruto||0),
-            paypal_incentivo:  rep ? parseFloat(rep.paypal_incentivo||0)  : parseFloat(r.paypal_incentivo||0),
-            coins_bruto:       rep ? parseFloat(rep.coins_bruto||0)       : 0,
-            coins_incentivo:   rep ? parseFloat(rep.coins_incentivo||0)   : parseFloat(r.coins_incentivo||0),
-        };
-    }).sort((a,b) => (b.dias||0)-(a.dias||0));
-
-    actualizarStats();
-    renderVistas();
-}
-
-// v1.5.8: logica de Cumple centralizada -- usada por actualizarStats() y renderVistas().
-// Antes estaba duplicada en los dos lugares y se desincronizaba (un parche solo tocaba renderVistas).
-// REVERTIR: borrar esta funcion completa y restaurar los blocks duplicados (ver git log commit 1a65c98 para el texto original).
-// [PARKSON 8/20] espejo de utils/reglas_umbral.py
-function umbralMinimoNexus(r) {
-    const ag = String(r.agencia || '').trim().toUpperCase().replace(/\s+/g, ' ');
-    const f = String(r.fecha_datos || '').slice(0, 7);
-    return (ag === 'PARKSON LATAM' && f >= '2026-09') ? [8, 20] : [7, 15];
-}
-
-function calcularCumpleReal(r) {
-    // v1.6 -- decision Angel/Vertex 2026-06-23. B-series: confiamos en columna 'cumple' que Vertex
-    // ya sube con el umbral propio de CADA contrato (MAESTRO sec 13: Nexus NUNCA recalcula datos
-    // de Vertex). Antes recalculabamos via paypal_bruto/coins_bruto, que solo existe si hay pago
-    // real trackeado -- fallaba en TODO B0XX con regalo_real=no (23 contratos confirmados, no solo
-    // B003/B019). Aplicar 7d/15h fijo a los 23 hubiera quedado mal en los que usan otro umbral
-    // (10/20, 8/20, etc. por contrato, por disenio de Vertex).
-    // REVERTIR: restaurar tienePagoB y los ifs explicitos de B003/B019 (ver git log antes de este commit).
-    if (r.contrato && r.contrato.startsWith('B')) {
-        return r.cumple === true || r.cumple === 'true' || r.cumple === 'SI';
-    }
-    const tieneRegalo = r.paypal_incentivo > 0 || r.coins_incentivo > 0;
-    // [PARKSON 8/20] Parkson LATAM desde 2026-09 = 8d/20h
-    if (r.contrato === 'A002' || r.contrato === 'A006' || r.contrato === 'A014') { const u = umbralMinimoNexus(r); return (r.dias >= u[0] && r.horas >= u[1]); }
-    return tieneRegalo;
-}
-
-function actualizarStats() {
-    const total = todosLosDatos.length;
-    // v1.5.1: stats basados en cumple real (regalo/pago > 0)
-    const esB = contrato && contrato.startsWith('B');
-    const cumplen = todosLosDatos.filter(calcularCumpleReal).length; // v1.5.8: funcion centralizada
-    document.getElementById('stat-total').textContent = total;
-    document.getElementById('stat-cumplen').textContent = cumplen;
-    document.getElementById('stat-no').textContent = total - cumplen;
-}
-
-
-// [TU REGALO 2026-12-09] El regalo es UNO: en PayPal o en monedas, como lo elija el jugador.
-// Antes salían dos columnas (Regalo $ y Regalo 🪙) y parecía que recibía las dos.
-function textoRegalo(paypal, coins, verPaypal = true, verCoins = true) {
-    const p = verPaypal && Number(paypal) > 0 ? `PayPal ${fmtMoney(paypal)}` : null;
-    const c = verCoins && Number(coins) > 0 ? `${Number(coins).toLocaleString('es-MX')} monedas` : null;
-    if (p && c) return `${p} <b>o</b> ${c} <span>(eliges una)</span>`;
-    return p || c || '—';
-}
-
-function renderVistas() {
-    let rows = todosLosDatos;
-    // v1.5.1: pre-calcular _cumpleReal para todos antes de filtrar
-    rows.forEach(r => { r._cumpleReal = calcularCumpleReal(r); }); // v1.5.8: funcion centralizada
-    if (filtroActual === 'si') rows = rows.filter(r =>  r._cumpleReal);
-    if (filtroActual === 'no') rows = rows.filter(r => !r._cumpleReal);
-    // v1.5.3: filtro por búsqueda de usuario
-    if (busquedaActual) rows = rows.filter(r => (r.usuario||'').toLowerCase().includes(busquedaActual));
-    if (!rows.length) {
-        const msg = '<div class="center-msg"><b>Sin registros</b>No hay jugadores en esta sección.</div>';
-        document.getElementById('cards-container').innerHTML = msg;
-        document.getElementById('tabla-container').innerHTML = msg;
-        return;
-    }
-
-    const ocDiamantes = columnasOcultas.includes('diamantes');
-    const ocPaypalInc = columnasOcultas.includes('paypal_incentivo');
-    // [MONEDA 2026-12-04] Vertex manda una sola moneda: sin monedas > 0 en el corte, no se muestra la columna Regalo 🪙
-    const ocCoinsInc  = columnasOcultas.includes('coins_incentivo') || !rows.some(r => Number(r.coins_incentivo) > 0);
-
-    // v1.5.4: PayPal/Coins solo si hay B-series con valor > 0
-    const ocPaypal = columnasOcultas.includes('paypal') || !rows.some(r => r.contrato && r.contrato.startsWith('B') && r.paypal_bruto > 0);
-    const ocCoins  = columnasOcultas.includes('coins')  || !rows.some(r => r.contrato && r.contrato.startsWith('B') && r.coins_bruto > 0);
-    // v1.5.7: ocultar Cumple -- A002/B003 (ocultar_todo). REVERTIR: quitar esta linea + los 3 usos de ocCumple abajo (card span, th Cumple, td Cumple)
-    const ocCumple = columnasOcultas.includes('cumple');
-
-    // v1.5.4: banner siempre visible — mensaje distinto según periodo
-    const bannerEl = document.getElementById('banner-periodo');
-    if (bannerEl) {
-        // [CORTE POR LADO 2026-12-23] cerrado solo si TODOS los lados con datos ya cortaron a fin de mes
-        const fechas = Object.values(cortesDe(periodoActivo || ''));
-        const esCierre = fechas.length > 0 && fechas.every(esFinDeMes);
-        const esPeriodoActual = periodoActivo === periodosDisponibles[0];
-        if (!esCierre && esPeriodoActual) {
-            bannerEl.style.display = 'block';
-            bannerEl.style.background = 'rgba(255,204,0,0.08)';
-            bannerEl.style.borderColor = 'var(--aviso)';
-            bannerEl.style.color = 'var(--aviso)';
-            bannerEl.innerHTML = '⚠️ <b>Periodo en curso</b> — Estas estadísticas son un avance. Los regalos pueden cambiar al cierre del mes.';
-        } else if (esCierre) {
-            bannerEl.style.display = 'block';
-            bannerEl.style.background = 'rgba(37,244,238,0.06)';
-            bannerEl.style.borderColor = 'var(--cyan)';
-            bannerEl.style.color = 'var(--cyan)';
-            bannerEl.innerHTML = '✅ <b>Periodo cerrado</b> — Estos son los regalos finales ganados en este mes.';
-        } else {
-            bannerEl.style.display = 'none';
-        }
-    }
-
-    const verRegalo = !ocPaypalInc || !ocCoinsInc;  // [TU REGALO 2026-12-09] una sola columna
-
-    // ── TARJETAS (móvil) ──
-    let cards = '';
-    rows.forEach(r => {
-        const c = r._cumpleReal; // v1.5.1: cumple real basado en regalo/pago
-        const tieneRegalo = r.paypal_incentivo > 0 || r.coins_incentivo > 0;
-        let extras = '';
-        if (!ocDiamantes && r.diamantes != null)
-            extras += `<div class="card-item" style="grid-column:1/-1"><div class="card-item-label">💎 Diamantes</div><div class="card-item-val">${Number(r.diamantes).toLocaleString('es-MX')}</div></div>`;
-        if (!ocPaypal && r.paypal_bruto > 0 && r.contrato && r.contrato.startsWith('B'))
-            extras += `<div class="card-item"><div class="card-item-label">PayPal</div><div class="card-item-val">${fmtMoney(r.paypal_bruto)}</div></div>`;
-        if (!ocCoins && r.coins_bruto > 0 && r.contrato && r.contrato.startsWith('B'))
-            extras += `<div class="card-item"><div class="card-item-label">Coins</div><div class="card-item-val">${Number(r.coins_bruto).toLocaleString('es-MX')}</div></div>`;
-        if (verRegalo && (r.paypal_incentivo > 0 || r.coins_incentivo > 0))
-            extras += `<div class="card-item" style="grid-column:1/-1"><div class="card-item-label">🎁 Tu regalo</div><div class="card-item-val" style="color:var(--cyan)">${textoRegalo(r.paypal_incentivo, r.coins_incentivo, !ocPaypalInc, !ocCoinsInc)}</div></div>`;
-
-        cards += `<div class="player-card${tieneRegalo?' tiene-regalo':''}">
-            <div class="card-top">
-                <div class="card-user">${esc(r.usuario||'—')}</div>
-                ${ocCumple ? '' : `<span style="font-size:18px">${c?'✅':'❌'}</span>`}
-            </div>
-            <div class="card-grid">
-                <div class="card-item"><div class="card-item-label">Días</div><div class="card-item-val">${r.dias??'—'}</div></div>
-                <div class="card-item"><div class="card-item-label">Horas</div><div class="card-item-val" style="font-size:14px">${r.duracion||'—'}</div></div>
-                ${extras}
-            </div>
-        </div>`;
-    });
-    document.getElementById('cards-container').innerHTML = cards;
-
-    // ── TABLA (desktop) ──
-    // v1.5.1: Nivel eliminado, nombres más humanos, columnas vacías ocultas, cumple real
-    let ths = '<th>Usuario</th><th>Días</th><th>Horas</th>';
-    if (!ocDiamantes) ths += '<th>💎</th>';
-    if (!ocPaypal)    ths += '<th>PayPal</th>';
-    if (!ocCoins)     ths += '<th>Coins</th>';
-    if (verRegalo) ths += '<th>Tu regalo</th>';
-    if (!ocCumple) ths += '<th>Cumple</th>'; // v1.5.7: A002/B003 ocultar_todo
-
-    let tabla = `<table><thead><tr>${ths}</tr></thead><tbody>`;
-    rows.forEach(r => {
-        const c = r._cumpleReal; // v1.5.1: cumple real
-        const tieneRegalo = r.paypal_incentivo > 0 || r.coins_incentivo > 0;
-        let tds = `<td>${esc(r.usuario||'—')}</td><td>${r.dias??'—'}</td><td>${r.duracion||'—'}</td>`;
-        if (!ocDiamantes) tds += `<td>${r.diamantes!=null?Number(r.diamantes).toLocaleString('es-MX'):'—'}</td>`;
-        if (!ocPaypal)    tds += `<td>${(r.contrato&&r.contrato.startsWith('B')&&r.paypal_bruto>0)?fmtMoney(r.paypal_bruto):'—'}</td>`;
-        if (!ocCoins)     tds += `<td>${(r.contrato&&r.contrato.startsWith('B')&&r.coins_bruto>0)?Number(r.coins_bruto).toLocaleString('es-MX'):'—'}</td>`;
-        if (verRegalo) tds += `<td style="${tieneRegalo?'color:var(--cyan);font-weight:600':''}">${textoRegalo(r.paypal_incentivo, r.coins_incentivo, !ocPaypalInc, !ocCoinsInc)}</td>`;
-        if (!ocCumple) tds += `<td style="font-size:16px">${c?'✅':'❌'}</td>`; // v1.5.7: A002/B003 ocultar_todo
-        tabla += `<tr class="${tieneRegalo?'tiene-regalo':''}">${tds}</tr>`;
-    });
-    tabla += '</tbody></table>';
-    document.getElementById('tabla-container').innerHTML = tabla;
-}
-
-// v1.5.3: buscador en tiempo real
-let busquedaActual = '';
-function buscarUsuario(q) {
-    busquedaActual = q.trim().toLowerCase();
-    renderVistas();
-}
-function verTodos() {
-    busquedaActual = '';
-    document.getElementById('search-input').value = '';
-    renderVistas();
-}
-
-function cumpleTrue(v) {
-    if (typeof v === 'boolean') return v;
-    if (typeof v === 'string') return v.toUpperCase()==='SI'||v.toUpperCase()==='TRUE';
-    return !!v;
-}
-
-function formatFecha(f){const d=new Date(f+'T00:00:00');return `${d.getDate()} de ${MESES[d.getMonth()]}, ${d.getFullYear()}`;}
-async function cambiarPeriodo(p){await cargarDatos(p);}
-function filtrar(tipo,el){filtroActual=tipo;document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));el.classList.add('active');renderVistas();}
-function toggleTheme(){modoOscuro=!modoOscuro;document.body.classList.toggle('light',!modoOscuro);document.getElementById('reglas-screen').classList.toggle('light',!modoOscuro);document.getElementById('theme-btn').textContent=modoOscuro?'☀ Claro':'☾ Oscuro';}
+function buscar(v) { q = v.trim().replace(/^@/, '').toLowerCase(); pintar(); }
+function filtrar(f, el) { filtro = f; document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t === el)); pintar(); }
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); t.click(); } }));
+function toggleTheme() { oscuro = !oscuro; document.body.classList.toggle('light', !oscuro); $('theme-btn').textContent = oscuro ? '☀ Claro' : '☾ Oscuro'; }
+window.addEventListener('hashchange', () => location.reload()); // pegó otro enlace en la misma pestaña
+iniciar();
 </script>
 </body>
 </html>
