@@ -197,6 +197,7 @@
                     <li>La agencia (administración): todo lo anterior.</li>
                     <li>Tu agente o líder: si tu contrato es suyo, ve cuándo entraste y cuántas veces, y si tu ficha está llena o falta.</li>
                     <li>Proveedores de almacenamiento y hospedaje que trabajan por nuestra cuenta y no pueden usarlos para otra cosa.</li>
+                    <li>Los jugadores de tu mismo equipo: tu usuario, tus días, tus horas y si ya cumples. Nada de dinero ni de tu ficha.</li>
                     <li>Quienes reciben el mensaje de una batalla o ven sus páginas: el nombre que pusiste para tus batallas (si eres jugador), tu usuario, tu país y la hora.</li>
                     <li>Tu teléfono, tu cumpleaños y lo demás de tu ficha no se los pasamos a nadie más.</li>
                 </ul>
@@ -255,7 +256,7 @@ const RESP = {
     domicilio: 'Paseo de la Reforma 42, primer piso, oficina A, Colonia Centro, Alcaldía Cuauhtémoc, C.P. 06040, Ciudad de México, México',
     correo:    'vertexliveagency@gmail.com'
 };
-const AVISO_FECHA = '2026-12-21';   // ⚠️ poner la fecha del día en que se mergea este PR
+const AVISO_FECHA = '2026-12-23';   // ⚠️ poner la fecha del día en que se mergea este PR
 const AVISO_COMPLETO = !Object.values(RESP).some(v => String(v).indexOf('🔴') !== -1);
 let TOKEN = null;
 let D = null;            // respuesta de personas_mi_ficha
