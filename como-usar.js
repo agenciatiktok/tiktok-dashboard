@@ -191,7 +191,7 @@
         ['📈', 'Crecimiento.', 'Ideas para ganar seguidores y que tu gente participe más.'],
         ['🛡️', 'Reportes y restricciones.', 'Mándale la captura a tu agente. Te orientamos y le damos seguimiento, siempre dentro de las normas de TikTok. La decisión final es de TikTok.'],
         ['⚔️', 'Batallas.', 'Te ayudamos a buscar rival y a programarlas. Pídelas con tiempo.'],
-        ['🎓', 'Clase semanal.', `Sábados, <b>2:00 PM de México (CDMX)</b>.${claseAqui()} Para resolver dudas y aprender. Pregúntale a tu agente cómo entrar.`],
+        ['🎓', 'Clase semanal.', `Sábados, <b>2:00 PM de México (CDMX)</b>.${claseAqui()} Para resolver dudas y aprender. Es por Google Meet. Pídele el enlace a tu agente.`],
         ['👥', 'Comunidad.', 'Actividades para conocer a otros creadores.']
       ])}
       <h3 class="cu-no">✖ Lo que NO ofrecemos</h3>
