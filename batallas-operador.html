@@ -22,6 +22,7 @@
 <script src="hora-ampm.js?v=20261223k"></script>
 <script src="umbral-vista.js?v=20261223i"></script>
 <script src="atras.js?v=20261223m"></script>
+<script src="como-usar.js?v=20261223n"></script>
 <style>
 :root{--bg:#0a0a0a;--surface:#141414;--surface2:#1e1e1e;--border:rgba(255,255,255,.16);--text:#fff;--muted:#b5b5b5;
 --cyan:#00f2ea;--pink:#fe2c55;--ok:#25f4ee;--bad:#ff8a9b;--warn:#ffd400;--radius:10px;
@@ -97,7 +98,7 @@ a.lnk{color:var(--cyan)}
 <link rel="icon" href="logos/favicon.svg?v=20261223e" type="image/svg+xml">
 <link rel="apple-touch-icon" href="logos/favicon-180.png?v=20261223e">
 <link rel="stylesheet" href="vertex-tokens.css?v=20261223e">
-<link rel="stylesheet" href="marca.css?v=20261223e">
+<link rel="stylesheet" href="marca.css?v=20261223n">
 </head>
 <body>
 
@@ -115,7 +116,7 @@ a.lnk{color:var(--cyan)}
   <header>
     <div class="top">
       <div><b>⚔️ Batallas</b> <span class="sub" id="quien"></span></div>
-      <div><button class="mini" id="btnSalir">Salir</button></div>
+      <div><button class="mini" id="btnComoUsar" type="button" onclick="ComoUsar.abrir('operador')">❓ Cómo usar</button> <button class="mini" id="btnSalir">Salir</button></div>
     </div>
     <div class="tabs">
       <button class="tab on" data-t="bat">Batallas</button>
@@ -726,6 +727,6 @@ window.addEventListener('DOMContentLoaded',()=>{
   if(tok) entrar(tok,true);
 });
 </script>
-<script src="marca.js?v=20261223e"></script>
+<script src="marca.js?v=20261223n"></script>
 </body>
 </html>
