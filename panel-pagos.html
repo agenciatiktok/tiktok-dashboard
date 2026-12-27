@@ -186,6 +186,12 @@
   .negativo{color:var(--pink) !important;}
   .sinDatosBadge{display:inline-block; margin-top:6px; font-size:12px; color:#ffcc00; border:1px solid #ffcc00; border-radius:6px; padding:1px 6px;}
   .contractCard.sinDatos{opacity:0.55;}
+/* [MOVIL paso 1 2026-12-27] 16px evita el zoom de iPhone; 44px de alto para tocar */
+@media (max-width:760px){
+  input, select, textarea { font-size:16px; } /* sin !important: los campos que ya son mas grandes se quedan igual */
+  input:not([type=checkbox]):not([type=radio]):not([type=hidden]), select, textarea { min-height:44px; }
+  button, .enlace { min-height:44px; }
+}
 </style>
 <link rel="stylesheet" href="estilos.css?v=20261205a">
 </head>
@@ -2177,6 +2183,6 @@ async function seleccionarDeBusqueda(sel){
 </script>
 <script src="hora-ampm.js?v=20261223k"></script>
 <script src="mi-equipo.js?v=20261215b"></script>
-<script src="batallas-contrato.js?v=20261223m"></script>
+<script src="batallas-contrato.js?v=20261227a"></script>
 </body>
 </html>

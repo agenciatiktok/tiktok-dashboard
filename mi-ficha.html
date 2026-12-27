@@ -65,7 +65,12 @@
         #aviso-completo ul { margin: 4px 0 0 18px; }
         #aviso-completo li { margin-top: 2px; }
         .resp-pendiente { background: #ffcc00; color: #000; font-weight: 700; padding: 0 4px; border-radius: 3px; }
-    </style>
+    /* [MOVIL paso 1 2026-12-27] 16px evita el zoom de iPhone; 44px de alto para tocar */
+@media (max-width:760px){
+  input:not([type=checkbox]):not([type=radio]):not([type=hidden]), select, textarea { font-size:16px !important; min-height:44px; }
+  button, .enlace { min-height:44px; }
+}
+</style>
     <link rel="stylesheet" href="estilos.css?v=20261223m">
 </head>
 <body>
