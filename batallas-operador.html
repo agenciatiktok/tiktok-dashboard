@@ -92,6 +92,13 @@ th,td{padding:7px 9px;border-bottom:1px solid var(--border);text-align:left;font
 th{color:var(--muted);font-size:12px}
 a.lnk{color:var(--cyan)}
 .apx{margin-left:8px;font-weight:700;color:var(--cyan)}
+/* [MOVIL paso 1 2026-12-27] 16px evita el zoom de iPhone; 44px de alto para tocar */
+@media (max-width:760px){
+  input:not([type=checkbox]):not([type=radio]):not([type=hidden]), select, textarea { font-size:16px !important; min-height:44px; }
+  button, .enlace { min-height:44px; }
+}
+@media (max-width:520px){ #mBat .g2 { grid-template-columns:1fr !important; } }
+@media (max-width:760px){ .ac div { min-height:44px; font-size:16px; } }
 </style>
 <!-- [MARCA 2026-12-23] VERTEX LIVE (solo entran operadores y admin) -->
 <link rel="icon" href="logos/favicon.ico?v=20261223e" sizes="any">

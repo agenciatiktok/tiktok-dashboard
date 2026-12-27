@@ -64,6 +64,14 @@ body:has(#bcView:not(.hidden)) #btnMoneda{display:none} /* aquí no hay montos y
 #bcAc div.sel,#bcAc div:hover,#bcRivAc div.sel,#bcRivAc div:hover{background:rgba(0,242,234,.18)}
 #bcToast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#000;border:2px solid #00f2ea;padding:10px 16px;border-radius:20px;z-index:600;display:none;max-width:90vw}
 #bcToast.mal{border-color:#fe2c55;color:#ff8a9b}
+/* [MOVIL paso 1 2026-12-27] */
+@media (max-width:760px){
+  #bcForm input:not([type=checkbox]):not([type=hidden]), #bcForm select, #bcForm textarea { min-height:44px; }
+  #bcView button { min-height:44px; }
+  #bcAc div, #bcRivAc div { min-height:44px; }
+  #bcMsg textarea { font-size:16px; }
+}
+@media (max-width:520px){ #bcForm .g2 { grid-template-columns:1fr; } }
 `;
   document.head.appendChild(css);
 
