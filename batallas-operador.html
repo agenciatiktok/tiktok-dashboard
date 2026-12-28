@@ -388,6 +388,8 @@ function botonesBatalla(b,activa){
     resto.map(x=>bt(x[0],x[1],x[0]==='cancelada'?'mini d':'mini')).join('')+'</div></details>';
 }
 $('lista').addEventListener('toggle',e=>{const d=e.target;if(d.classList&&d.classList.contains('mas'))ABIERTAS[d.open?'add':'delete'](Number(d.dataset.id));},true);
+// [NAV 2026-12-27] el error se ve: la ventana se mueve hasta él
+['mBatErr','nomErr'].forEach(id=>new MutationObserver(()=>{if($(id).textContent)$(id).scrollIntoView({block:'center',behavior:'smooth'});}).observe($(id),{childList:true,characterData:true,subtree:true}));
 $('lista').addEventListener('click',async ev=>{
   const bt=ev.target.closest('button[data-a]');if(!bt)return;
   const id=Number(bt.dataset.id);

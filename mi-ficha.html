@@ -64,6 +64,8 @@
         #aviso-completo .av-h { font-weight: 700; margin-top: 12px; }
         #aviso-completo ul { margin: 4px 0 0 18px; }
         #aviso-completo li { margin-top: 2px; }
+        .av-mas summary { cursor: pointer; color: var(--cyan); min-height: 44px; line-height: 44px; list-style: none; }
+        .av-mas summary::-webkit-details-marker { display: none; }
         .resp-pendiente { background: #ffcc00; color: #000; font-weight: 700; padding: 0 4px; border-radius: 3px; }
     /* [MOVIL paso 1 2026-12-27] 16px evita el zoom de iPhone; 44px de alto para tocar */
 @media (max-width:760px){
@@ -147,12 +149,14 @@
                 <div id="aviso-privacidad-texto">
                     <b>🔐 Aviso de privacidad</b>
                     <p><b>Quién:</b> <span data-resp="nombre"></span>, <span data-resp="domicilio"></span>.</p>
-                    <p><b>Qué datos pides aquí:</b> nombre, país y estado, teléfono, cumpleaños (día y mes), nivel de donador y horario preferido para batallas. Todos son opcionales.</p>
                     <p><b>Para qué:</b> que tu agente y la agencia te ubiquen, te contacten y organicen tus batallas.</p>
+                    <details class="av-mas"><summary>▸ Ver qué datos pedimos y qué se ve</summary>
+                    <p><b>Qué datos pides aquí:</b> nombre, país y estado, teléfono, cumpleaños (día y mes), nivel de donador y horario preferido para batallas. Todos son opcionales.</p>
                     <p><b>Qué se ve:</b> si eres jugador, el nombre que pongas sale en tu póster, en los mensajes y en las páginas de batallas, que ven otras personas. Si lo dejas en blanco, la agencia puede poner uno y tú lo puedes cambiar. Tu teléfono, tu cumpleaños y lo demás de tu ficha no salen ahí. Tu país y la hora de la batalla sí salen, como siempre.</p>
                     <p><b>Qué más guardamos:</b> cuándo abres tu página y cuántas veces.</p>
                     <p>No pedimos datos sensibles, ni identificación, ni datos bancarios.</p>
                     <p><b>Tú decides:</b> puedes borrar tu ficha cuando quieras con "Borrar mis datos". Eso borra tu ficha, no el registro de tus visitas (para eso, escribe a <span data-resp="correo"></span>).</p>
+                    </details>
                 </div>
                 <p><button class="enlace" type="button" id="btn-privacidad" aria-expanded="false" aria-controls="aviso-completo">👉 Aviso completo</button></p>
             </div>
@@ -301,6 +305,7 @@ function aplicarResponsable() {
 function mostrarAviso(tipo, texto) {
     const ic = tipo === 'ok' ? '✅ ' : (tipo === 'error' ? '❌ ' : 'ℹ️ ');
     $('aviso-form').innerHTML = '<div class="aviso ' + tipo + '">' + ic + esc(texto) + '</div>';
+    if (tipo !== 'info') $('aviso-form').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }
 
 /* [V46b] Escape = regresar (o cerrar el "¿Seguro?"); atrás pregunta si hay algo escrito */
@@ -402,6 +407,7 @@ function pintarLada() {
     let txt = z && z.digitos ? 'Escribe solo tu número, sin lada (' + z.digitos + ' dígitos).' : 'Elige primero tu país.';
     if (f && f.tiene_telefono) txt += ' Guardado: ' + f.telefono + '. Déjalo vacío para conservarlo.';
     $('tel-nota').textContent = txt;
+    if (!z) ligaPais($('tel-nota'));
     $('f-tel').disabled = !z;
     pintarHorarioEstado();
 }
@@ -411,6 +417,14 @@ function pintarHorarioEstado() {
     const quitarHor = document.querySelectorAll('#hor-franjas input, #f-hdesde, #f-hhasta');
     quitarHor.forEach(function(el) { el.disabled = !z; });
     $('hor-nota').textContent = z ? 'Hora de tu zona: ' + z.etiqueta + '. Puedes marcar varias franjas.' : 'Elige primero tu país y estado.';
+    if (!z) ligaPais($('hor-nota'));
+}
+// [NAV 2026-12-27] lleva al campo de país sin buscarlo a mano
+function ligaPais(nota) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'enlace'; b.textContent = '↑ Elegirlo aquí';
+    b.onclick = () => { $('f-zona').scrollIntoView({ block: 'center', behavior: 'smooth' }); $('f-zona').focus({ preventScroll: true }); };
+    nota.append(' ', b);
 }
 let NOM_VISTO = ''; // [V43] nombre que se mostró (suyo o del operador)
 function llenarFormulario() {

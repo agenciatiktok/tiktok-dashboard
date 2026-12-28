@@ -18,18 +18,18 @@
           en PayPal o solo en Coins (por diseno) no se vea como error.
   v1.2.1 -- fix: el banner/override de v1.2 ahora solo se activa si el
           capricho tiene moneda_regalo (caprichoActivo()). Los 3 casos
-          historicos (leoncitaaly/yaze_ortiz/la.consentida) son bitacora sin
+          historicos (histórico-1/histórico-2/histórico-3) son bitacora sin
           moneda_regalo -- ningun script los consulta todavia, su regla real
           sigue siendo el hardcode viejo. Sin este fix se les mostraba un
           banner con datos falsos ("0.00% de tus diamantes"). Solo
-          82jl11/A001 y micafecito08/A053 (casos reales conectados a scripts
+          caso-1/A001 y caso-2/A053 (casos reales conectados a scripts
           19/17) activan el banner por ahora.
   v1.3 -- agregado: vista "maquillada" (visual, NO escribe en Supabase) para
           meses de caprichos por % ANTERIORES al cierre de julio 2026
           (FECHA_CORTE_REAL), ya pagados con la formula vieja (tabla). Se
           recalcula solo en pantalla con diamantes*regalo_pct/10000 (formula
-          verificada contra los valores reales de julio-2026 de 82jl11 y
-          micafecito08, diff <$0.01). Desde el corte en adelante se usa el
+          verificada contra los valores reales de julio-2026 de caso-1 y
+          caso-2, diff <$0.01). Desde el corte en adelante se usa el
           dato real de reportes_contratos sin tocar. Regla general para
           todos los caprichos futuros -- no requiere backfill de base de
           datos, solo la fila en excepciones_calculo_jugador.
@@ -39,7 +39,7 @@
           con reportes_contratos (paypal_incentivo/coins_incentivo reales).
           Si el usuario aceptaba las reglas rapido, se renderizaba con datos
           crudos de usuarios_tiktok (incentivo=0 en varios tipos de contrato)
-          en vez del valor real -- se detecto porque julio-2026 de 82jl11
+          en vez del valor real -- se detecto porque julio-2026 de caso-1
           (post-corte, depende 100% del cruce) mostro "$0 / no genero
           regalo" con el dato real confirmado en Supabase como $24.37.
           precargarTodo() ahora se guarda como promesa (precargaPromise) y
@@ -70,7 +70,7 @@
           moneda (ej. moneda_regalo='paypal'), la otra moneda ahora se
           fuerza a 0 en vez de dejar el valor historico real de tabla.
           Detectado con VERIFICAR_MIPROGRESO.py (script de auditoria que
-          replica esta logica en Python): 82jl11 y micafecito08 mostraban
+          replica esta logica en Python): caso-1 y caso-2 mostraban
           coins viejas reales (a veces miles) en cada mes maquillado,
           inconsistente con la historia de "siempre cobre asi".
 -->
@@ -356,8 +356,8 @@ async function cargarCapricho() {
 }
 
 // Un capricho solo cuenta como "activo" (conectado al calculo real) si tiene
-// moneda_regalo -- las filas historicas de bitacora (leoncitaaly, yaze_ortiz,
-// la.consentida) no lo tienen, porque ningun script las consulta todavia y
+// moneda_regalo -- las filas historicas de bitacora (histórico-1, histórico-2,
+// histórico-3) no lo tienen, porque ningun script las consulta todavia y
 // su regla real sigue siendo el hardcode viejo, no % de diamantes. Mostrar
 // el banner nuevo para esas filas seria mostrar informacion falsa.
 function caprichoActivo() {
@@ -527,7 +527,7 @@ async function precargarTodo() {
         // porcentaje: no usa tramos de tabla aunque el tipo de contrato
         // normalmente si la use -- si no se apaga aqui, se le muestra al
         // jugador un mensaje falso de "faltan X diamantes para tu regalo".
-        // Los 3 casos historicos (leoncitaaly/yaze_ortiz/la.consentida) son
+        // Los 3 casos historicos (histórico-1/histórico-2/histórico-3) son
         // solo bitacora -- moneda_regalo vacio -- y NO deben activar esto,
         // porque el codigo real de sus contratos sigue siendo el hardcode
         // viejo, no % de diamantes.
@@ -743,7 +743,7 @@ function renderCards() {
         // aqui NO se toca ningun dato en Supabase, solo se recalcula el valor
         // a mostrar en pantalla para que se vea consistente con su regla
         // actual. Formula verificada contra datos reales de produccion
-        // (82jl11, micafecito08, y el lote de 19 IDs recalculado 2026-08-14):
+        // (caso-1, caso-2, y el lote de 19 IDs recalculado 2026-08-14):
         // paypal = diamantes*regalo_pct/10000, coins = diamantes*regalo_pct/100
         // (ratio fijo 100 monedas = $1 USD para caprichos, confirmado por
         // Angel -- distinto al 125:1 de la tabla vieja de incentivos_horizontales).
@@ -764,8 +764,8 @@ function renderCards() {
             // moneda, la otra tambien se pone en 0 -- antes se quedaba con
             // el valor historico real de tabla (a veces miles de coins),
             // lo que se veia inconsistente con la historia de "siempre
-            // cobre asi". Confirmado con datos reales 2026-08-15 (82jl11,
-            // micafecito08 -- moneda='paypal' mostraba coins viejas reales
+            // cobre asi". Confirmado con datos reales 2026-08-15 (caso-1,
+            // caso-2 -- moneda='paypal' mostraba coins viejas reales
             // en cada mes maquillado).
             if (capricho.moneda_regalo === 'paypal') {
                 f.coins_incentivo = 0;

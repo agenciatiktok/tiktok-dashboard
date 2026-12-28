@@ -257,6 +257,7 @@ function pintarCupos() {
 
 function mostrarAviso(tipo, texto) {
     $('aviso-form').innerHTML = '<div class="aviso ' + tipo + '">' + esc(texto) + '</div>';
+    if (tipo !== 'info') $('aviso-form').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }
 
 function tarjeta(b) {
