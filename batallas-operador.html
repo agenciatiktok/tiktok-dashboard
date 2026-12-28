@@ -196,7 +196,7 @@ a.lnk{color:var(--cyan)}
   <div class="g2">
     <div><label class="f">Rival</label>
       <select id="bRivTipo"><option value="">Sin rival (hay que buscarle)</option><option value="ag">Es de la agencia</option><option value="ext">NO es de la agencia</option></select></div>
-    <div><label class="f">Nivel del rival (opcional)</label><input type="number" id="bRivNiv" min="0" max="999" placeholder="Ej. 25"></div>
+    <div id="rRivNiv"><label class="f">Nivel del rival (opcional)</label><input type="number" id="bRivNiv" min="0" max="999" placeholder="Ej. 25"></div>
   </div>
   <div class="g2" id="rRivalBox">
     <div id="rRival" style="position:relative"><label class="f" id="bRivalL">Usuario del rival</label>
@@ -206,7 +206,7 @@ a.lnk{color:var(--cyan)}
       <div class="sub" id="bRivSel" style="margin-top:4px"></div>
       <div id="nomLR" style="display:none;margin-top:8px">📛 Nombre en el póster: <b id="nomVR"></b> <small id="nomDR"></small></div>
       <button type="button" class="mini p" id="bNomR" style="display:none;margin-top:8px">✏️ Poner nombre</button></div>
-    <div><label class="f">País del rival</label><select id="bPaisR"></select></div>
+    <div id="rRivPais"><label class="f">País del rival</label><select id="bPaisR"></select></div>
   </div>
   <div class="g2">
     <div><label class="f">Duración (min)</label><input type="number" id="bDur" min="1" max="180" value="5"></div>
@@ -518,7 +518,7 @@ async function abrirEditar(id){
   $('bTipo').value=b.tipo||'oficial';
   $('bRivTipo').value=b.rival_id_tiktok?'ag':(b.rival?'ext':'');rivTipo();
   if(b.rival_id_tiktok){$('bRivalId').value=b.rival_id_tiktok;$('bRival').value=(b.rival_apodo?b.rival_apodo+' · ':'')+'@'+String(b.rival).replace(/^@/,'')+' · '+(b.rival_contrato_nombre||b.rival_contrato||'')+(b.rival_agencia?' ('+b.rival_agencia+')':'');$('bRivSel').textContent='✔ Rival de la agencia';}
-  else $('bRival').value=b.rival||'';
+  else $('bRival').value=nomFuera(b);
   $('bRivNiv').value=b.rival_nivel!=null?b.rival_nivel:'';
   pintarPaisesRival(b.pais_rival||'');
   $('bDur').value=b.duracion_min||5;$('bRetos').value=b.retos||'';$('bRetoSi').value=b.retos?'si':'';retoVer();
@@ -542,10 +542,10 @@ $('mBatOk').onclick=async()=>{
   // [V7] rival
   const rt=$('bRivTipo').value, rid=$('bRivalId').value, rtxt=$('bRival').value.trim();
   const nivS=$('bRivNiv').value.trim();
-  if(nivS!==''&&!(/^\d{1,3}$/.test(nivS))){ $('mBatErr').textContent='Nivel del rival: número de 0 a 999'; return; }
+  if(rt==='ag'&&nivS!==''&&!(/^\d{1,3}$/.test(nivS))){ $('mBatErr').textContent='Nivel del rival: número de 0 a 999'; return; }
   const niv=nivS===''?null:Number(nivS);
+  const fuera=rtxt||RIVAL_FUERA;   // [FUERA 2026-12-27] nombre opcional
   if(rt==='ag'&&!rid){ $('mBatErr').textContent='Elige al rival de la lista (o cambia a "NO es de la agencia")'; return; }
-  if(rt==='ext'&&!rtxt){ $('mBatErr').textContent='Escribe el usuario del rival'; return; }
   const reto=$('bRetoSi').value==='si'?$('bRetos').value.trim():'';
   if($('bRetoSi').value==='si'&&!reto){ $('mBatErr').textContent='Escribe cuál es el reto (o elige Sin reto)'; return; }
   $('mBatOk').disabled=true;
@@ -555,8 +555,8 @@ $('mBatOk').onclick=async()=>{
       await rpc('batalla_crear',{
         p_id_tiktok:$('bJug').value,p_fecha:$('bFecha').value||null,p_hora:$('bHora').value||null,
         p_pais:pais,p_estado:estado||null,p_tipo:$('bTipo').value,p_duracion_min:Number($('bDur').value)||null,
-        p_rival:rt==='ext'?rtxt:null,p_rival_id_tiktok:rt==='ag'?rid:null,p_rival_nivel:rt?niv:null,
-        p_pais_rival:rt?($('bPaisR').value||null):null,
+        p_rival:rt==='ext'?fuera:null,p_rival_id_tiktok:rt==='ag'?rid:null,p_rival_nivel:rt==='ag'?niv:null,
+        p_pais_rival:rt==='ag'?($('bPaisR').value||null):null,
         p_potenciadores:pot,p_retos:reto||null,p_notas:$('bNotas').value||null,p_estatus:$('bEst').value,p_canal:'web'});
       toast('Batalla creada');
     }else{
@@ -572,11 +572,17 @@ $('mBatOk').onclick=async()=>{
       }
       if($('bTipo').value!==(b.tipo||'')) c.tipo=$('bTipo').value;
       if(rt==='ag'){ if(rid!==(b.rival_id_tiktok||'')) c.rival_id_tiktok=rid; }
-      else if(rt==='ext'){ if(rtxt!==(b.rival||'')||b.rival_id_tiktok){ c.rival=rtxt; c.rival_id_tiktok=''; } }
+      else if(rt==='ext'){ if(fuera!==b.rival||b.rival_id_tiktok){ c.rival=fuera; c.rival_id_tiktok=''; } }
       else if(b.rival||b.rival_id_tiktok){ c.rival=''; c.rival_id_tiktok=''; }
-      if(rt&&niv!==(b.rival_nivel==null?null:b.rival_nivel)) c.rival_nivel=niv===null?'':niv;
-      const pr=rt?$('bPaisR').value:'';
-      if(pr!==(b.pais_rival||'')) c.pais_rival=pr;
+      // [FUERA 2026-12-27] de fuera ya no se piden nivel ni país: los que ya tenía la batalla se quedan.
+      // Solo se quitan si antes era uno de la agencia (eran de otra persona).
+      if(rt==='ext'){
+        if(b.rival_id_tiktok){ if(b.rival_nivel!=null) c.rival_nivel=''; if(b.pais_rival) c.pais_rival=''; }
+      }else if(rt==='ag'){
+        if(niv!==(b.rival_nivel==null?null:b.rival_nivel)) c.rival_nivel=niv===null?'':niv;
+        const pr=$('bPaisR').value;
+        if(pr!==(b.pais_rival||'')) c.pais_rival=pr;
+      }
       if(Number($('bDur').value)!==Number(b.duracion_min)) c.duracion_min=Number($('bDur').value);
       if(reto!==(b.retos||'')) c.retos=reto;
       if(pot!==(b.potenciadores===undefined?null:b.potenciadores)) c.potenciadores=pot;
@@ -593,15 +599,20 @@ $('mBatOk').onclick=async()=>{
 
 /* ---------------- [V7 2026-12-10] Rival: agencia (buscador) o externo (texto) ---------------- */
 async function cargarRivales(){ try{ RIVS=await rpc('batallas_rivales_listar')||[]; }catch(e){ RIVS=[]; } }
+// [FUERA 2026-12-27] rival que NO es de la agencia: solo nombre, y opcional
+const RIVAL_FUERA='Rival de fuera';
+function nomFuera(b){ return b&&b.rival&&!b.rival_id_tiktok&&b.rival!==RIVAL_FUERA?b.rival:''; }
 function rivTipo(){
   const t=$('bRivTipo').value;
   $('rRivalBox').style.display=t?'grid':'none';
-  $('bRivNiv').disabled=!t; if(!t) $('bRivNiv').value='';
-  $('bRivalL').textContent=t==='ag'?'Rival de la agencia (escribe usuario, apodo, agente o agencia: ej. Vertex)':'Usuario del rival (NO es de la agencia)';
-  $('bRival').placeholder=t==='ag'?'Empieza a escribir…':'Escribe el usuario, ej. @usuario';
+  $('rRivNiv').style.display=t==='ag'?'':'none';$('rRivPais').style.display=t==='ag'?'':'none';
+  $('bRivalL').textContent=t==='ag'?'Rival de la agencia (escribe usuario, apodo, agente o agencia: ej. Vertex)':'Nombre del rival (opcional)';
+  $('bRival').placeholder=t==='ag'?'Empieza a escribir…':'Si lo dejas vacío: '+RIVAL_FUERA;
   $('bRivRes').classList.remove('on');
 }
-$('bRivTipo').addEventListener('change',()=>{ $('bRival').value='';$('bRivalId').value='';$('bRivSel').textContent='';rivTipo();nomBtns(); });
+$('bRivTipo').addEventListener('change',()=>{ const t=$('bRivTipo').value; $('bRival').value=t==='ext'?nomFuera(EDIT):'';$('bRivalId').value='';$('bRivSel').textContent='';
+  const o=t==='ag'&&EDIT&&EDIT.rival_id_tiktok?EDIT:{};   // regresó a "de la agencia": lo que ya tenía
+  $('bRivNiv').value=o.rival_nivel!=null?o.rival_nivel:'';pintarPaisesRival(o.pais_rival||'');AUTO_R='';rivTipo();nomBtns(); });
 let rvIdx=-1, rvLista=[];
 function jugadorActual(){ return EDIT?EDIT.id_tiktok:$('bJug').value; }
 function rivDe(usuario){ const k=String(usuario||'').replace(/^@/,'').toLowerCase(); return RIVS.find(r=>String(r.usuario).replace(/^@/,'').toLowerCase()===k); }
@@ -613,8 +624,8 @@ function rvPintar(){
     rvLista=JUGS.filter(j=>j.id_tiktok!==yo&&busca(j,q)).slice(0,5)
       .map(j=>({ag:true,j,txt:htmlJ(j)}));
   }else{
-    rvLista=RIVS.filter(r=>!r.es_agencia&&String(r.usuario).toLowerCase().includes(q)).slice(0,5)
-      .map(r=>({ag:false,r,txt:esc(r.usuario)+' <small>· '+esc(r.pais?paisCorto(r.pais):'sin país')+(r.nivel!=null?' · Nivel '+r.nivel:'')+'</small>'}));
+    rvLista=RIVS.filter(r=>!r.es_agencia&&r.usuario!==RIVAL_FUERA&&String(r.usuario).toLowerCase().includes(q)).slice(0,5)
+      .map(r=>({ag:false,r,txt:esc(r.usuario)}));
   }
   if(!rvLista.length){ if(t==='ag'){box.innerHTML='<div><small>Sin coincidencias en la agencia</small></div>';box.classList.add('on');} else box.classList.remove('on'); rvIdx=-1; return; }
   rvIdx=Math.min(Math.max(rvIdx,0),rvLista.length-1);
@@ -637,14 +648,13 @@ function rvElegir(x){
     rvPrellenar(j.usuario);
     if(!$('bPaisR').value){ const ult=BATS.filter(x=>x.id_tiktok===j.id_tiktok&&x.pais_jugador).pop(); if(ult) pintarPaisesRival(ult.pais_jugador); }
   }else{
-    $('bRival').value=x.r.usuario; $('bRivSel').textContent='Rival ya usado antes'; rvPrellenar(x.r.usuario);
+    $('bRival').value=x.r.usuario; $('bRivSel').textContent='Rival ya usado antes';
   }
   AUTO_R=paisMano?'':$('bPaisR').value;
   $('bRivRes').classList.remove('on');nomBtns();
 }
 $('bRival').addEventListener('input',()=>{ $('bRivalId').value='';$('bRivSel').textContent='';nomBtns();rvIdx=0;rvPintar(); });
 
-$('bRival').addEventListener('blur',()=>{ if($('bRivTipo').value==='ext') rvPrellenar($('bRival').value.trim()); });
 $('bRival').addEventListener('keydown',e=>{
   if(!$('bRivRes').classList.contains('on')) return;
   if(e.key==='ArrowDown'){e.preventDefault();rvIdx=Math.min(rvIdx+1,rvLista.length-1);rvPintar();}
