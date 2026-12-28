@@ -22,7 +22,7 @@
 <script src="hora-ampm.js?v=20261223k"></script>
 <script src="umbral-vista.js?v=20261223i"></script>
 <script src="atras.js?v=20261223m"></script>
-<script src="como-usar.js?v=20261223q"></script>
+<script src="como-usar.js?v=20261227b"></script>
 <style>
 :root{--bg:#0a0a0a;--surface:#141414;--surface2:#1e1e1e;--border:rgba(255,255,255,.16);--text:#fff;--muted:#b5b5b5;
 --cyan:#00f2ea;--pink:#fe2c55;--ok:#25f4ee;--bad:#ff8a9b;--warn:#ffd400;--radius:10px;
@@ -98,6 +98,20 @@ a.lnk{color:var(--cyan)}
   button, .enlace { min-height:44px; }
 }
 @media (max-width:520px){ #mBat .g2 { grid-template-columns:1fr !important; } }
+/* [NAV 2026-12-27] botón principal y filtros */
+.acc .pri{font-size:15px}
+.mas summary{cursor:pointer;margin-top:8px;font-size:14px;color:var(--text);border:1px solid var(--border);border-radius:20px;padding:8px 14px;list-style:none;display:inline-block}
+.mas summary::-webkit-details-marker{display:none}
+.barra .verf{display:none}
+@media (max-width:760px){
+  .acc .pri{flex:1 1 100%;font-size:18px;padding:13px}
+  .acc .mini{flex:1 1 40%;font-size:15px}
+  .mas summary{display:block;text-align:center;min-height:44px;line-height:26px}
+  .chips{display:grid;grid-template-columns:1fr 1fr}.chip{font-size:15px}
+  .barra .nueva{order:-1;flex:1 1 100%}.barra .nueva .btn{width:100%;font-size:18px}
+  .barra .bus{flex:1 1 100%}.barra .verf{display:block;flex:1;min-width:0}.barra .rec{flex:1}.barra .verf button,.barra .rec button{width:100%}
+  .barra .fecha{display:none}.barra.confechas .fecha{display:block;flex:1 1 40%;min-width:0}
+}
 @media (max-width:760px){ .ac div { min-height:44px; font-size:16px; } }
 </style>
 <!-- [MARCA 2026-12-23] VERTEX LIVE (solo entran operadores y admin) -->
@@ -133,12 +147,13 @@ a.lnk{color:var(--cyan)}
   </header>
   <main>
     <section id="s-bat">
-      <div class="barra">
-        <div><label>Desde</label><input type="date" id="fDesde"></div>
-        <div><label>Hasta</label><input type="date" id="fHasta"></div>
-        <div><label>Buscar</label><input type="text" id="fBusca" placeholder="usuario, apodo, rival, agente o agencia"></div>
-        <div style="min-width:0"><button class="mini p" id="btnRec">Actualizar</button></div>
-        <div style="min-width:0"><button class="btn" id="btnNueva">+ Nueva batalla</button></div>
+      <div class="barra" id="barraBat">
+        <div class="fecha"><label>Desde</label><input type="date" id="fDesde"></div>
+        <div class="fecha"><label>Hasta</label><input type="date" id="fHasta"></div>
+        <div class="bus"><label>Buscar</label><input type="text" id="fBusca" placeholder="usuario, apodo, rival, agente o agencia"></div>
+        <div class="verf"><button type="button" class="mini" id="btnFechas" aria-expanded="false" onclick="this.setAttribute('aria-expanded',document.getElementById('barraBat').classList.toggle('confechas'))">📅 Fechas</button></div>
+        <div class="rec" style="min-width:0"><button class="mini p" id="btnRec">Actualizar</button></div>
+        <div class="nueva" style="min-width:0"><button class="btn" id="btnNueva">+ Nueva batalla</button></div>
       </div>
       <div class="chips" id="chips"></div>
       <div id="lista"></div>
@@ -345,17 +360,34 @@ function pintarBatallas(){
       '<div class="det">'+esc(det)+'</div>'+
       '<div class="det">Pedida por '+esc(b.asignada_por_nombre||b.asignada_por)+' ('+esc(b.asignada_por_tipo)+', '+esc(b.canal)+')'+
         (b.ultimo_por_nombre?' · <b>Último cambio: '+esc(b.ultimo_por_nombre)+'</b>'+(b.ultimo_en?' ('+esc(new Date(b.ultimo_en).toLocaleString('es-MX',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}))+')':''):'')+'</div>'+
-      '<div class="acc">'+
-        '<button class="mini p" data-a="msg" data-id="'+b.id+'">📋 Mensaje</button>'+
-        '<button class="mini" data-a="edit" data-id="'+b.id+'">✏️ Editar</button>'+
-        (activa&&b.estatus!=='sin_rival'?'<button class="mini" data-a="est" data-e="sin_rival" data-id="'+b.id+'">Sin rival</button>':'')+
-        (activa&&b.estatus!=='confirmada'?'<button class="mini" data-a="est" data-e="confirmada" data-id="'+b.id+'">Confirmar</button>':'')+
-        (activa?'<button class="mini" data-a="est" data-e="hecha" data-id="'+b.id+'">Hecha</button>':'')+
-        (activa?'<button class="mini d" data-a="est" data-e="cancelada" data-id="'+b.id+'">Cancelar</button>':'')+
-      '</div></div>';
+      botonesBatalla(b,activa)+'</div>';
   }
   $('lista').innerHTML=h;
 }
+/* [NAV 2026-12-27] Un botón principal según en qué va la batalla; el resto queda en "Editar, cancelar y más" */
+const ABIERTAS=new Set(); // la lista se repinta sola cada minuto: recuerda cuáles estaban abiertas
+function botonesBatalla(b,activa){
+  const bt=(k,t,cls)=>'<button type="button" class="'+cls+'" data-a="'+(k==='msg'||k==='edit'?k:'est')+'"'+(k==='msg'||k==='edit'?'':' data-e="'+k+'"')+' data-id="'+b.id+'">'+t+'</button>';
+  const rival=!!(b.rival||b.rival_id_tiktok);
+  let v; // [clave, texto] de lo que se ve sin abrir; el primero es el principal
+  if(!activa) v=[['msg','📋 Mensaje']];
+  else if(b.estatus==='confirmada') v=[['msg','📋 Copiar mensaje'],['hecha','🏁 Marcar como hecha']];
+  else if(rival&&b.hora_utc) v=[['confirmada','✅ Confirmar'],['msg','📋 Copiar mensaje']];
+  else if(rival) v=[['edit','🕒 Ponerle hora'],['msg','📋 Copiar mensaje']];
+  else if(b.estatus==='pendiente') v=[['msg','📋 Copiar mensaje para buscar rival'],['sin_rival','📣 Ya lo publiqué'],['edit','🔎 Ya tengo rival']];
+  else v=[['edit','🔎 Ponerle rival'],['msg','📋 Copiar mensaje']];
+  const todas=[['edit','✏️ Editar']];
+  if(activa){
+    if(b.estatus!=='sin_rival') todas.push(['sin_rival','Sin rival']);
+    if(b.estatus!=='confirmada') todas.push(['confirmada','Confirmar']);
+    todas.push(['hecha','Hecha'],['cancelada','✖ Cancelar']);
+  }
+  const ya=v.map(x=>x[0]), resto=todas.filter(x=>!ya.includes(x[0]));
+  return '<div class="acc">'+v.map((x,i)=>bt(x[0],x[1],i?'mini':'btn pri')).join('')+'</div>'+
+    '<details class="mas" data-id="'+b.id+'"'+(ABIERTAS.has(b.id)?' open':'')+'><summary>'+(activa?'✏️ Editar, cancelar y más':'✏️ Editar')+'</summary><div class="acc">'+
+    resto.map(x=>bt(x[0],x[1],x[0]==='cancelada'?'mini d':'mini')).join('')+'</div></details>';
+}
+$('lista').addEventListener('toggle',e=>{const d=e.target;if(d.classList&&d.classList.contains('mas'))ABIERTAS[d.open?'add':'delete'](Number(d.dataset.id));},true);
 $('lista').addEventListener('click',async ev=>{
   const bt=ev.target.closest('button[data-a]');if(!bt)return;
   const id=Number(bt.dataset.id);
@@ -382,24 +414,26 @@ $('msgCerrar').onclick=()=>$('mMsg').classList.remove('on');
 let FILTRO='atender';
 const FILTROS=[
   {k:'atender',t:'⚠️ Por atender',f:b=>b.estatus==='sin_rival'||b.estatus==='pendiente',urg:true},
-  {k:'porconf',t:'🟢 Con rival por confirmar',f:b=>porConfirmar(b)},
-  {k:'sin_rival',t:'🔎 Sin rival',f:b=>b.estatus==='sin_rival'},
-  {k:'pendiente',t:'⏳ Pendientes',f:b=>b.estatus==='pendiente'},
+  {k:'sin_rival',t:'🔎 Falta rival',f:b=>(b.estatus==='sin_rival'||b.estatus==='pendiente')&&!(b.rival||b.rival_id_tiktok)},
+  {k:'porconf',t:'🟢 Falta confirmar',f:b=>porConfirmar(b)},
   {k:'confirmada',t:'✅ Confirmadas',f:b=>b.estatus==='confirmada'},
-  {k:'hecha',t:'🏁 Hechas',f:b=>b.estatus==='hecha'},
-  {k:'cancelada',t:'✖ Canceladas',f:b=>b.estatus==='cancelada'},
-  {k:'todas',t:'Todas',f:()=>true}];
-function porConfirmar(b){ return b.estatus==='pendiente'&&!!(b.rival||b.rival_id_tiktok); }
+  {k:'hecha',t:'🏁 Hechas',f:b=>b.estatus==='hecha',extra:true},
+  {k:'cancelada',t:'✖ Canceladas',f:b=>b.estatus==='cancelada',extra:true},
+  {k:'todas',t:'Todas',f:()=>true,extra:true}];
+let MAS_FILTROS=false;
+function porConfirmar(b){ return (b.estatus==='pendiente'||b.estatus==='sin_rival')&&!!(b.rival||b.rival_id_tiktok); }
 function retoVer(){ const si=$('bRetoSi').value==='si'; $('bRetos').style.display=si?'block':'none'; if(!si) $('bRetos').value=''; }
 $('bRetoSi').addEventListener('change',retoVer);
 function enFiltro(b){ return (FILTROS.find(x=>x.k===FILTRO)||FILTROS[FILTROS.length-1]).f(b); }
 function pintarChips(){
-  $('chips').innerHTML=FILTROS.map(x=>{const n=BATS.filter(x.f).length;
-    return '<button class="chip'+(x.k===FILTRO?' on':'')+(x.urg&&n?' urg':'')+'" data-f="'+x.k+'">'+x.t+'<b>'+n+'</b></button>';}).join('');
+  const extraOn=FILTROS.some(x=>x.extra&&x.k===FILTRO), ver=MAS_FILTROS||extraOn;
+  $('chips').innerHTML=FILTROS.filter(x=>ver||!x.extra).map(x=>{const n=BATS.filter(x.f).length;
+    return '<button class="chip'+(x.k===FILTRO?' on':'')+(x.urg&&n?' urg':'')+'" data-f="'+x.k+'">'+x.t+'<b>'+n+'</b></button>';}).join('')+
+    (extraOn?'':'<button class="chip" data-mas="1">'+(ver?'▲ Menos':'▼ Hechas y canceladas')+'</button>');
   const n=BATS.filter(FILTROS[0].f).length;
   document.title=(n?'('+n+') ':'')+'Batallas — Operador';
 }
-$('chips').addEventListener('click',e=>{const c=e.target.closest('.chip');if(!c)return;FILTRO=c.dataset.f;pintarBatallas();});
+$('chips').addEventListener('click',e=>{const c=e.target.closest('.chip');if(!c)return;if(c.dataset.mas){MAS_FILTROS=!MAS_FILTROS;return pintarChips();}FILTRO=c.dataset.f;pintarBatallas();});
 // se actualiza sola cada minuto (si no hay una ventana abierta)
 setInterval(()=>{ if(TOKEN&&$('app').style.display==='block'&&!document.querySelector('.modal.on')&&$('s-bat').style.display!=='none') cargarBatallas(); },60000);
 

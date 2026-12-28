@@ -147,13 +147,14 @@
       titulo: 'Tu página de operador', dudas: 'Escríbele a la agencia.', reglas: '',
       pasos: [
         ['Entra con tu token', `Queda guardado en este dispositivo. <b>Es solo tuyo: no lo compartas.</b> ${SALIR}`, ''],
-        ['Empieza por “Por atender”', 'La página abre ahí y se actualiza sola. Primero salen las que dicen <b>🟢 Rival puesto: falta confirmar</b>.', dib('filtros Por atender y Confirmadas', `<span class="cu-fila">${bt('⚠️ Por atender 3', 'cu-ama')}${bt('✅ Confirmadas 6')}</span>`)],
-        ['Busca rival', 'Toca <b>📋 Mensaje</b>: se copia para pegarlo en tu grupo de WhatsApp. Cuando lo publiques, toca <b>Sin rival</b>, para que se sepa que ya se está buscando.', dib('botones Mensaje, Editar y Sin rival', `<span class="cu-fila">${bt('📋 Mensaje', 'cu-cia')}${bt('✏️ Editar')}${bt('Sin rival')}</span>`)],
-        ['Pon el rival y confirma', `Toca <b>✏️ Editar</b>, pon el rival, su país y la hora, y toca <b>Guardar</b>. Luego toca <b>Confirmar</b>.
+        ['Empieza por “Por atender”', 'La página abre ahí y se actualiza sola. Primero salen las que ya tienen rival y falta confirmar. Para ver solo un grupo, toca <b>Falta rival</b> o <b>Falta confirmar</b>.', dib('filtros Por atender, Falta rival y Falta confirmar', `<span class="cu-fila">${bt('⚠️ Por atender 3', 'cu-ama')}${bt('🔎 Falta rival 2')}${bt('🟢 Falta confirmar 1')}</span>`)],
+        ['El botón grande es lo que sigue', 'Cada batalla trae un botón grande: tócalo y listo. Lo demás está en <b>✏️ Editar, cancelar y más</b>.', ''],
+        ['Busca rival', 'Toca <b>📋 Copiar mensaje para buscar rival</b> y pégalo en tu grupo de WhatsApp. Cuando lo publiques, toca <b>📣 Ya lo publiqué</b>.', dib('botones Copiar mensaje y Ya lo publiqué', `<span class="cu-fila">${bt('📋 Copiar mensaje para buscar rival', 'cu-cia')}${bt('📣 Ya lo publiqué')}</span>`)],
+        ['Pon el rival y confirma', `Toca <b>🔎 Ponerle rival</b> (o <b>Ya tengo rival</b>), pon el rival, su país y la hora, y toca <b>Guardar</b>. Luego toca <b>✅ Confirmar</b>.
           <span class="cu-ojo"><b>¿El rival es de la agencia?</b> Elige “Es de la agencia” y tócalo en la lista. Si lo escribes como de fuera, no sale en los avisos.</span>
           La hora se pone en la del país del jugador; la página muestra también la de México.`,
           dib('rival de la agencia elegido de la lista', campo('Rival', 'Es de la agencia') + campo('Rival de la agencia', '@jugador_dos ✔'))],
-        ['Ciérrala', 'Cuando pase la batalla, toca <b>Hecha</b>, solo si sí se hizo. Si ya no va, toca <b>Cancelar</b>. No la dejes abierta.', dib('botones Hecha y Cancelar', `<span class="cu-fila">${bt('Hecha')}${bt('Cancelar')}</span>`)]
+        ['Ciérrala', 'Cuando pase la batalla, toca <b>🏁 Marcar como hecha</b>, solo si sí se hizo. Si ya no va, abre <b>Editar, cancelar y más</b> y toca <b>Cancelar</b>. No la dejes abierta.', dib('botón Marcar como hecha', `<span class="cu-fila">${bt('🏁 Marcar como hecha')}</span>`)]
       ]
     })
   };
