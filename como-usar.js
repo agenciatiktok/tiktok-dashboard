@@ -154,7 +154,8 @@
           <span class="cu-ojo"><b>¿El rival es de la agencia?</b> Elige “Es de la agencia” y tócalo en la lista. Si lo escribes como de fuera, no sale en los avisos.</span>
           La hora se pone en la del país del jugador; la página muestra también la de México.`,
           dib('rival de la agencia elegido de la lista', campo('Rival', 'Es de la agencia') + campo('Rival de la agencia', '@jugador_dos ✔'))],
-        ['Ciérrala', 'Cuando pase la batalla, toca <b>🏁 Marcar como hecha</b>, solo si sí se hizo. Si ya no va, abre <b>Editar, cancelar y más</b> y toca <b>Cancelar</b>. No la dejes abierta.', dib('botón Marcar como hecha', `<span class="cu-fila">${bt('🏁 Marcar como hecha')}</span>`)]
+        ['Ciérrala', 'Cuando pase la batalla, toca <b>🏁 Marcar como hecha</b>, solo si sí se hizo. Si ya no va, abre <b>Editar, cancelar y más</b> y toca <b>Cancelar</b>. No la dejes abierta.', dib('botón Marcar como hecha', `<span class="cu-fila">${bt('🏁 Marcar como hecha')}</span>`)],
+        ['Mira quién ya cumplió', 'Entra a <b>Jugadores</b>. Toca un líder para ver a sus agentes, y un agente para ver a sus jugadores. Cada uno dice si <b>cumple</b> el mínimo de días y horas o cuánto <b>le falta</b>. Para un solo jugador, usa <b>Buscar</b>.', dib('un líder con 31 de 40 jugadores que cumplen', `<span>▼ <b>Líder Uno</b> · 31 de 40 cumplen</span><span>▶ <b>Agente Uno</b> · 9 de 12 cumplen</span>`)]
       ]
     })
   };

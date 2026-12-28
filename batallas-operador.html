@@ -20,9 +20,9 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="comun.js?v=20261227c"></script>
 <script src="hora-ampm.js?v=20261223k"></script>
-<script src="umbral-vista.js?v=20261227c"></script>
+<script src="umbral-vista.js?v=20261227e"></script>
 <script src="atras.js?v=20261223m"></script>
-<script src="como-usar.js?v=20261227b"></script>
+<script src="como-usar.js?v=20261227e"></script>
 <style>
 :root{--bg:#0a0a0a;--surface:#141414;--surface2:#1e1e1e;--border:rgba(255,255,255,.16);--text:#fff;--muted:#b5b5b5;
 --cyan:#00DEDB;--pink:#F04438;--ok:#00DEDB;--bad:#ff7a70;--warn:#FFB020;--radius:10px;
@@ -164,6 +164,7 @@ a.lnk{color:var(--cyan)}
         <div><label>Buscar jugador</label><input type="text" id="jBusca" placeholder="usuario o ID"></div>
         <div><label>Agencia</label><select id="jAg"><option value="">Todas</option></select></div>
         <div><label>Contrato</label><select id="jCon"><option value="">Todos</option></select></div>
+        <div style="min-width:0"><button type="button" class="mini p" id="jVista">📋 Ver como tabla</button></div>
         <div style="min-width:0"><span class="sub" id="jCuenta"></span></div>
       </div>
       <div id="jugs" style="overflow:auto;max-height:calc(100vh - 200px)"></div>
@@ -734,8 +735,14 @@ async function pintarJugadores(){
   // [2026-12-23] a un lado del usuario: solo el apodo de TikTok (el nombre de la ficha es para batallas)
   if(!JUGS.length){ try{ JUGS=await rpc('batallas_jugadores')||[]; }catch(e){ console.error('apodos:',e); } }
   const apodos={}; JUGS.forEach(j=>{ const n=j.apodo; if(n) apodos[j.id_tiktok]=n; });
-  UmbralVista.render(el, UMB, js, {meses:'ultimo', apodos, orden:'asc', filtro:true});
+  // [ARBOL 2026-12-27] abre en árbol; la tabla de antes sigue a un toque
+  el.style.maxHeight=J_ARBOL?'none':'calc(100vh - 200px)';
+  $('jVista').textContent=J_ARBOL?'📋 Ver como tabla':'🌳 Ver como árbol';
+  if(J_ARBOL) UmbralVista.renderArbol(el, UMB, js, {apodos, abrir:!!(q||fc)});
+  else UmbralVista.render(el, UMB, js, {meses:'ultimo', apodos, orden:'asc', filtro:true});
 }
+let J_ARBOL=true;
+$('jVista').onclick=()=>{J_ARBOL=!J_ARBOL;pintarJugadores();};
 
 /* ---------------- Navegación ---------------- */
 document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{

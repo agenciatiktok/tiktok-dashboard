@@ -54,6 +54,23 @@ table.umb .rol.a{background:#9fd8ff;color:#000}
 table.umb .rol.i{background:#ddd;color:#000}
 table.umb .red{display:block;font-size:12px;color:#ffe680;margin-top:4px}
 table.umb tr.ag td.u{padding-left:26px}
+.arb{max-width:820px}
+.arb details{border:2px solid var(--vx-border);border-radius:12px;background:var(--vx-surface);margin-bottom:8px}
+.arb details details{margin:0 8px 8px 14px;background:var(--vx-bg)}
+.arb summary{display:flex;align-items:center;gap:10px;min-height:48px;padding:10px 12px;cursor:pointer;list-style:none}
+.arb summary::-webkit-details-marker{display:none}
+.arb summary::before{content:"▶";flex:none;font-size:16px;color:var(--vx-primary)}
+.arb details[open]>summary::before{content:"▼"}
+.arb .an{flex:1;min-width:0;overflow-wrap:anywhere}
+.arb .an b{display:block;font-size:18px}
+.arb .an small,.arb .aj small{display:block;font-size:14px;color:var(--vx-text-muted)}
+.arb .ac2{flex:none;text-align:right;font-size:14px}
+.arb .ac2 b{display:block;font-size:18px;white-space:nowrap}
+.arb .aj{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;padding:10px 14px;border-top:1px solid var(--vx-border)}
+.arb .aj>div{min-width:0;overflow-wrap:anywhere;font-size:16px}
+.arb .ae{font-size:16px;font-weight:700;white-space:nowrap}
+.arb .ae.si{color:var(--vx-primary)}
+.arb .sec2{margin:18px 0 8px;font-size:16px;font-weight:700}
 table.umb .tag{font-size:10px;padding:1px 5px;border-radius:6px;border:1px solid var(--border);color:var(--muted)}
 `;
     document.head.appendChild(st);
@@ -233,6 +250,60 @@ table.umb .tag{font-size:10px;padding:1px 5px;border-radius:6px;border:1px solid
     conectar();
   }
 
+  // [ARBOL 2026-12-27] Misma informacion que render(), por niveles que se abren: lider > agente > jugadores.
+  // "Cumplen" usa yaListo(), la misma regla de la tabla. Los conteos son de TODO el contrato aunque haya filtro.
+  let ARB_F = 'todos';
+  const ARB_AB = new Set();   // ramas que abrio el usuario
+  function renderArbol(el, data, jugs, opts){
+    opts = opts || {};
+    const est = estadoMes(data), ult = est.mes, mes = j => (j.m||{})[ult], listo = j => yaListo(mes(j));
+    const listos = jugs.filter(listo), faltanL = jugs.filter(j => !listo(j));
+    const lista = ARB_F === 'listos' ? listos : ARB_F === 'faltan' ? faltanL : jugs;
+    const barra = '<div class="umbf">' + [['todos','👥 Todos',jugs],['faltan', est.abierto ? '⏳ Les falta' : '❌ No cumplieron',faltanL],['listos','✅ Cumplen',listos]]
+      .map(b => '<button type="button" data-f="' + b[0] + '" aria-pressed="' + (ARB_F === b[0]) + '">' + b[1] + ' (' + b[2].length + ')</button>').join('') + '</div>';
+    const full = arbol(data, data.jugadores || []), nodos = arbol(data, lista);
+    const tam = x => red(x).length, todosDe = x => red(full.get(x.nombre) || x);
+    const orden = (a,b) => todosDe(b).length - todosDe(a).length || String(a.nombre).localeCompare(String(b.nombre), 'es');
+    const cumplen = js => '<span class="ac2"><b>' + js.filter(listo).length + ' de ' + js.length + '</b>cumplen</span>';
+    const estado = j => {
+      const x = mes(j);
+      if (yaListo(x)) return '<span class="ae si">✅ CUMPLE</span>';
+      if (!x || x.d == null || x.n == null) return '<span class="ae">— SIN DATOS</span>';
+      if (x.x === true) return '<span class="ae">❌ NO CUMPLIÓ</span>';
+      if (x.ud == null || x.un == null) return '<span class="ae">⏳ EN CURSO</span>';
+      const fd = Math.max(0, x.ud - x.d), fm = Math.max(0, x.un - x.n);
+      return '<span class="ae">⏳ LE FALTA ' + (fd ? fd + (fd === 1 ? ' día' : ' días') : '') + (fd && fm ? ' y ' : '') + (fm ? hm(fm) : '') + '</span>';
+    };
+    const val = (j,k) => { const x = mes(j); return x && x[k] != null ? x[k] : -1; };
+    const filas = js => js.slice().sort((a,b) => val(a,'d') - val(b,'d') || val(a,'n') - val(b,'n') || String(a.u).localeCompare(String(b.u))).map(j => {
+      const x = mes(j), hay = x && x.d != null && x.n != null;
+      return '<div class="aj"><div><b>@' + esc(String(j.u).replace(/^@/, '')) + '</b>' + apodoDe(j, opts) +
+        '<small>' + (hay ? x.d + (x.d === 1 ? ' día' : ' días') + ' · ' + hm(x.n) + (x.ud != null && x.un != null ? ' (mínimo ' + x.ud + ' días y ' + hm(x.un).replace(' 00m', '') + ')' : '') : 'sin datos del mes') + '</small></div>' + estado(j) + '</div>';
+    }).join('');
+    const caja = (clave, titulo, nota, js, cuerpo) => '<details data-k="' + esc(clave).replace(/"/g,'&quot;') + '"' + (opts.abrir || ARB_AB.has(clave) ? ' open' : '') + '><summary><span class="an"><b>' +
+      titulo + '</b><small>' + nota + '</small></span>' + cumplen(js) + '</summary>' + cuerpo + '</details>';
+    const rama = (x, ruta) => {
+      const clave = ruta + '/' + x.nombre, todos = todosDe(x), f = full.get(x.nombre) || x;
+      const hijos = x.hijos.filter(k => tam(k) > 0).sort(orden), nAg = f.hijos.filter(k => tam(k) > 0).length;
+      const nota = esc([...f.codigos].sort().join(' + ')) + (nAg ? ' · 👑 líder de ' + nAg + (nAg === 1 ? ' agente' : ' agentes') : '') +
+        (tam(x) !== todos.length ? ' · se ven ' + tam(x) : '');
+      const cuerpo = !nAg ? filas(x.jugadores)
+        : (x.jugadores.length ? caja(clave + '/*', 'Jugadores directos', 'sin agente de por medio', f.jugadores, filas(x.jugadores)) : '') + hijos.map(k => rama(k, clave)).join('');
+      return caja(clave, esc(x.nombre), nota, todos, cuerpo);
+    };
+    const raices = [...nodos.values()].filter(x => !x.padre && tam(x) > 0).sort(orden);
+    const esLider = x => ((full.get(x.nombre) || x).hijos).some(k => tam(k) > 0);
+    const lid = raices.filter(esLider), ind = raices.filter(x => !esLider(x));
+    el.innerHTML = barra + (lista.length ? '<div class="arb"><div class="umbf"><button type="button" data-todo="1">▼ Abrir todo</button><button type="button" data-todo="0">▶ Cerrar todo</button></div>' +
+      (lid.length ? '<div class="sec2">👑 Líderes y sus agentes</div>' + lid.map(x => rama(x, '')).join('') : '') +
+      (ind.length ? '<div class="sec2">Independientes (no dependen de nadie)</div>' + ind.map(x => rama(x, '')).join('') : '') + '</div>'
+      : '<div class="vacio">Nadie en esta lista</div>');
+    el.querySelectorAll('.umbf button[data-f]').forEach(b => b.onclick = () => { ARB_F = b.dataset.f; renderArbol(el, data, jugs, opts); });
+    el.querySelectorAll('button[data-todo]').forEach(b => b.onclick = () => el.querySelectorAll('details').forEach(d => {
+      d.open = b.dataset.todo === '1'; if (d.open) ARB_AB.add(d.dataset.k); else ARB_AB.delete(d.dataset.k); }));
+    el.querySelectorAll('summary').forEach(s => s.addEventListener('click', () => { const d = s.parentNode; if (d.open) ARB_AB.delete(d.dataset.k); else ARB_AB.add(d.dataset.k); }));
+  }
+
   // Lista para los <select> de contrato, en el mismo orden que la tabla
   function opcionesContrato(data){
     const nodos = arbol(data, data.jugadores || []);
@@ -254,5 +325,5 @@ table.umb .tag{font-size:10px;padding:1px 5px;border-radius:6px;border:1px solid
   // Agencias matriz presentes (Vertex Live, Romero, Parkson LATAM, HX...), de mas jugadores a menos
   function agencias(data){ const m = new Map(); for (const j of (data.jugadores||[])) if (j.ag) m.set(j.ag, (m.get(j.ag)||0)+1);
     return [...m.entries()].sort((a,b) => b[1]-a[1] || a[0].localeCompare(b[0],'es')).map(x => x[0]); }
-  window.UmbralVista = { render, grupos, opcionesContrato, redDe, agencias, mesLabel, hm, estadoMes, etiquetaMes };
+  window.UmbralVista = { render, renderArbol, grupos, opcionesContrato, redDe, agencias, mesLabel, hm, estadoMes, etiquetaMes };
 })();
