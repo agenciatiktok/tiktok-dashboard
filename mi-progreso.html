@@ -81,18 +81,18 @@
     <title>MI PROGRESO</title>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script>window.CINTA_DIFERIDA = true; // [V18.1] la cinta se pide cuando ya se conoce el contrato del jugador</script>
-    <script src="comun.js?v=20261223f"></script>
+    <script src="comun.js?v=20261227c"></script>
     <script src="atras.js?v=20261223m"></script>
     <script src="como-usar.js?v=20261223q"></script>
-    <script src="marca-b.js?v=20261223n"></script>
+    <script src="marca-b.js?v=20261227d"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
     <style>
         :root {
             --bg: #0a0a0a; --surface: #141414; --surface2: #1e1e1e;
             --border: rgba(255,255,255,0.07); --text: #ffffff; --muted: #888888;
-            --cyan: #00f2ea; --pink: #fe2c55;
-            --green: rgba(37,244,238,0.12); --red: rgba(255,77,103,0.12);
-            --green-t: #25f4ee; --red-t: #ff4d67; --radius: 10px;
+            --cyan: #00DEDB; --pink: #F04438;
+            --green: rgba(0,222,219,0.12); --red: rgba(240,68,56,0.12);
+            --green-t: #00DEDB; --red-t: #F04438; --radius: 10px;
             --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
         }
         body.light {
@@ -161,12 +161,14 @@
         .esc-chip { flex: 1; text-align: center; font-size: 14px; padding: 5px 2px; border-radius: 6px; border: 1px solid var(--border); color: var(--muted); }
         .esc-chip.activo { border: 2px solid var(--cyan); color: var(--text); font-weight: 700; background: var(--green); }
         table.incentivos tr.esc-activo td { color: var(--text); font-weight: 700; background: var(--green); }
-        table.incentivos th.col-activa, table.incentivos td.col-activa { background: rgba(0,242,234,0.08); color: var(--cyan); font-weight: 600; }
+        table.incentivos th.col-activa, table.incentivos td.col-activa { background: rgba(0,222,219,0.08); color: var(--cyan); font-weight: 600; }
 
         
 
 </style>
-<link rel="stylesheet" href="estilos.css?v=20261223m">
+<link rel="stylesheet" href="estilos.css?v=20261227c">
+<link rel="stylesheet" href="vertex-tokens.css?v=20261227c">
+<link rel="stylesheet" href="colores.css?v=20261227d">
 </head>
 <body>
 <div id="token-screen">
@@ -676,7 +678,7 @@ function renderGrafica() {
     const valores = historialCompleto.map(f => f.diamantes || 0);
 
     const claro = () => document.body.classList.contains('light');
-    const linea = () => claro() ? '#007573' : (marcaPuesta ? '#00DEDB' : '#00f2ea');
+    const linea = () => claro() ? '#007573' : (marcaPuesta ? '#00DEDB' : '#00DEDB');
     const eje = () => claro() ? '#333333' : '#c8c8c8';
     graficaDiamantes = new Chart(document.getElementById('chart-diamantes'), {
         type: 'line',
@@ -685,7 +687,7 @@ function renderGrafica() {
             datasets: [{
                 data: valores,
                 borderColor: linea,
-                backgroundColor: marcaPuesta ? 'rgba(0,222,219,0.08)' : 'rgba(0,242,234,0.08)',
+                backgroundColor: marcaPuesta ? 'rgba(0,222,219,0.08)' : 'rgba(0,222,219,0.08)',
                 borderWidth: 2,
                 pointBackgroundColor: linea,
                 pointRadius: 3,

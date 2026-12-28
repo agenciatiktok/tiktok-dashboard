@@ -32,38 +32,38 @@ body:has(#bcView:not(.hidden)) #btnMoneda{display:none} /* aquí no hay montos y
 #bcView{position:fixed;inset:0;background:#000;z-index:500;overflow:auto;padding:16px}
 #bcView .bc-in{max-width:900px;margin:0 auto}
 #bcView .bc-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
-#bcView h2{margin:0;color:#00f2ea;font-size:22px}
+#bcView h2{margin:0;color:#00DEDB;font-size:22px}
 #bcView .bc-nota{color:#cfcfcf;font-size:14px;background:#141414;border:1px solid #2a2a2a;border-radius:10px;padding:10px 12px;margin:8px 0 14px}
-#bcView .bc-dia{margin:16px 0 6px;font-weight:700;color:#00f2ea;border-bottom:1px solid #2a2a2a;padding-bottom:4px}
+#bcView .bc-dia{margin:16px 0 6px;font-weight:700;color:#00DEDB;border-bottom:1px solid #2a2a2a;padding-bottom:4px}
 #bcView .bc-b{background:#141414;border:1px solid #2a2a2a;border-radius:10px;padding:10px 12px;margin-bottom:8px}
 #bcView .bc-l1{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 #bcView .bc-h{font-weight:700;font-size:18px}
 #bcView .bc-s{color:#bdbdbd;font-size:13px}
 #bcView .bc-est{font-size:13px;font-weight:700;padding:2px 8px;border-radius:12px;border:1px solid #555}
-#bcView .bc-est.pendiente{color:#ffd400;border-color:#ffd400}
-#bcView .bc-est.sin_rival{color:#ff8a9b;border-color:#ff8a9b}
-#bcView .bc-est.confirmada{color:#25f4ee;border-color:#25f4ee}
+#bcView .bc-est.pendiente{color:#FFB020;border-color:#FFB020}
+#bcView .bc-est.sin_rival{color:#ff7a70;border-color:#ff7a70}
+#bcView .bc-est.confirmada{color:#00DEDB;border-color:#00DEDB}
 #bcView .bc-acc{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 #bcView .bc-mini{background:#1d1d1d;border:1px solid #444;color:#fff;padding:7px 12px;border-radius:20px;cursor:pointer;font:inherit;font-size:14px}
-#bcView .bc-mini.d{border-color:#fe2c55;color:#ff8a9b}
+#bcView .bc-mini.d{border-color:#F04438;color:#ff7a70}
 #bcView .bc-vacio{color:#bdbdbd;text-align:center;padding:30px}
-#bcForm{background:#141414;border:2px solid #00f2ea;border-radius:12px;padding:14px;margin-bottom:14px;position:relative}
+#bcForm{background:#141414;border:2px solid #00DEDB;border-radius:12px;padding:14px;margin-bottom:14px;position:relative}
 #bcForm label{display:block;font-size:13px;color:#bdbdbd;margin:10px 0 3px}
 #bcForm input,#bcForm select,#bcForm textarea{width:100%;background:#1d1d1d;border:1px solid #444;color:#fff;font:inherit;padding:9px 11px;border-radius:10px}
-#bcForm input:focus,#bcForm select:focus,#bcForm textarea:focus{outline:2px solid #ffd400}
-#bcMsg{position:fixed;left:10px;right:10px;top:10%;z-index:9999;background:#141414;border:2px solid #00f2ea;border-radius:14px;padding:14px;max-width:560px;margin:auto}
+#bcForm input:focus,#bcForm select:focus,#bcForm textarea:focus{outline:2px solid #FFB020}
+#bcMsg{position:fixed;left:10px;right:10px;top:10%;z-index:9999;background:#141414;border:2px solid #00DEDB;border-radius:14px;padding:14px;max-width:560px;margin:auto}
 #bcMsg textarea{width:100%;margin-top:8px;font-size:14px}
 #bcMsg.hidden{display:none}
-.bc-aviso{font-size:13px;font-weight:700;color:#ffd400;margin-top:6px}
+.bc-aviso{font-size:13px;font-weight:700;color:#FFB020;margin-top:6px}
 #bcForm .g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-#bcForm .err{color:#ff8a9b;min-height:18px;margin-top:8px;font-size:15px;font-weight:700;white-space:normal;overflow-wrap:anywhere;line-height:1.35}
-#bcForm .err:not(:empty){background:rgba(254,44,85,.12);border:1px solid #fe2c55;border-radius:8px;padding:8px 10px}
-#bcAc,#bcRivAc{display:none;position:static;margin-top:4px;background:#1d1d1d;border:1px solid #00f2ea;border-radius:10px;max-height:240px;overflow:auto}
+#bcForm .err{color:#ff7a70;min-height:18px;margin-top:8px;font-size:15px;font-weight:700;white-space:normal;overflow-wrap:anywhere;line-height:1.35}
+#bcForm .err:not(:empty){background:rgba(240,68,56,.12);border:1px solid #F04438;border-radius:8px;padding:8px 10px}
+#bcAc,#bcRivAc{display:none;position:static;margin-top:4px;background:#1d1d1d;border:1px solid #00DEDB;border-radius:10px;max-height:240px;overflow:auto}
 #bcAc.on,#bcRivAc.on{display:block}
 #bcAc div,#bcRivAc div{padding:9px 11px;cursor:pointer;border-bottom:1px solid #2a2a2a}
-#bcAc div.sel,#bcAc div:hover,#bcRivAc div.sel,#bcRivAc div:hover{background:rgba(0,242,234,.18)}
-#bcToast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#000;border:2px solid #00f2ea;padding:10px 16px;border-radius:20px;z-index:600;display:none;max-width:90vw}
-#bcToast.mal{border-color:#fe2c55;color:#ff8a9b}
+#bcAc div.sel,#bcAc div:hover,#bcRivAc div.sel,#bcRivAc div:hover{background:rgba(0,222,219,.18)}
+#bcToast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#000;border:2px solid #00DEDB;padding:10px 16px;border-radius:20px;z-index:600;display:none;max-width:90vw}
+#bcToast.mal{border-color:#F04438;color:#ff7a70}
 /* [MOVIL paso 1 2026-12-27] */
 @media (max-width:760px){
   #bcForm input:not([type=checkbox]):not([type=hidden]), #bcForm select, #bcForm textarea { min-height:44px; }
@@ -110,7 +110,7 @@ body:has(#bcView:not(.hidden)) #btnMoneda{display:none} /* aquí no hay montos y
           <div><label>País del rival</label><select id="bcPaisR"></select></div></div>
         <div class="g2"><div><label>Reto</label><select id="bcRetoSi"><option value="">Sin reto</option><option value="si">Con reto</option></select></div>
           <div><label id="bcRetosL" style="display:none">¿Cuál reto?</label><input id="bcRetos" placeholder="Ej. La Cagada de la Gaviota" style="display:none"></div></div>
-        <label id="bcConfRow" style="display:none;margin-top:10px;font-size:15px;font-weight:700;color:#ffd400;cursor:pointer">
+        <label id="bcConfRow" style="display:none;margin-top:10px;font-size:15px;font-weight:700;color:#FFB020;cursor:pointer">
           <input type="checkbox" id="bcConf" style="width:auto;margin-right:8px;transform:scale(1.3)">✅ Ya está cuadrada con el rival: confirmarla yo</label>
         <label>Notas para el operador (opcional)</label><textarea id="bcNotas" rows="2"></textarea>
         <div class="err" id="bcErr"></div>
@@ -220,7 +220,7 @@ body:has(#bcView:not(.hidden)) #btnMoneda{display:none} /* aquí no hay montos y
         JUGS = await rpc('batallas_jugadores') || [];
       }
       $('bcNota').innerHTML = 'Pide con <b>'+ANTIC+' minutos</b> o más de anticipación. ¿Ya tienes rival? Ponlo y confírmala.'
-        + '<details><summary style="cursor:pointer;min-height:44px;line-height:44px;color:#00f2ea">Ver reglas</summary>Si ya la cuadraste con el rival (de tu grupo o de fuera), ponlo y <b>confírmala tú</b>; si no, un operador le busca rival. Pendiente: la puedes cambiar o cancelar. Confirmada: ya no se cambia; solo la cancelas si tú la confirmaste.</details>';
+        + '<details><summary style="cursor:pointer;min-height:44px;line-height:44px;color:#00DEDB">Ver reglas</summary>Si ya la cuadraste con el rival (de tu grupo o de fuera), ponlo y <b>confírmala tú</b>; si no, un operador le busca rival. Pendiente: la puedes cambiar o cancelar. Confirmada: ya no se cambia; solo la cancelas si tú la confirmaste.</details>';
       await cargar();
     }catch(e){ $('bcLista').innerHTML='<div class="bc-vacio">No se pudo cargar: '+esc(errTxt(e))+'</div>'; }
   }

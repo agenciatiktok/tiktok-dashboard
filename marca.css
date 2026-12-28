@@ -15,7 +15,7 @@ body{font-family:var(--vx-font); font-weight:500;}
 h1,h2,h3{font-weight:700;}
 input,select,button,textarea{font-family:var(--vx-font);}
 td,.stat-val,.card-item-val,.month-item-val,.resumenMes,.notaSuma,.parTab b{font-variant-numeric:tabular-nums;}
-.btn:not(.btn-secondary):not(.btn-danger):not(.btn-peligro), .token-btn, .reglas-btn{background:#00DEDB; color:#0A0A0A; font-weight:600;}
+.btn:not(.btn-secondary):not(.btn-sec):not(.btn-danger):not(.btn-peligro), .token-btn, .reglas-btn{background:#00DEDB; color:#0A0A0A; font-weight:600;}
 .btn-secondary{background:var(--panel-2,var(--surface2)); color:var(--vx-text);}
 .btn-danger,.btn-peligro{background:var(--vx-danger); color:var(--vx-bg);}
 #btnMoneda{border-color:#00DEDB; background:#0A0A0A; font-family:var(--vx-font);}

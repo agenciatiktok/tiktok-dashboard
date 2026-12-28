@@ -1,0 +1,18 @@
+/* [COLORES 2026-12-27] Colores y letra oficiales en todas las páginas. Los valores viven en vertex-tokens.css.
+   SOLO color y letra: el logo, el nombre y el menú siguen saliendo únicamente con marca (marca-b.js / marca.css). */
+body.light{
+  --vx-bg:#FFFFFF; --vx-surface:#F5F6F7; --vx-border:#E2E4E7; --vx-text:#0A0A0A; --vx-text-muted:#555555;
+  --vx-primary:#007573; --vx-link:#007573; --vx-success:#146C43; --vx-warning:#8A5300; --vx-danger:#B3261E; --vx-accent-text:#B8391C;
+}
+:root, body.light{
+  --bg:var(--vx-bg); --surface:var(--vx-surface); --panel:var(--vx-surface);
+  --text:var(--vx-text); --white:var(--vx-text); --font:var(--vx-font);
+  --cyan:var(--vx-primary); --pink:var(--vx-danger); --red-t:var(--vx-danger);
+}
+:root{--surface2:#1f1f1f; --panel-2:#1f1f1f;}
+:root:has(#gate){--green:var(--vx-success); --red:var(--vx-danger);}
+body{font-family:var(--vx-font); font-weight:500;}
+h1,h2,h3{font-weight:700;}
+input,select,button,textarea{font-family:var(--vx-font);}
+.btn:not(.btn-secondary):not(.btn-sec):not(.btn-danger):not(.btn-peligro), .token-btn, .reglas-btn{background:#00DEDB; color:#0A0A0A; font-weight:600;}
+.logo{background:linear-gradient(135deg, var(--vx-turquesa), var(--vx-naranja));}

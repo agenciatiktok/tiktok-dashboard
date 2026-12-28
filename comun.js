@@ -88,8 +88,8 @@ async function cintaInfoEn(elId, soloLado) {
     const filas = await cintaDatos(soloLado);
     const el = document.getElementById(elId);
     if (!el) return;
-    const lineas = filas.map(r => `<div style="margin-top:8px;">${esc(_CINTA_NOMBRE[r.lado] || r.lado)}: datos al <b style="color:#00f2ea;">${esc(_cintaFecha(r.corte))}</b> · actualizado <b style="color:#00f2ea;">${esc(_cintaMomento(r.actualizado_en))}</b></div>`).join('');
-    el.innerHTML = `<div style="font-size:18px; line-height:1.5; color:#fff;"><div>Versión de la página: <b style="color:#00f2ea;">${esc(VERSION_PAGINA)}</b></div>${lineas || '<div style="margin-top:8px;">No se pudo leer la fecha de actualización ahora.</div>'}</div>`;
+    const lineas = filas.map(r => `<div style="margin-top:8px;">${esc(_CINTA_NOMBRE[r.lado] || r.lado)}: datos al <b style="color:#00DEDB;">${esc(_cintaFecha(r.corte))}</b> · actualizado <b style="color:#00DEDB;">${esc(_cintaMomento(r.actualizado_en))}</b></div>`).join('');
+    el.innerHTML = `<div style="font-size:18px; line-height:1.5; color:#fff;"><div>Versión de la página: <b style="color:#00DEDB;">${esc(VERSION_PAGINA)}</b></div>${lineas || '<div style="margin-top:8px;">No se pudo leer la fecha de actualización ahora.</div>'}</div>`;
 }
 async function cintaVersion(soloLado) { // soloLado: 'A' | 'B' | undefined (ambos)
     try {
