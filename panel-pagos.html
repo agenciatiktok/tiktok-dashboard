@@ -465,6 +465,7 @@ async function iniciarApp(){
   limpiarErrorGlobal();
   await cargarTipoCambio();
   initMoneda(); // [MONEDA 2026-12-04]
+  await iniciarMesActual(); // [MES 2026-12-27]
 
   if(ESTADO.tipo === 'admin'){
     marcaPanel(true); // [MARCA] solo apariencia
@@ -892,7 +893,7 @@ async function cargarParArriba(contrato, periodo){
   const plB = filas[b] ? detectarPagoLider(Object.assign({}, filas[b], { contrato: b })) : null;
   const monto = (c) => (filas[c] && filas[c].total_final !== null && filas[c].total_final !== undefined) ? Number(filas[c].total_final) : null;
   const vb = monto(b), va = monto(a);
-  const txtMonto = (c, v) => (c === b && plB) ? `Sueldo por tus jugadores (te paga tu líder): ${fmtMoney(plB.sueldo)}` : (v !== null ? fmtMoney(v) : 'sin dato este mes');
+  const txtMonto = (c, v) => (c === b && plB) ? `Sueldo por tus jugadores (te paga tu líder): ${fmtMoney(plB.sueldo)}` : (v !== null ? fmtMoney(v) : `sin dato en ${nombreMes(mes)}`);
   const tab = (c, sistema, nombre, v) => `
     <button type="button" class="parTab${c === contrato ? ' active' : ''}" onclick="${c === contrato ? '' : `abrirContrato('${c}')`}">
       ${sistema} · ${c}${nombre ? ' ' + escTxt(nombre) : ''}${c === contrato ? ' ✔' : ''}
@@ -903,7 +904,7 @@ async function cargarParArriba(contrato, periodo){
   if(vb !== null && va !== null && !plB){
     resumen = `
       <div class="resumenMes">
-        ESTE MES RECIBES: <span class="grande">${fmtMoney(vb + va)}</span><br>
+        EN ${nombreMes(mes).toUpperCase()} RECIBES: <span class="grande">${fmtMoney(vb + va)}</span><br>
         · Por ${nombreB()} (${b}${nb ? ' ' + escTxt(nb) : ''}): ${fmtMoney(vb)}<br>
         · Por Nexus (${a}${na ? ' ' + escTxt(na) : ''}): ${fmtMoney(va)}<br>
         Todo te llega en un solo pago.
@@ -917,6 +918,15 @@ async function cambiarPeriodoUsuario(periodo){
   if(!periodo) return;
   ESTADO.mesActual = String(periodo).slice(0, 7);
   await cargarPeriodo(periodo);
+}
+
+// [MES 2026-12-27] La página abre en el mes del último corte que se subió, no en el último del contrato:
+// un contrato sin jugadores hace meses enseñaba ese mes viejo como si fuera el actual.
+// Si la RPC falla, queda como antes (último mes del contrato).
+async function iniciarMesActual(){
+  const lado = ESTADO.tipo === 'admin' ? undefined : ladoDeContrato(ESTADO.contrato);
+  const cortes = (await cintaDatos(lado)).map(r => String(r.corte || '')).filter(Boolean).sort();
+  if(cortes.length) ESTADO.mesActual = cortes[cortes.length - 1].slice(0, 7);
 }
 
 function nombreMes(mesKey){
@@ -1665,7 +1675,7 @@ async function cargarResumenEquipo(){
 
   wrap.innerHTML = `
     <div style="background:var(--panel); border:2px solid var(--cyan); border-radius:10px; padding:14px 18px; margin-top:14px;">
-      <div class="smallNote">💰 LO QUE RECIBES Y TU EQUIPO — este periodo</div>
+      <div class="smallNote">💰 LO QUE RECIBES Y TU EQUIPO — ${nombreMes(mesObjetivo)}</div>
       <div style="font-size:15px; color:var(--white); margin-top:6px; line-height:1.5;">
         📌 Recibes <b>${fmtMoney(totalPaypalGeneral)}</b> en un solo pago${plPropio ? ' (aparte, lo que te entrega tu líder)' : ''}. Abajo dice a quién le pagas tú y a quién se le paga directo.
       </div>
