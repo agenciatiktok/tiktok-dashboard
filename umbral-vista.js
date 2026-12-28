@@ -28,28 +28,28 @@ table.umb th.u{z-index:8}
 table.umb td.k{color:var(--muted);font-size:12px}
 table.umb td.c{text-align:center}
 table.umb td.m{text-align:center;min-width:128px;font-variant-numeric:tabular-nums}
-table.umb td.ok{background:rgba(37,244,238,.14);color:#25f4ee}
-table.umb td.bad{background:rgba(255,77,103,.22);color:#ff8a9b;font-weight:700}
+table.umb td.ok{background:rgba(0,222,219,.14);color:#00DEDB}
+table.umb td.bad{background:rgba(240,68,56,.22);color:#ff7a70;font-weight:700}
 table.umb td.open{background:rgba(255,255,255,.07)}
 table.umb td.nd{color:var(--muted);text-align:center}
 table.umb td.n{text-align:right}
-table.umb td.falta{color:#ffd400;font-weight:700;text-align:center}
-table.umb td.listo{color:var(--cyan,#25f4ee);font-weight:700;text-align:center}
+table.umb td.falta{color:#FFB020;font-weight:700;text-align:center}
+table.umb td.listo{color:var(--cyan,#00DEDB);font-weight:700;text-align:center}
 .umbf{display:flex;flex-wrap:wrap;gap:8px;padding:10px 0;position:sticky;left:0}
 .umbf button{font:inherit;font-size:17px;font-weight:700;padding:10px 14px;border-radius:10px;border:2px solid var(--muted,#888);background:transparent;color:inherit;cursor:pointer}
-.umbf button[aria-pressed="true"]{border:3px solid var(--cyan,#25f4ee);color:var(--cyan,#25f4ee);text-decoration:underline}
+.umbf button[aria-pressed="true"]{border:3px solid var(--cyan,#00DEDB);color:var(--cyan,#00DEDB);text-decoration:underline}
 .umbf button[aria-pressed="true"]::before{content:"● "}
-table.umb tr.gh td{background:#1d2b2b;border-top:2px solid #00f2ea;padding:10px;position:sticky;left:0}
+table.umb tr.gh td{background:#1d2b2b;border-top:2px solid #00DEDB;padding:10px;position:sticky;left:0}
 table.umb .gn{font-size:15px;font-weight:700;color:#fff}
-table.umb .gc{font-size:12px;color:#00f2ea;margin-left:6px;font-weight:700}
+table.umb .gc{font-size:12px;color:#00DEDB;margin-left:6px;font-weight:700}
 table.umb .gs{font-size:12px;color:var(--muted);margin-left:10px}
-table.umb tr.gh.lider td{background:#2b2610;border-top:3px solid #ffd400}
+table.umb tr.gh.lider td{background:#2b2610;border-top:3px solid #FFB020}
 table.umb tr.gh.agente td{background:#16222a;border-top:1px solid #4a6b7a}
 table.umb tr.gh.agente td .gi{padding-left:26px;display:inline-block}
 table.umb tr.gh.indep td{background:#1f1f24;border-top:2px solid #777}
 table.umb tr.sec td{background:#000;color:#fff;font-weight:800;font-size:13px;letter-spacing:1px;padding:12px 10px;position:sticky;left:0;border-top:2px solid #fff}
 table.umb .rol{font-size:11px;font-weight:800;padding:2px 7px;border-radius:6px;margin-left:8px;letter-spacing:.5px}
-table.umb .rol.l{background:#ffd400;color:#000}
+table.umb .rol.l{background:#FFB020;color:#000}
 table.umb .rol.a{background:#9fd8ff;color:#000}
 table.umb .rol.i{background:#ddd;color:#000}
 table.umb .red{display:block;font-size:12px;color:#ffe680;margin-top:4px}

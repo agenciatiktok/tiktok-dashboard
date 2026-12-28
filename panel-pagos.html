@@ -6,21 +6,21 @@
 <meta name="referrer" content="no-referrer">
 <title>PAGOS</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="comun.js?v=20261223f"></script>
+<script src="comun.js?v=20261227c"></script>
 <script src="atras.js?v=20261223m"></script>
 <script src="como-usar.js?v=20261227c"></script>
-<script src="marca-b.js?v=20261223n"></script>
+<script src="marca-b.js?v=20261227d"></script>
 <style>
   :root{
     --bg:#000000;
     --panel:#141414;
     --panel-2:#1d1d1d;
-    --cyan:#00f2ea;
-    --pink:#fe2c55;
+    --cyan:#00DEDB;
+    --pink:#F04438;
     --white:#ffffff;
     --gray:#9a9a9a;
-    --green:#28d17c;
-    --red:#ff4d4d;
+    --green:#3DDC84;
+    --red:#F04438;
     --border:#2a2a2a;
   }
   *{box-sizing:border-box;}
@@ -100,7 +100,7 @@
   header{
     display:flex; align-items:center; gap:16px;
     padding:14px 20px; border-bottom:3px solid;
-    border-image:linear-gradient(90deg,var(--cyan),var(--pink)) 1;
+    border-image:linear-gradient(90deg,var(--cyan),var(--vx-accent)) 1;
     position:sticky; top:0; background:var(--bg); z-index:50;
     flex-wrap:wrap;
   }
@@ -137,7 +137,7 @@
     background:#0a0a0a; border:2px solid var(--border); border-radius:8px; color:var(--white);
   }
   .btn{
-    background:linear-gradient(135deg,var(--cyan),var(--pink));
+    background:linear-gradient(135deg,var(--cyan),var(--vx-accent));
     color:#000; border:none; padding:12px 20px; border-radius:8px;
     font-weight:bold; font-size:16px; cursor:pointer;
   }
@@ -213,7 +213,9 @@
   button, .enlace { min-height:44px; }
 }
 </style>
-<link rel="stylesheet" href="estilos.css?v=20261205a">
+<link rel="stylesheet" href="estilos.css?v=20261227c">
+<link rel="stylesheet" href="vertex-tokens.css?v=20261227c">
+<link rel="stylesheet" href="colores.css?v=20261227d">
 </head>
 <body>
 
@@ -2218,6 +2220,6 @@ async function seleccionarDeBusqueda(sel){
 </script>
 <script src="hora-ampm.js?v=20261223k"></script>
 <script src="mi-equipo.js?v=20261215b"></script>
-<script src="batallas-contrato.js?v=20261227b"></script>
+<script src="batallas-contrato.js?v=20261227c"></script>
 </body>
 </html>

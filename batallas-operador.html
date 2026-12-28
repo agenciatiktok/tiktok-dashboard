@@ -18,14 +18,14 @@
 <meta name="robots" content="noindex,nofollow">
 <title>Batallas — Operador</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="comun.js?v=20261223f"></script>
+<script src="comun.js?v=20261227c"></script>
 <script src="hora-ampm.js?v=20261223k"></script>
-<script src="umbral-vista.js?v=20261223i"></script>
+<script src="umbral-vista.js?v=20261227c"></script>
 <script src="atras.js?v=20261223m"></script>
 <script src="como-usar.js?v=20261227b"></script>
 <style>
 :root{--bg:#0a0a0a;--surface:#141414;--surface2:#1e1e1e;--border:rgba(255,255,255,.16);--text:#fff;--muted:#b5b5b5;
---cyan:#00f2ea;--pink:#fe2c55;--ok:#25f4ee;--bad:#ff8a9b;--warn:#ffd400;--radius:10px;
+--cyan:#00DEDB;--pink:#F04438;--ok:#00DEDB;--bad:#ff7a70;--warn:#FFB020;--radius:10px;
 --font:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:15px}
@@ -36,7 +36,7 @@ input,select,textarea{width:100%;background:var(--surface2);border:1px solid var
 input[type=checkbox]{width:auto}
 input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--warn);outline-offset:1px}
 label.f{display:block;font-size:12px;color:var(--muted);margin:10px 0 3px}
-.btn{background:linear-gradient(135deg,var(--cyan),var(--pink));border:0;color:#000;font:inherit;font-weight:700;padding:11px 16px;border-radius:var(--radius);cursor:pointer}
+.btn{background:linear-gradient(135deg,var(--cyan),var(--vx-accent));border:0;color:#000;font:inherit;font-weight:700;padding:11px 16px;border-radius:var(--radius);cursor:pointer}
 .btn.full{width:100%;margin-top:12px}
 .mini{background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:6px 11px;border-radius:20px;cursor:pointer;font:inherit;font-size:13px}
 .mini.p{border-color:var(--cyan);color:var(--cyan)}.mini.d{border-color:var(--pink);color:var(--bad)}
@@ -58,14 +58,14 @@ main{padding:12px 14px 60px;max-width:1100px;margin:0 auto}
 .us{font-weight:700}.ap{color:var(--muted)}
 .agm{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:6px;background:#e8e8e8;color:#000}
 .nom{font-size:13px;color:#fff}
-.pc{font-size:12px;font-weight:800;padding:2px 8px;border-radius:6px;background:#ffd400;color:#000}
+.pc{font-size:12px;font-weight:800;padding:2px 8px;border-radius:6px;background:#FFB020;color:#000}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 12px}
 .chip{border:1px solid var(--border);background:var(--surface);color:#fff;border-radius:999px;padding:7px 14px;font-size:14px;cursor:pointer}
 .chip b{margin-left:6px}
-.chip.on{background:#ffd400;color:#000;border-color:#ffd400;font-weight:700}
-.chip.urg{border-color:#ff8a9b}
+.chip.on{background:#FFB020;color:#000;border-color:#FFB020;font-weight:700}
+.chip.urg{border-color:#ff7a70}
 .b .l2{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:4px}
-.vs{font-weight:800;color:#ffd400;min-width:110px;font-size:15px}
+.vs{font-weight:800;color:#FFB020;min-width:110px;font-size:15px}
 .est{font-size:12px;padding:2px 8px;border-radius:12px;border:1px solid var(--border);font-weight:700}
 .est.pendiente{color:var(--warn);border-color:var(--warn)}
 .est.sin_rival{color:var(--bad);border-color:var(--bad)}
@@ -85,7 +85,7 @@ main{padding:12px 14px 60px;max-width:1100px;margin:0 auto}
 .ac.on{display:block}
 .ac div{padding:9px 11px;cursor:pointer;border-bottom:1px solid var(--border);font-size:14px}
 .ac div:last-child{border-bottom:0}
-.ac div.sel,.ac div:hover{background:rgba(0,242,234,.18)}
+.ac div.sel,.ac div:hover{background:rgba(0,222,219,.18)}
 .ac small{color:var(--muted)}
 table{border-collapse:collapse;width:100%}
 th,td{padding:7px 9px;border-bottom:1px solid var(--border);text-align:left;font-size:14px}
@@ -119,7 +119,8 @@ a.lnk{color:var(--cyan)}
 <link rel="icon" href="logos/favicon.svg?v=20261223e" type="image/svg+xml">
 <link rel="apple-touch-icon" href="logos/favicon-180.png?v=20261223e">
 <link rel="stylesheet" href="vertex-tokens.css?v=20261223e">
-<link rel="stylesheet" href="marca.css?v=20261223n">
+<link rel="stylesheet" href="marca.css?v=20261227d">
+<link rel="stylesheet" href="colores.css?v=20261227d">
 </head>
 <body>
 
