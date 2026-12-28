@@ -104,10 +104,10 @@ body:has(#bcView:not(.hidden)) #btnMoneda{display:none} /* aquí no hay montos y
             <option value="">Sin rival (que el operador lo busque)</option>
             <option value="ag">Es de mi grupo</option>
             <option value="ext">NO es de la agencia</option></select></div>
-          <div><label>Nivel del rival (opcional)</label><input type="number" id="bcRivNiv" min="0" max="999" placeholder="Ej. 25"></div></div>
+          <div id="bcRivNivBox"><label>Nivel del rival (opcional)</label><input type="number" id="bcRivNiv" min="0" max="999" placeholder="Ej. 25"></div></div>
         <div class="g2" id="bcRivBox" style="display:none"><div style="position:relative"><label id="bcRivL">Rival</label>
             <input id="bcRival" autocomplete="off"><input type="hidden" id="bcRivalId"><div id="bcRivAc"></div></div>
-          <div><label>País del rival</label><select id="bcPaisR"></select></div></div>
+          <div id="bcPaisRBox"><label>País del rival</label><select id="bcPaisR"></select></div></div>
         <div class="g2"><div><label>Reto</label><select id="bcRetoSi"><option value="">Sin reto</option><option value="si">Con reto</option></select></div>
           <div><label id="bcRetosL" style="display:none">¿Cuál reto?</label><input id="bcRetos" placeholder="Ej. La Cagada de la Gaviota" style="display:none"></div></div>
         <label id="bcConfRow" style="display:none;margin-top:10px;font-size:15px;font-weight:700;color:#FFB020;cursor:pointer">
@@ -142,7 +142,11 @@ body:has(#bcView:not(.hidden)) #btnMoneda{display:none} /* aquí no hay montos y
     });
     $('bcAc').addEventListener('mousedown', e => { const d=e.target.closest('div[data-i]'); if(d){ e.preventDefault(); acElegir(acLista[Number(d.dataset.i)]); } });
     // [V10 2026-12-10] rival: de mi grupo (buscador) o de fuera (texto)
-    $('bcRivTipo').addEventListener('change', () => { $('bcRival').value=''; $('bcRivalId').value=''; rivTipo(); });
+    $('bcRivTipo').addEventListener('change', () => {
+      const t=$('bcRivTipo').value, o = t==='ag' && EDIT && EDIT.rival_id_tiktok ? EDIT : {};   // regresó a "de mi grupo": lo que ya tenía
+      $('bcRival').value = t==='ext' ? nomFuera(EDIT) : ''; $('bcRivalId').value='';
+      $('bcRivNiv').value = o.rival_nivel!=null ? o.rival_nivel : ''; paisesRival(o.pais_rival||''); rivTipo();
+    });
     $('bcRetoSi').addEventListener('change', retoVer);
     $('bcMsgCerrar').onclick = () => $('bcMsg').classList.add('hidden');
     $('bcMsgCopy').onclick = async () => { try{ await navigator.clipboard.writeText($('bcMsgTxt').value); toast('Mensaje copiado'); }catch(e){ $('bcMsgTxt').select(); toast('Selecciona y copia a mano', true); } };
@@ -162,13 +166,16 @@ body:has(#bcView:not(.hidden)) #btnMoneda{display:none} /* aquí no hay montos y
   // ---------- rival ----------
   let rvIdx = 0, rvLista = [];
   function retoVer(){ const si=$('bcRetoSi').value==='si'; $('bcRetos').style.display=si?'block':'none'; $('bcRetosL').style.display=si?'block':'none'; if(!si) $('bcRetos').value=''; }
+  // [FUERA 2026-12-27] rival que NO es de la agencia: solo nombre, y opcional
+  const RIVAL_FUERA = 'Rival de fuera';
+  function nomFuera(b){ return b && b.rival && !b.rival_id_tiktok && b.rival!==RIVAL_FUERA ? b.rival : ''; }
   function rivTipo(){
     const t=$('bcRivTipo').value;
     $('bcConfRow').style.display = t ? 'block' : 'none'; if(!t) $('bcConf').checked=false;
     $('bcRivBox').style.display = t ? 'grid' : 'none';
-    $('bcRivNiv').disabled = !t; if(!t) $('bcRivNiv').value='';
-    $('bcRivL').textContent = t==='ag' ? 'Rival de mi grupo (escribe su usuario)' : 'Usuario del rival (NO es de la agencia)';
-    $('bcRival').placeholder = t==='ag' ? 'Empieza a escribir…' : 'Ej. @usuario';
+    $('bcRivNivBox').style.display = $('bcPaisRBox').style.display = t==='ag' ? '' : 'none';
+    $('bcRivL').textContent = t==='ag' ? 'Rival de mi grupo (escribe su usuario)' : 'Nombre del rival (opcional)';
+    $('bcRival').placeholder = t==='ag' ? 'Empieza a escribir…' : 'Si lo dejas vacío: '+RIVAL_FUERA;
     $('bcRivAc').classList.remove('on');
   }
   function rvPintar(){
@@ -279,7 +286,7 @@ body:has(#bcView:not(.hidden)) #btnMoneda{display:none} /* aquí no hay montos y
     $('bcNotas').value = b.notas || '';
     $('bcRivTipo').value = b.rival_id_tiktok ? 'ag' : (b.rival ? 'ext' : ''); rivTipo();
     if(b.rival_id_tiktok){ $('bcRivalId').value=b.rival_id_tiktok; $('bcRival').value=usr(b.rival)+(b.rival_apodo?' · '+b.rival_apodo:''); }
-    else $('bcRival').value = b.rival || '';
+    else $('bcRival').value = nomFuera(b);
     $('bcRivNiv').value = b.rival_nivel!=null ? b.rival_nivel : '';
     paisesRival(b.pais_rival||'');
     $('bcRetoSi').value = b.retos ? 'si' : ''; retoVer(); $('bcRetos').value = b.retos || '';
@@ -296,9 +303,9 @@ body:has(#bcView:not(.hidden)) #btnMoneda{display:none} /* aquí no hay montos y
     const [pais, estado] = $('bcZona').value.split('|');
     const rt=$('bcRivTipo').value, rid=$('bcRivalId').value, rtxt=$('bcRival').value.trim(), nivS=$('bcRivNiv').value.trim();
     if(rt==='ag' && !rid) return $('bcErr').textContent='Elige al rival de la lista (o cambia a "NO es de la agencia")';
-    if(rt==='ext' && !rtxt) return $('bcErr').textContent='Escribe el usuario del rival';
-    if(nivS!=='' && !/^\d{1,3}$/.test(nivS)) return $('bcErr').textContent='Nivel del rival: número de 0 a 999';
-    const niv = nivS==='' ? null : Number(nivS), pr = rt ? $('bcPaisR').value : '';
+    if(rt==='ag' && nivS!=='' && !/^\d{1,3}$/.test(nivS)) return $('bcErr').textContent='Nivel del rival: número de 0 a 999';
+    const niv = nivS==='' ? null : Number(nivS), pr = rt==='ag' ? $('bcPaisR').value : '';
+    const fuera = rtxt || RIVAL_FUERA;   // [FUERA 2026-12-27] nombre opcional
     const reto = $('bcRetoSi').value==='si' ? $('bcRetos').value.trim() : '';
     if($('bcRetoSi').value==='si' && !reto) return $('bcErr').textContent='Escribe cuál es el reto (o elige Sin reto)';
     const conf = !!rt && $('bcConf').checked;
@@ -308,8 +315,8 @@ body:has(#bcView:not(.hidden)) #btnMoneda{display:none} /* aquí no hay montos y
       if(!EDIT){
         await rpc('batalla_crear', { p_id_tiktok:$('bcJug').value, p_fecha:$('bcFecha').value, p_hora:$('bcHora').value||null,
           p_pais:pais, p_estado:estado||null, p_tipo:$('bcTipo').value, p_notas:$('bcNotas').value||null,
-          p_rival: rt==='ext' ? rtxt : null, p_rival_id_tiktok: rt==='ag' ? rid : null,
-          p_rival_nivel: rt ? niv : null, p_pais_rival: pr || null, p_retos: reto || null,
+          p_rival: rt==='ext' ? fuera : null, p_rival_id_tiktok: rt==='ag' ? rid : null,
+          p_rival_nivel: rt==='ag' ? niv : null, p_pais_rival: pr || null, p_retos: reto || null,
           p_estatus: conf ? 'confirmada' : 'pendiente' });
         toast(conf ? 'Batalla confirmada. Ya puedes compartir el mensaje con tu grupo.' : (rt ? 'Batalla pedida con rival. Confírmala tú o espera al operador.' : 'Batalla pedida. Un operador le buscará rival.'));
       } else {
@@ -321,10 +328,16 @@ body:has(#bcView:not(.hidden)) #btnMoneda{display:none} /* aquí no hay montos y
         if($('bcTipo').value!==(b.tipo||'')) c.tipo=$('bcTipo').value;
         if($('bcNotas').value!==(b.notas||'')) c.notas=$('bcNotas').value;
         if(rt==='ag'){ if(rid!==(b.rival_id_tiktok||'')) c.rival_id_tiktok=rid; }
-        else if(rt==='ext'){ if(rtxt!==(b.rival||'') || b.rival_id_tiktok){ c.rival=rtxt; c.rival_id_tiktok=''; } }
+        else if(rt==='ext'){ if(fuera!==b.rival || b.rival_id_tiktok){ c.rival=fuera; c.rival_id_tiktok=''; } }
         else if(b.rival || b.rival_id_tiktok){ c.rival=''; c.rival_id_tiktok=''; }
-        if(rt && niv!==(b.rival_nivel==null?null:b.rival_nivel)) c.rival_nivel = niv===null ? '' : niv;
-        if(pr!==(b.pais_rival||'')) c.pais_rival=pr;
+        // [FUERA 2026-12-27] de fuera ya no se piden nivel ni país: los que ya tenía la batalla se quedan.
+        // Solo se quitan si antes era uno de la agencia (eran de otra persona).
+        if(rt==='ext'){
+          if(b.rival_id_tiktok){ if(b.rival_nivel!=null) c.rival_nivel=''; if(b.pais_rival) c.pais_rival=''; }
+        } else if(rt==='ag'){
+          if(niv!==(b.rival_nivel==null?null:b.rival_nivel)) c.rival_nivel = niv===null ? '' : niv;
+          if(pr!==(b.pais_rival||'')) c.pais_rival=pr;
+        }
         if(reto!==(b.retos||'')) c.retos=reto;
         if(conf) c.estatus='confirmada';
         if(!Object.keys(c).length){ $('bcForm').classList.add('hidden'); toast('Sin cambios'); return; }
