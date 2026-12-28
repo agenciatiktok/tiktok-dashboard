@@ -405,9 +405,9 @@ $('lista').addEventListener('click',async ev=>{
 async function mostrarMensaje(id){
   const t=await rpc('batalla_mensaje',{p_id:id});
   $('msgTxt').value=t||'';$('mMsg').classList.add('on');
-  try{await navigator.clipboard.writeText(t);toast('Mensaje copiado. Al publicarlo, pasa la batalla a Sin rival o Confirmada');}catch(e){}
+  try{await navigator.clipboard.writeText(t);toast('Mensaje copiado. Al publicarlo, toca “Ya lo publiqué”');}catch(e){}
 }
-$('msgCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('msgTxt').value);toast('Mensaje copiado. Al publicarlo, pasa la batalla a Sin rival o Confirmada');}catch(e){$('msgTxt').select();toast('Selecciona y copia a mano',true);}};
+$('msgCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('msgTxt').value);toast('Mensaje copiado. Al publicarlo, toca “Ya lo publiqué”');}catch(e){$('msgTxt').select();toast('Selecciona y copia a mano',true);}};
 $('msgCerrar').onclick=()=>$('mMsg').classList.remove('on');
 
 /* ---------------- [2026-12-10] Filtros rapidos: lo que hay que atender primero ---------------- */

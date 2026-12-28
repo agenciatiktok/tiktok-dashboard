@@ -8,7 +8,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="comun.js?v=20261223f"></script>
 <script src="atras.js?v=20261223m"></script>
-<script src="como-usar.js?v=20261223q"></script>
+<script src="como-usar.js?v=20261227c"></script>
 <script src="marca-b.js?v=20261223n"></script>
 <style>
   :root{
@@ -53,6 +53,26 @@
   .ppTab[aria-selected="true"]::before{content:"● ";}
   .ppPanel{display:none;}
   .ppPanel.on{display:block;}
+  /* [NAV 2026-12-27] inicio con botones grandes y tarjetas de jugador en celular */
+  .ppTabs.conInicio{display:none;}
+  .ppVolver{font-size:18px; margin-bottom:12px; min-height:44px;}
+  .ppQue{font-size:20px; font-weight:bold; margin:4px 0 10px;}
+  .ppMenu{display:grid; grid-template-columns:repeat(auto-fit, minmax(260px,1fr)); gap:10px; margin-bottom:16px;}
+  .ppOp{font-family:inherit; font-style:normal; text-align:left; background:var(--panel); color:var(--white); border:3px solid var(--cyan); border-radius:12px; padding:14px; cursor:pointer;}
+  .ppOp b{display:block; font-size:20px;}
+  .ppOp small{display:block; font-size:15px; margin-top:4px;}
+  @media (max-width:760px){
+    .tablaScroll.ppCards table{display:block; min-width:0; background:none;}
+    .ppCards thead{display:none;}
+    .ppCards tbody{display:block;}
+    .ppCards tr{display:block; background:var(--panel); border:2px solid var(--border); border-radius:12px; padding:10px 12px; margin-bottom:10px;}
+    .ppCards td{display:flex; justify-content:space-between; align-items:center; gap:10px; text-align:right; border:0; padding:4px 0; font-size:16px;}
+    .ppCards td::before{content:attr(data-l); text-align:left; color:var(--gray);}
+    .ppCards td:first-child{font-size:20px; justify-content:flex-start; word-break:break-all;}
+    .ppCards td:first-child::before, .ppCards td:last-child::before{content:none;}
+    .ppCards td:last-child{display:block; padding-top:8px;}
+    .ppCards td:last-child button{width:100%; font-size:16px !important; min-height:44px;}
+  }
   /* [V22 2026-12-15] Mi equipo por agente. Estado siempre con símbolo (✔ ◷ ✖), no solo color. */
   .me-busca{margin:0 0 12px;} .me-busca label{display:block; font-weight:bold; margin-bottom:4px;}
   .me-busca input{width:100%; max-width:460px; font-size:18px; padding:10px 12px; border-radius:10px; border:2px solid var(--border); background:#000; color:#fff;}
@@ -1103,14 +1123,14 @@ function renderTablaUsuarios(rows, periodo, resumenContrato, fallbackUsuarios, i
       <td onclick="abrirHistorial('${r.id_tiktok}')" style="color:var(--cyan); cursor:pointer; font-weight:bold;">
         ${nombreMostrar || '(sin nombre)'}${esFallback ? ' <span class="smallNote" title="Nombre tomado de otro periodo, este periodo vino en blanco">(hist.)</span>' : ''}
       </td>
-      <td>${r.agencia || '—'}</td>
-      <td>${r.dias ?? '—'}</td>
-      <td>${formatDuracionTexto(r)}</td>
-      <td>${textoDiamantes(r.diamantes)}</td>
-      <td>${renderCumpleTexto(calcularCumpleReal(r, incentivoPorUsuario[r.usuario]))}</td>
-      <td>${renderCoinsTexto(r, incentivoPorUsuario[r.usuario])}</td>
-      <td>${renderPaypalTexto(r, incentivoPorUsuario[r.usuario])}</td>
-      <td>${renderToggleRegalo(r, marcable, incentivoPorUsuario[r.usuario])}</td>
+      <td data-l="Agencia">${r.agencia || '—'}</td>
+      <td data-l="Días">${r.dias ?? '—'}</td>
+      <td data-l="Horas">${formatDuracionTexto(r)}</td>
+      <td data-l="Diamantes">${textoDiamantes(r.diamantes)}</td>
+      <td data-l="${cumpleEsMinimo(ESTADO.contratoAbierto) ? 'Cumple mínimo' : 'Cumple regalo'}">${renderCumpleTexto(calcularCumpleReal(r, incentivoPorUsuario[r.usuario]))}</td>
+      <td data-l="Coins">${renderCoinsTexto(r, incentivoPorUsuario[r.usuario])}</td>
+      <td data-l="Paypal">${renderPaypalTexto(r, incentivoPorUsuario[r.usuario])}</td>
+      <td data-l="Regalo pagado">${renderToggleRegalo(r, marcable, incentivoPorUsuario[r.usuario])}</td>
       <td><button class="btn btn-secondary" style="padding:4px 10px; font-size:13px; white-space:nowrap;" onclick="copiarEnlace('${r.id_tiktok}', this)" title="Copia el mensaje con su enlace personal para pegarlo en WhatsApp">📋 Copiar</button></td>
     </tr>
   `;}).join('');
@@ -1194,7 +1214,7 @@ function renderTablaUsuarios(rows, periodo, resumenContrato, fallbackUsuarios, i
         <button class="btn btn-secondary" onclick="enlaceEquipo(this, true)">🔄 Cambiarlo ahora</button>
       </div>
     </div>
-    <div class="tablaScroll">
+    <div class="tablaScroll ppCards">
     <table>
       <thead>
         <tr>
@@ -1438,7 +1458,8 @@ function renderDesgloseVertex(rc){
 function pestanasHtml(p){
   const hayEquipo = (ESTADO.subordinadosActuales || []).length > 0;
   const hayBat = ESTADO.tipo === 'contrato' && !!window.BatallasContrato;
-  const defs = [['resumen', '📋 Resumen']];
+  const conInicio = ESTADO.tipo === 'contrato'; // [NAV 2026-12-27] el admin sigue con pestañas
+  const defs = [['resumen', conInicio ? '🏠 Inicio' : '📋 Resumen']];
   if(hayEquipo) defs.push(['equipo', '👥 Mi equipo']);
   defs.push(['pagos', '💵 Pagos']);
   if(hayBat) defs.push(['batallas', '⚔️ Batallas']);
@@ -1446,15 +1467,16 @@ function pestanasHtml(p){
   let act = ESTADO.pestana;
   if(!defs.some(d => d[0] === act)) act = 'resumen';
   ESTADO.pestana = act;
-  const barra = '<div class="ppTabs" role="tablist">' + defs.map(d =>
+  const barra = '<div class="ppTabs' + (conInicio ? ' conInicio' : '') + '" role="tablist">' + defs.map(d =>
     `<button type="button" class="ppTab" role="tab" data-p="${d[0]}" aria-selected="${d[0] === act ? 'true' : 'false'}" onclick="ppClickPestana('${d[0]}')">${d[1]}</button>`).join('') + '</div>';
-  const panel = (id, html) => `<div class="ppPanel${id === act ? ' on' : ''}" data-p="${id}" role="tabpanel">${html}</div>`;
+  const volver = '<button type="button" class="btn btn-secondary ppVolver" onclick="ppIr(\'resumen\')">← Inicio</button>';
+  const panel = (id, html) => `<div class="ppPanel${id === act ? ' on' : ''}" data-p="${id}" role="tabpanel">${conInicio && id !== 'resumen' ? volver : ''}${html}</div>`;
   const batHtml = `<div style="background:var(--panel); border:2px solid var(--border); border-radius:10px; padding:16px 18px;">
       <div style="font-size:18px; font-weight:bold; color:var(--cyan); margin-bottom:8px;">⚔️ Batallas de mis jugadores</div>
       <button type="button" class="btn" onclick="window.BatallasContrato && BatallasContrato.abrir()">⚔️ Abrir Batallas</button>
     </div>`;
   const html = barra
-    + panel('resumen', (p.resumen || '') + '<div id="cerca3"></div>')
+    + panel('resumen', (p.resumen || '') + (conInicio ? menuInicio(hayEquipo, hayBat) : '') + '<div id="cerca3"></div>')
     + (hayEquipo ? panel('equipo', renderSeccionEquipo()) : '')
     + panel('pagos', (p.pagos || '') + (hayEquipo ? '<div id="resumenEquipoWrap"></div>' : '')) // [V18.4] suma total del equipo vive en Pagos
     + (hayBat ? panel('batallas', batHtml) : '')
@@ -1464,6 +1486,19 @@ function pestanasHtml(p){
   if(hayEquipo) setTimeout(() => cargarResumenEquipo(), 0); // [V18.4] suma total del equipo (ahora en la pestaña Pagos)
   return html;
 }
+// [NAV 2026-12-27] "¿Qué quieres hacer?": solo botones que llaman a lo que ya existía
+function menuInicio(hayEquipo, hayBat){
+  const abierto = ESTADO.contratoAbierto, propio = ESTADO.contratoPropio;
+  const esMio = !!propio && (abierto === propio || (ESTADO.equivMap || {})[propio] === abierto);
+  const op = (accion, titulo, nota) => `<button type="button" class="ppOp" onclick="${accion}"><b>${titulo}</b><small>${nota}</small></button>`;
+  return '<div class="ppQue">¿Qué quieres hacer?</div><div class="ppMenu">'
+    + (hayBat ? op('BatallasContrato.abrir()', '⚔️ Batallas', 'Pedir una o ver las que hay') : '')
+    + op("ppIr('pagos')", esMio ? '💵 Pagos de mis jugadores' : '💵 Pagos de sus jugadores', 'Días, horas y quién ya cobró su regalo')
+    + (esMio ? op("enlaceEquipo(this.querySelector('b'), false)", '👥 Copiar enlace de mi grupo', 'Pégalo en el grupo de tus jugadores') : '')
+    + (hayEquipo ? op("ppIr('equipo')", '🤝 Mi equipo', 'Los contratos que te reportan') : '')
+    + op("ppIr('info')", 'ℹ️ Info', 'Avisos y reglas') + '</div>';
+}
+function ppIr(id){ ppElegirPestana(id); window.scrollTo(0, 0); }
 function ppElegirPestana(id){
   ESTADO.pestana = id;
   document.querySelectorAll('.ppTab').forEach(b => b.setAttribute('aria-selected', b.dataset.p === id ? 'true' : 'false'));
@@ -2183,6 +2218,6 @@ async function seleccionarDeBusqueda(sel){
 </script>
 <script src="hora-ampm.js?v=20261223k"></script>
 <script src="mi-equipo.js?v=20261215b"></script>
-<script src="batallas-contrato.js?v=20261227a"></script>
+<script src="batallas-contrato.js?v=20261227b"></script>
 </body>
 </html>

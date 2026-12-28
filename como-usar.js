@@ -90,7 +90,7 @@
   const conMenu = () => !!document.querySelector('.vxBurger') && window.matchMedia('(max-width:760px)').matches;
   const ir = x => conMenu() ? `Toca <b>☰</b> → <b>${x}</b>` : `Toca el botón <b>${x}</b>`;
   const SALIR = 'Si usas un celular prestado, toca <b>Salir</b> al terminar.';
-  const PESTANAS = eq => ['📋 Resumen'].concat(eq ? ['👥 Mi equipo'] : [], ['💵 Pagos', '⚔️ Batallas', 'ℹ️ Info']);
+  const INICIO = eq => dib('botones de la pantalla de inicio', `<span class="cu-fila">${['⚔️ Batallas', '💵 Pagos de mis jugadores', '👥 Copiar enlace de mi grupo'].concat(eq ? ['🤝 Mi equipo'] : []).map(x => bt(x)).join('')}</span>`);
 
   const ROLES = {
     jugador: () => ({
@@ -117,30 +117,30 @@
     agente: () => ({
       titulo: 'Tu página de agente', dudas: 'Escríbele a tu manager. Si no tienes, a la agencia.', reglas: 'equipo',
       pasos: [
-        ['Entra con tu enlace', `Ábrelo en tu celular: queda guardado ahí. <b>El enlace es solo tuyo: no lo mandes a grupos ni a tus jugadores.</b> ${SALIR}`, menu(PESTANAS(false))],
-        ['Revisa a tus jugadores', `${ir('Pagos')}. Ahí ves los días y las horas de cada uno. Arriba, en <b>Periodo</b>, eliges la fecha. Si el mes no ha cerrado, es un avance: puede cambiar.
+        ['Entra con tu enlace', `Ábrelo en tu celular: queda guardado ahí. <b>El enlace es solo tuyo: no lo mandes a grupos ni a tus jugadores.</b> ${SALIR} Al entrar ves <b>¿Qué quieres hacer?</b>: toca un botón. Para regresar, toca <b>← Inicio</b>.`, INICIO(false)],
+        ['Revisa a tus jugadores', `Toca <b>💵 Pagos de mis jugadores</b>. Ahí ves los días y las horas de cada uno. Arriba, en <b>Periodo</b>, eliges la fecha. Si el mes no ha cerrado, es un avance: puede cambiar.
           <span class="cu-ojo">¿Ves <b>“No pagado”</b>? Márcalo solo si TÚ entregas el regalo y ya lo entregaste, en el mes cerrado. Si lo entrega alguien más, no lo toques.</span>`, TABLA],
-        ['Mándale su enlace a cada quien', 'En esa misma tabla, desliza a la derecha y toca <b>📋 Copiar</b>. Pégalo en el <b>chat privado</b> de ese jugador, <b>nunca en un grupo</b>. <b>Antes de enviarlo, revisa que diga el usuario de ese jugador.</b> Ahí ve su avance, llena sus datos y pide batallas.<span class="cu-ojo">👥 <b>¿Quieres que vean cómo van todos?</b> Arriba de la tabla, toca <b>Copiar enlace del equipo</b>. <b>Ese sí va en tu grupo.</b> Cambia con cada cierre de mes. Si alguien se va antes, toca <b>Cambiarlo ahora</b>.</span>',
-          dib('botón Copiar en la columna Enlace', campo('Enlace', bt('📋 Copiar')))],
-        ['Pide una batalla', `${ir('Batallas')} → <b>+ Pedir batalla</b>. Pídela con tiempo: la página te dice el mínimo. <b>¿Ya tienes rival?</b> Ponlo y confírmala tú. Si no, un operador lo busca.`,
+        ['Mándale su enlace a cada quien', 'En esa misma pantalla, toca <b>📋 Copiar</b> en el jugador (en computadora está al final de su renglón). Pégalo en el <b>chat privado</b> de ese jugador, <b>nunca en un grupo</b>. <b>Antes de enviarlo, revisa que diga el usuario de ese jugador.</b> Ahí ve su avance, llena sus datos y pide batallas.<span class="cu-ojo">👥 <b>¿Quieres que vean cómo van todos?</b> En el Inicio, toca <b>Copiar enlace de mi grupo</b>. <b>Ese sí va en tu grupo.</b> Cambia con cada cierre de mes. Si alguien se va antes, toca <b>Cambiarlo ahora</b> (está en Pagos).</span>',
+          dib('botón Copiar de un jugador', campo('jugador_uno', bt('📋 Copiar')))],
+        ['Pide una batalla', `Toca <b>⚔️ Batallas</b> → <b>+ Pedir batalla</b>. Pídela con tiempo: la página te dice el mínimo. <b>¿Ya tienes rival?</b> Ponlo y confírmala tú. Si no, un operador lo busca.`,
           dib('jugador y fecha de la batalla', campo('Jugador', '@jugador_uno') + campo('Fecha', '28/12/2026') + campo('Hora del país del jugador', '8:00 PM'))],
-        ['Entiende tu pago', `${ir('Resumen')}. Toca <b>Ver explicación de tu pago</b>: ahí dice de dónde sale.`, dib('botón Ver explicación de tu pago', bt('📄 Ver explicación de tu pago'))]
+        ['Entiende tu pago', `En el Inicio, arriba, toca <b>Ver explicación de tu pago</b>: ahí dice de dónde sale.`, dib('botón Ver explicación de tu pago', bt('📄 Ver explicación de tu pago'))]
       ]
     }),
     manager: () => ({
       titulo: 'Tu página de manager', dudas: 'Escríbele a la agencia.', reglas: 'equipo',
       pasos: [
-        ['Entra con tu enlace', `Ábrelo en tu celular: queda guardado ahí. <b>El enlace es solo tuyo: no lo mandes a grupos, a tus agentes ni a tus jugadores.</b> ${SALIR}`, menu(PESTANAS(true))],
-        ['Mira a tu equipo', `${ir('Mi equipo')}. Sale una tarjeta por agente: cuántos cumplen y cuántos faltan. Toca <b>Ver</b> para ver a cada jugador. Siempre es el mes en curso.
+        ['Entra con tu enlace', `Ábrelo en tu celular: queda guardado ahí. <b>El enlace es solo tuyo: no lo mandes a grupos, a tus agentes ni a tus jugadores.</b> ${SALIR} Al entrar ves <b>¿Qué quieres hacer?</b>: toca un botón. Para regresar, toca <b>← Inicio</b>.`, INICIO(true)],
+        ['Mira a tu equipo', `Toca <b>🤝 Mi equipo</b>. Sale una tarjeta por agente: cuántos cumplen y cuántos faltan. Toca <b>Ver</b> para ver a cada jugador. Siempre es el mes en curso.
           <span class="cu-ojo"><b>Cumplen:</b> ya generan comisión para el agente. El regalo del jugador va aparte.</span>
           <b>Lo que gana un agente es privado: no lo compartas con otro.</b>`,
           dib('tarjeta de un agente con 8 jugadores, 5 cumplen y 3 faltan', `<b>Agente Uno</b><span>8 jugadores · ✔ 5 cumplen · ◷ 3 faltan</span><span class="cu-fila">${bt('Abrir contrato')}${bt('Ver', 'cu-lleno')}</span>`)],
-        ['Marca el regalo que ya entregaste', `${ir('Pagos')}. <span class="cu-ojo"><b>Arriba, en Periodo, elige el mes CERRADO que pagaste.</b> La página abre en el mes en curso: ese no lo marques.</span>
-          Desliza la tabla a la derecha hasta <b>Regalo pagado</b>. <b>Márcalo solo cuando ya lo entregaste:</b> queda guardado con la fecha y el jugador lo ve en su página. ¿Te equivocaste? Tócalo otra vez y corrígelo.`,
+        ['Marca el regalo que ya entregaste', `Toca <b>💵 Pagos de mis jugadores</b>. <span class="cu-ojo"><b>Arriba, en Periodo, elige el mes CERRADO que pagaste.</b> La página abre en el mes en curso: ese no lo marques.</span>
+          En cada jugador busca <b>Regalo pagado</b> (en computadora, desliza la tabla a la derecha). <b>Márcalo solo cuando ya lo entregaste:</b> queda guardado con la fecha y el jugador lo ve en su página. ¿Te equivocaste? Tócalo otra vez y corrígelo.`,
           dib('periodo cerrado y botones No pagado y Pagado', campo('Periodo', '30 nov 2026') + campo('Regalo pagado', bt('⬜ No pagado') + ' ' + bt('✅ Pagado', 'cu-cia')))],
-        ['Si tú le pagas a tu agente', `La entrega te toca a ti. Cuando ya se la hiciste, ve a <b>Mi equipo</b> → <b>Abrir contrato</b>, <b>elige el mes cerrado que pagaste</b> y márcala en <b>Resumen</b>. Tu agente lo ve en su página.
-          <span class="cu-ojo">¿También entregas los regalos de sus jugadores? Márcalos ahí mismo, en <b>Pagos</b>.</span>`, ''],
-        ['Enlaces y batallas', 'En <b>Pagos</b>, el botón <b>📋 Copiar</b> da el enlace de cada jugador: mándalo a su <b>chat privado</b> y <b>revisa antes que diga su usuario</b>. En <b>Batallas</b> puedes pedir una batalla.<span class="cu-ojo">👥 <b>¿Quieres que vean cómo van todos?</b> Arriba de la tabla, toca <b>Copiar enlace del equipo</b>. <b>Ese sí va en tu grupo.</b> Cambia con cada cierre de mes. Si alguien se va antes, toca <b>Cambiarlo ahora</b>.</span>', '']
+        ['Si tú le pagas a tu agente', `La entrega te toca a ti. Cuando ya se la hiciste, ve a <b>Mi equipo</b> → <b>Abrir contrato</b>, <b>elige el mes cerrado que pagaste</b> y márcala arriba, en el Inicio de ese contrato. Tu agente lo ve en su página.
+          <span class="cu-ojo">¿También entregas los regalos de sus jugadores? Márcalos ahí mismo, en <b>Pagos de sus jugadores</b>.</span>`, ''],
+        ['Enlaces y batallas', 'En <b>Pagos de mis jugadores</b>, el botón <b>📋 Copiar</b> da el enlace de cada jugador: mándalo a su <b>chat privado</b> y <b>revisa antes que diga su usuario</b>. En <b>⚔️ Batallas</b> puedes pedir una batalla.<span class="cu-ojo">👥 <b>¿Quieres que vean cómo van todos?</b> En el Inicio, toca <b>Copiar enlace de mi grupo</b>. <b>Ese sí va en tu grupo.</b> Cambia con cada cierre de mes. Si alguien se va antes, toca <b>Cambiarlo ahora</b> (está en Pagos).</span>', '']
       ]
     }),
     operador: () => ({
