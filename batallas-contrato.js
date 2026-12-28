@@ -90,7 +90,7 @@ body:has(#bcView:not(.hidden)) #btnMoneda{display:none} /* aquí no hay montos y
     const v = document.createElement('div'); v.id='bcView'; v.className='hidden';
     v.innerHTML = `<div class="bc-in">
       <div class="bc-top"><h2>⚔️ Batallas de mis jugadores</h2>
-        <div><button class="btn" id="bcNueva">+ Pedir batalla</button> <button class="btn btn-secondary" id="bcCerrar">← Volver a pagos</button></div></div>
+        <div><button class="btn" id="bcNueva">+ Pedir batalla</button> <button class="btn btn-secondary" id="bcCerrar">← Volver</button></div></div>
       <div class="bc-nota" id="bcNota"></div>
       <div id="bcForm" class="hidden">
         <b id="bcFormT">Pedir batalla</b>
@@ -219,8 +219,8 @@ body:has(#bcView:not(.hidden)) #btnMoneda{display:none} /* aquí no hay montos y
         $('bcZona').innerHTML='<option value="">— elige —</option>'+opcionesZonas(CAT.zonas,z=>z.pais+'|'+(z.estado||''),null,true);
         JUGS = await rpc('batallas_jugadores') || [];
       }
-      $('bcNota').innerHTML = 'Pide la batalla con al menos <b>'+ANTIC+' minutos</b> de anticipación. Si ya la cuadraste con el rival (de tu grupo o de fuera), ponlo y <b>confírmala tú</b>; si no, un operador le busca rival. '
-        + 'Pendiente: la puedes cambiar o cancelar. Confirmada: ya no se cambia; solo la cancelas si tú la confirmaste.';
+      $('bcNota').innerHTML = 'Pide con <b>'+ANTIC+' minutos</b> o más de anticipación. ¿Ya tienes rival? Ponlo y confírmala.'
+        + '<details><summary style="cursor:pointer;min-height:44px;line-height:44px;color:#00f2ea">Ver reglas</summary>Si ya la cuadraste con el rival (de tu grupo o de fuera), ponlo y <b>confírmala tú</b>; si no, un operador le busca rival. Pendiente: la puedes cambiar o cancelar. Confirmada: ya no se cambia; solo la cancelas si tú la confirmaste.</details>';
       await cargar();
     }catch(e){ $('bcLista').innerHTML='<div class="bc-vacio">No se pudo cargar: '+esc(errTxt(e))+'</div>'; }
   }
