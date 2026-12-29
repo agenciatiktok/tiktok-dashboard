@@ -209,9 +209,6 @@ a.lnk{color:var(--cyan)}
     <div id="rRivPais"><label class="f">País del rival</label><select id="bPaisR"></select></div>
   </div>
   <div class="g2">
-    <div><label class="f">Duración (min)</label><input type="number" id="bDur" min="1" max="180" value="5"></div>
-  </div>
-  <div class="g2">
     <div><label class="f">Reto</label><select id="bRetoSi"><option value="">Sin reto</option><option value="si">Con reto</option></select>
       <input type="text" id="bRetos" placeholder="¿Cuál reto? (ej. La Cagada de la Gaviota)" style="display:none;margin-top:6px"></div>
     <div><label class="f">Potenciadores</label><select id="bPot"><option value="">—</option><option value="true">Sí</option><option value="false">No</option></select></div>
@@ -347,7 +344,7 @@ function pintarBatallas(){
     const tEt=((CAT&&CAT.tipos)||[]).find(t=>t.clave===b.tipo);
     const det=[b.tipo?('Tipo: '+(tEt?tEt.etiqueta:b.tipo)):'',b.rival_id_tiktok?'':(b.rival?('vs '+b.rival+(b.pais_rival?' ('+paisCorto(b.pais_rival)+')':'')+(b.rival_nivel!=null?' · Nivel '+b.rival_nivel:'')+' · externo'):'Buscando rival'),
       b.potenciadores===true?'Potenciadores':'',b.retos?('🎯 Reto: '+b.retos):'',
-      b.duracion_min?(b.duracion_min+' min'):'',b.notas?('📝 '+b.notas):''].filter(Boolean).join(' · ');
+      b.notas?('📝 '+b.notas):''].filter(Boolean).join(' · ');
     const activa=b.estatus!=='cancelada'&&b.estatus!=='hecha';
     h+='<div class="b"><div class="l1">'+
       '<span class="hora">'+(b.hora_mexico?'🇲🇽 '+esc(b.hora_mexico):(vencidaSinHora(b)?'⚠️ Vencida (sin hora)':'Falta hora'))+'</span>'+
@@ -494,7 +491,7 @@ function limpiarModal(){
   ['bFecha','bHora','bRival','bRivalId','bRivNiv','bRetos','bNotas'].forEach(i=>$(i).value='');
   $('bRetoSi').value='';retoVer();
   $('bRivTipo').value='';pintarPaisesRival('');rivTipo();
-  $('bDur').value=5;$('bPot').value='';$('bEst').value='pendiente';$('mBatErr').textContent='';
+  $('bPot').value='';$('bEst').value='pendiente';$('mBatErr').textContent='';
   $('bTipo').value='oficial';
 }
 $('btnNueva').onclick=async()=>{
@@ -521,7 +518,7 @@ async function abrirEditar(id){
   else $('bRival').value=nomFuera(b);
   $('bRivNiv').value=b.rival_nivel!=null?b.rival_nivel:'';
   pintarPaisesRival(b.pais_rival||'');
-  $('bDur').value=b.duracion_min||5;$('bRetos').value=b.retos||'';$('bRetoSi').value=b.retos?'si':'';retoVer();
+  $('bRetos').value=b.retos||'';$('bRetoSi').value=b.retos?'si':'';retoVer();
   $('bPot').value=b.potenciadores===true?'true':(b.potenciadores===false?'false':'');
   $('bNotas').value=b.notas||'';$('bEst').value=b.estatus;
   nomBtns();$('mBat').classList.add('on');
@@ -532,8 +529,6 @@ $('mBatOk').onclick=async()=>{
   if($('mBatOk').disabled) return;
   $('mBatErr').textContent='';
   if(!$('bZona').value){ $('mBatErr').textContent='Elige país / estado'; return; }
-  const dur=Number($('bDur').value);
-  if(!Number.isInteger(dur)||dur<1||dur>180){ $('mBatErr').textContent='Duración: de 1 a 180 minutos'; return; }
   if(!$('bFecha').value){ $('mBatErr').textContent='Falta la fecha'; return; }
   if(window.HoraAMPM&&HoraAMPM.incompleta('bHora')){ $('mBatErr').textContent='Completa la hora (hora, minutos y AM/PM) o déjala vacía'; return; }
   if(['confirmada','hecha'].includes($('bEst').value)&&!$('bHora').value){ $('mBatErr').textContent='Para marcarla '+$('bEst').value+' falta la hora'; return; }
@@ -554,7 +549,7 @@ $('mBatOk').onclick=async()=>{
       if(!$('bJug').value) throw new Error('Elige un jugador');
       await rpc('batalla_crear',{
         p_id_tiktok:$('bJug').value,p_fecha:$('bFecha').value||null,p_hora:$('bHora').value||null,
-        p_pais:pais,p_estado:estado||null,p_tipo:$('bTipo').value,p_duracion_min:Number($('bDur').value)||null,
+        p_pais:pais,p_estado:estado||null,p_tipo:$('bTipo').value,p_duracion_min:null, /* sin valor = 5 min, todas duran lo mismo */
         p_rival:rt==='ext'?fuera:null,p_rival_id_tiktok:rt==='ag'?rid:null,p_rival_nivel:rt==='ag'?niv:null,
         p_pais_rival:rt==='ag'?($('bPaisR').value||null):null,
         p_potenciadores:pot,p_retos:reto||null,p_notas:$('bNotas').value||null,p_estatus:$('bEst').value,p_canal:'web'});
@@ -583,7 +578,6 @@ $('mBatOk').onclick=async()=>{
         const pr=$('bPaisR').value;
         if(pr!==(b.pais_rival||'')) c.pais_rival=pr;
       }
-      if(Number($('bDur').value)!==Number(b.duracion_min)) c.duracion_min=Number($('bDur').value);
       if(reto!==(b.retos||'')) c.retos=reto;
       if(pot!==(b.potenciadores===undefined?null:b.potenciadores)) c.potenciadores=pot;
       if($('bNotas').value!==(b.notas||'')) c.notas=$('bNotas').value;
