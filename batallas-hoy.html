@@ -167,19 +167,26 @@ function horas(d){
 // Cuenta regresiva: siempre hora_utc contra la hora actual del celular
 function estado(inicio, ahora){
   const ms = inicio - ahora;
-  if (ms <= 0) return ms > -3600000 ? '🔴 Ya empezó' : 'Ya pasó';
+  if (ms <= 0) return '🔴 Ya empezó';
   const t = Math.ceil(ms / 1000), h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60);
   const dd = n => String(n).padStart(2, '0');
   return '⏳ Faltan ' + (h ? h + ':' + dd(m) + ':' + dd(t % 60) : m + ':' + dd(t % 60) + ' min');
 }
 
-// Cambia solo el texto del tiempo: no repinta tarjetas ni cierra horarios
+// [V7 2026-12-29] La tarjeta se ve hasta 30 min después de empezar; luego se esconde sola.
+// Solo cambia el texto del tiempo y qué tarjetas se ven: no repinta ni cierra horarios
+const DURA = 30 * 60000;
 function pintarTiempos(){
-  const ahora = Date.now();
+  const ahora = Date.now(), fin = document.getElementById('fin');
+  let quedan = 0;
   document.querySelectorAll('.falta').forEach(el => {
-    const t = estado(Date.parse(el.dataset.inicio), ahora);
+    const inicio = Date.parse(el.dataset.inicio), card = el.closest('.card'), paso = ahora - inicio >= DURA;
+    if (!paso) quedan++;
+    if (card.hidden !== paso) card.hidden = paso;
+    const t = estado(inicio, ahora);
     if (el.textContent !== t) el.textContent = t;
   });
+  if (fin && fin.hidden !== quedan > 0) fin.hidden = quedan > 0;
 }
 
 function jugador(apodo, usuario, pais, bandera, agente){
@@ -238,7 +245,10 @@ async function cargar(){
     const nueva = JSON.stringify(datos);
     if (nueva === firma) return;
     firma = nueva;
-    lista.innerHTML = datos.length ? datos.map(tarjeta).join('') : '<div class="aviso">Hoy no hay batallas</div>';
+    lista.innerHTML = datos.length
+      ? datos.map(tarjeta).join('') + '<div class="aviso" id="fin" hidden>Ya terminaron las batallas de hoy.<br>¡Gracias por apoyar! 🙌</div>'
+      : '<div class="aviso">Hoy no hay batallas</div>';
+    pintarTiempos();
   } catch (e) {
     console.warn('batallas-hoy:', e && e.message);
     // Si ya había datos en pantalla se quedan; solo avisa cuando no hay nada que mostrar
