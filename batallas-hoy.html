@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0A0A0A">
 <title>Batallas de hoy · VERTEX LIVE</title>
 <meta property="og:title" content="⚔️ Batallas de hoy">
-<meta property="og:description" content="Horarios y enlaces al live">
+<meta property="og:description" content="Horarios y perfiles de los jugadores">
 <link rel="stylesheet" href="vertex-tokens.css">
 <style>
   *{box-sizing:border-box}
@@ -29,6 +29,7 @@
   .extra{margin-top:14px;font-size:21px;overflow-wrap:anywhere}
   .live,.ver{display:block;width:100%;margin-top:12px;padding:15px;border-radius:12px;font:700 21px 'Montserrat',system-ui,sans-serif;text-align:center;cursor:pointer}
   .live{background:#00DEDB;color:#0A0A0A;text-decoration:none;border:2px solid #00DEDB}
+  .nota{margin-top:8px}
   .ver{background:#0A0A0A;color:#fff;border:2px solid #fff;margin-top:18px}
   .horarios{margin-top:12px;text-align:left;font-size:19px;line-height:1.6;white-space:pre-line}
   .aviso{text-align:center;font-size:24px;font-weight:700;padding:36px 10px}
@@ -64,7 +65,7 @@ function formato(t){
 }
 
 // [V5 2026-12-29] Lugar del renglón de hora local: sale de la zona horaria del celular, sin pedir ubicación.
-// Zona que no esté aquí = "En tu zona". Nunca se adivina el país.
+// Zona que no esté aquí = "Hora de tu zona". Nunca se adivina el país.
 const LUGARES = {};
 [
   ['🇲🇽', 'CDMX', 'America/Mexico_City Mexico/General'],
@@ -150,13 +151,17 @@ function miZona(){
   try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { return ''; }
 }
 
-// Renglón "🇨🇴 Colombia: 9:00 PM". En México no sale si es la misma hora que CDMX
-function horaLocal(d){
+// [V6 2026-12-29] En grande la hora de quien mira; debajo, la de México como referencia.
+// En México, si es la misma hora que CDMX, solo sale la de México
+function horas(d){
+  const mx = hora(d, MX), aqui = hora(d), otroDia = dia(d) !== dia(d, MX);
   const l = Object.prototype.hasOwnProperty.call(LUGARES, miZona()) ? LUGARES[miZona()] : null;
-  const otroDia = dia(d) !== dia(d, MX);
-  if (l && l[0] === '🇲🇽' && !otroDia && hora(d) === hora(d, MX)) return '';
-  return '<div class="tuya">' + (l ? l[0] + ' ' + l[1] : 'En tu zona') + ': <b>' + hora(d)
-    + (otroDia ? ' del ' + d.toLocaleDateString('es-MX', {weekday:'long', day:'numeric'}) : '') + '</b></div>';
+  if (l && l[0] === '🇲🇽' && !otroDia && aqui === mx)
+    return '<div class="hora">' + mx + '</div><div class="mx">Hora de México 🇲🇽</div>';
+  const lugar = !l ? 'Hora de tu zona' : l[0] + ' Hora ' + (l[1] === 'Pacífico' ? 'del ' : 'de ') + l[1];
+  return '<div class="hora">' + aqui + '</div>'
+    + '<div class="mx">' + lugar + (otroDia ? ' · ' + d.toLocaleDateString('es-MX', {weekday:'long', day:'numeric'}) : '') + '</div>'
+    + '<div class="tuya">México 🇲🇽: <b>' + mx + '</b></div>';
 }
 
 // Cuenta regresiva: siempre hora_utc contra la hora actual del celular
@@ -184,7 +189,8 @@ function jugador(apodo, usuario, pais, bandera, agente){
     + (apodo ? '<div class="user">@' + esc(u) + '</div>' : '')
     + ((pais || bandera) ? '<div class="datos">' + esc([bandera, pais].filter(Boolean).join(' ')) + '</div>' : '')
     + (agente ? '<div class="datos">' + (/^agente(\s|$)/i.test(agente.trim()) ? '' : 'Agente: ') + esc(agente) + '</div>' : '')
-    + '<a class="live" target="_blank" rel="noopener" href="https://www.tiktok.com/@' + encodeURIComponent(u) + '/live">▶ Ir al live</a>'
+    + '<a class="live" target="_blank" rel="noopener" href="https://www.tiktok.com/@' + encodeURIComponent(u) + '">▶ Ir a su perfil</a>'
+    + '<div class="nota">Si está en vivo, toca su foto para entrar</div>'
     + '</div>';
 }
 
@@ -193,9 +199,7 @@ function tarjeta(b, i){
   const clave = b.hora_utc + '|' + b.usuario;
   const ab = abiertas.has(clave);
   return '<section class="card">'
-    + '<div class="hora">' + hora(d, MX) + '</div>'
-    + '<div class="mx">Hora de México 🇲🇽</div>'
-    + horaLocal(d)
+    + horas(d)
     + '<div class="falta" aria-live="off" data-inicio="' + esc(b.hora_utc) + '">' + estado(d.getTime(), Date.now()) + '</div>'
     + jugador(b.apodo, b.usuario, b.pais, b.bandera, b.agente)
     + (b.rival_usuario ? '<div class="vs">VS</div>' + jugador(b.rival_apodo, b.rival_usuario, b.rival_pais, b.rival_bandera, b.rival_agente) : '')
