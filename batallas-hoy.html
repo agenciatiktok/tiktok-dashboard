@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0A0A0A">
+<title>Batallas de hoy · VERTEX LIVE</title>
+<meta property="og:title" content="⚔️ Batallas de hoy">
+<meta property="og:description" content="Horarios y enlaces al live">
+<link rel="stylesheet" href="vertex-tokens.css">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;padding:16px 14px 60px;background:#0A0A0A;color:#fff;font:500 19px/1.4 'Montserrat',system-ui,sans-serif}
+  main{max-width:520px;margin:0 auto}
+  header{text-align:center;margin-bottom:18px}
+  header img{width:220px;max-width:75%;height:auto}
+  h1{margin:10px 0 2px;font-size:28px}
+  #fecha{font-size:19px}
+  .card{background:#161616;border:2px solid #fff;border-radius:16px;padding:18px 16px;margin-bottom:18px;text-align:center}
+  .hora{font-size:40px;font-weight:700;line-height:1.1}
+  .mx{font-size:19px;font-weight:700;color:#00DEDB}
+  .tuya{margin-top:4px}
+  .jug{margin-top:18px}
+  .apodo{font-size:28px;font-weight:700;overflow-wrap:anywhere}
+  .user,.datos{overflow-wrap:anywhere}
+  .vs{margin-top:16px;font-size:24px;font-weight:700;color:#00DEDB}
+  .extra{margin-top:14px;font-size:21px;overflow-wrap:anywhere}
+  .live,.ver{display:block;width:100%;margin-top:12px;padding:15px;border-radius:12px;font:700 21px 'Montserrat',system-ui,sans-serif;text-align:center;cursor:pointer}
+  .live{background:#00DEDB;color:#0A0A0A;text-decoration:none;border:2px solid #00DEDB}
+  .ver{background:#0A0A0A;color:#fff;border:2px solid #fff;margin-top:18px}
+  .horarios{margin-top:12px;text-align:left;font-size:19px;line-height:1.6;white-space:pre-line}
+  .aviso{text-align:center;font-size:24px;font-weight:700;padding:36px 10px}
+  a:focus-visible,button:focus-visible{outline:4px solid #FFB020;outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <img src="logos/logo-horizontal-oscuro.svg?v=20261223a" alt="VERTEX LIVE">
+    <h1>⚔️ Batallas de hoy</h1>
+    <div id="fecha"></div>
+  </header>
+  <div id="lista" aria-live="polite"><div class="aviso">Cargando…</div></div>
+</main>
+<script>
+// [V62 2026-12-29] Página pública: batallas confirmadas de HOY. Solo lee la RPC batallas_hoy_publicas().
+const SUPA_URL = 'https://lequmcmudzzilxlessoz.supabase.co';
+const SUPA_KEY = 'sb_publishable_1-Oy5oE0ZUUIZzphlJwCQg_l84NuR3T'; // pública, la misma de comun.js
+const MX = 'America/Mexico_City';
+const abiertas = new Set();   // tarjetas con horarios abiertos (se conservan al refrescar)
+let firma = null, cargando = false;
+
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const hora = (d, tz) => d.toLocaleTimeString('en-US', Object.assign({hour:'numeric', minute:'2-digit', hour12:true}, tz ? {timeZone:tz} : {}));
+const dia = (d, tz) => d.toLocaleDateString('en-CA', tz ? {timeZone:tz} : {});
+
+// El texto de horarios viene con el formato de WhatsApp (*negrita*, _(nota)_)
+function formato(t){
+  return esc(String(t || '').trim())
+    .replace(/\*([^*\n]+)\*/g, '<b>$1</b>')
+    .replace(/_(\([^\n]*?\))_/g, '<i>$1</i>');
+}
+
+function jugador(apodo, usuario, pais, bandera, agente){
+  const u = String(usuario || '').replace(/^@+/, '');
+  return '<div class="jug">'
+    + '<div class="apodo">' + esc(apodo || '@' + u) + '</div>'
+    + (apodo ? '<div class="user">@' + esc(u) + '</div>' : '')
+    + ((pais || bandera) ? '<div class="datos">' + esc([bandera, pais].filter(Boolean).join(' ')) + '</div>' : '')
+    + (agente ? '<div class="datos">' + (/^agente(\s|$)/i.test(agente.trim()) ? '' : 'Agente: ') + esc(agente) + '</div>' : '')
+    + '<a class="live" target="_blank" rel="noopener" href="https://www.tiktok.com/@' + encodeURIComponent(u) + '/live">▶ Ir al live</a>'
+    + '</div>';
+}
+
+function tarjeta(b, i){
+  const d = new Date(b.hora_utc);
+  const clave = b.hora_utc + '|' + b.usuario;
+  const ab = abiertas.has(clave);
+  let otroDia = '';
+  if (dia(d) !== dia(d, MX)) otroDia = ' del ' + d.toLocaleDateString('es-MX', {weekday:'long', day:'numeric'});
+  return '<section class="card">'
+    + '<div class="hora">' + hora(d, MX) + '</div>'
+    + '<div class="mx">Hora de México 🇲🇽</div>'
+    + '<div class="tuya">En tu país: <b>' + hora(d) + otroDia + '</b></div>'
+    + jugador(b.apodo, b.usuario, b.pais, b.bandera, b.agente)
+    + (b.rival_usuario ? '<div class="vs">VS</div>' + jugador(b.rival_apodo, b.rival_usuario, b.rival_pais, b.rival_bandera, b.rival_agente) : '')
+    + (b.reto ? '<div class="extra">🎯 Reto: <b>' + esc(b.reto) + '</b></div>' : '')
+    + (b.potenciadores === true ? '<div class="extra">⚡ Con potenciadores</div>' : b.potenciadores === false ? '<div class="extra">Sin potenciadores</div>' : '')
+    + '<button type="button" class="ver" aria-expanded="' + ab + '" aria-controls="h' + i + '" data-clave="' + esc(clave) + '">'
+    + (ab ? 'Ocultar horarios ▲' : 'Ver todos los horarios ▼') + '</button>'
+    + '<div class="horarios" id="h' + i + '"' + (ab ? '' : ' hidden') + '>' + formato(b.horarios) + '</div>'
+    + '</section>';
+}
+
+document.getElementById('lista').addEventListener('click', e => {
+  const btn = e.target.closest('.ver');
+  if (!btn) return;
+  const caja = document.getElementById(btn.getAttribute('aria-controls'));
+  const abrir = caja.hidden;
+  caja.hidden = !abrir;
+  btn.setAttribute('aria-expanded', abrir);
+  btn.textContent = abrir ? 'Ocultar horarios ▲' : 'Ver todos los horarios ▼';
+  if (abrir) abiertas.add(btn.dataset.clave); else abiertas.delete(btn.dataset.clave);
+});
+
+async function cargar(){
+  if (cargando) return;
+  cargando = true;
+  const lista = document.getElementById('lista');
+  const hoy = new Date().toLocaleDateString('es-MX', {timeZone:MX, weekday:'long', day:'numeric', month:'long'});
+  document.getElementById('fecha').textContent = hoy.charAt(0).toUpperCase() + hoy.slice(1);
+  try {
+    const r = await fetch(SUPA_URL + '/rest/v1/rpc/batallas_hoy_publicas', {
+      method:'POST', cache:'no-store',
+      headers:{apikey:SUPA_KEY, 'Content-Type':'application/json'}, body:'{}'
+    });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const datos = await r.json();
+    const nueva = JSON.stringify(datos);
+    if (nueva === firma) return;
+    firma = nueva;
+    lista.innerHTML = datos.length ? datos.map(tarjeta).join('') : '<div class="aviso">Hoy no hay batallas</div>';
+  } catch (e) {
+    console.warn('batallas-hoy:', e && e.message);
+    // Si ya había datos en pantalla se quedan; solo avisa cuando no hay nada que mostrar
+    if (firma === null) lista.innerHTML = '<div class="aviso">No se pudo cargar.<br>Revisa tu internet y vuelve a abrir.</div>';
+  } finally {
+    cargando = false;
+  }
+}
+
+cargar();
+setInterval(() => { if (!document.hidden) cargar(); }, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) cargar(); });
+</script>
+</body>
+</html>
