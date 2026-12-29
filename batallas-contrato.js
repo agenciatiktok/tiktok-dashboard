@@ -168,6 +168,7 @@ body:has(#bcView:not(.hidden)) #btnMoneda{display:none} /* aquí no hay montos y
   function retoVer(){ const si=$('bcRetoSi').value==='si'; $('bcRetos').style.display=si?'block':'none'; $('bcRetosL').style.display=si?'block':'none'; if(!si) $('bcRetos').value=''; }
   // [FUERA 2026-12-27] rival que NO es de la agencia: solo nombre, y opcional
   const RIVAL_FUERA = 'Rival de fuera';
+  const mismoNombre = (x,y) => [x,y].map(v=>String(v||'').trim().replace(/^@/,'').toLowerCase()).reduce((m,n)=>m===n);
   function nomFuera(b){ return b && b.rival && !b.rival_id_tiktok && b.rival!==RIVAL_FUERA ? b.rival : ''; }
   function rivTipo(){
     const t=$('bcRivTipo').value;
@@ -331,9 +332,9 @@ body:has(#bcView:not(.hidden)) #btnMoneda{display:none} /* aquí no hay montos y
         else if(rt==='ext'){ if(fuera!==b.rival || b.rival_id_tiktok){ c.rival=fuera; c.rival_id_tiktok=''; } }
         else if(b.rival || b.rival_id_tiktok){ c.rival=''; c.rival_id_tiktok=''; }
         // [FUERA 2026-12-27] de fuera ya no se piden nivel ni país: los que ya tenía la batalla se quedan.
-        // Solo se quitan si antes era uno de la agencia (eran de otra persona).
+        // Se quitan si cambió el rival (eran de otra persona). Solo @ o mayúsculas no cuenta como cambio.
         if(rt==='ext'){
-          if(b.rival_id_tiktok){ if(b.rival_nivel!=null) c.rival_nivel=''; if(b.pais_rival) c.pais_rival=''; }
+          if(b.rival && (b.rival_id_tiktok || !mismoNombre(fuera,b.rival))){ if(b.rival_nivel!=null) c.rival_nivel=''; if(b.pais_rival) c.pais_rival=''; }
         } else if(rt==='ag'){
           if(niv!==(b.rival_nivel==null?null:b.rival_nivel)) c.rival_nivel = niv===null ? '' : niv;
           if(pr!==(b.pais_rival||'')) c.pais_rival=pr;
