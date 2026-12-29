@@ -20,6 +20,7 @@
   .hora{font-size:40px;font-weight:700;line-height:1.1}
   .mx{font-size:19px;font-weight:700;color:#00DEDB}
   .tuya{margin-top:4px}
+  .falta{margin-top:10px;font-size:28px;font-weight:700;line-height:1.2}
   .jug{margin-top:18px}
   .apodo{font-size:28px;font-weight:700;overflow-wrap:anywhere}
   .user,.datos{overflow-wrap:anywhere}
@@ -61,6 +62,24 @@ function formato(t){
     .replace(/_(\([^\n]*?\))_/g, '<i>$1</i>');
 }
 
+// [V4 2026-12-29] Cuenta regresiva: se calcula con hora_utc contra el reloj del celular
+function estado(inicio, ahora){
+  const ms = inicio - ahora;
+  if (ms <= 0) return ms > -3600000 ? '🔴 Ya empezó' : 'Ya pasó';
+  const total = Math.ceil(ms / 60000), h = Math.floor(total / 60), m = total % 60;
+  return '⏳ ' + (total === 1 || (h === 1 && m === 0) ? 'Falta ' : 'Faltan ')
+    + [h ? h + ' h' : '', m ? m + ' min' : ''].filter(Boolean).join(' ');
+}
+
+// Cambia solo el texto del tiempo: no repinta tarjetas ni cierra horarios
+function pintarTiempos(){
+  const ahora = Date.now();
+  document.querySelectorAll('.falta').forEach(el => {
+    const t = estado(Date.parse(el.dataset.inicio), ahora);
+    if (el.textContent !== t) el.textContent = t;
+  });
+}
+
 function jugador(apodo, usuario, pais, bandera, agente){
   const u = String(usuario || '').replace(/^@+/, '');
   return '<div class="jug">'
@@ -82,6 +101,7 @@ function tarjeta(b, i){
     + '<div class="hora">' + hora(d, MX) + '</div>'
     + '<div class="mx">Hora de México 🇲🇽</div>'
     + '<div class="tuya">En tu país: <b>' + hora(d) + otroDia + '</b></div>'
+    + '<div class="falta" aria-live="off" data-inicio="' + esc(b.hora_utc) + '">' + estado(d.getTime(), Date.now()) + '</div>'
     + jugador(b.apodo, b.usuario, b.pais, b.bandera, b.agente)
     + (b.rival_usuario ? '<div class="vs">VS</div>' + jugador(b.rival_apodo, b.rival_usuario, b.rival_pais, b.rival_bandera, b.rival_agente) : '')
     + (b.reto ? '<div class="extra">🎯 Reto: <b>' + esc(b.reto) + '</b></div>' : '')
@@ -131,7 +151,8 @@ async function cargar(){
 
 cargar();
 setInterval(() => { if (!document.hidden) cargar(); }, 60000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) cargar(); });
+setInterval(pintarTiempos, 5000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { pintarTiempos(); cargar(); } });
 </script>
 </body>
 </html>
