@@ -20,7 +20,8 @@
   .hora{font-size:40px;font-weight:700;line-height:1.1}
   .mx{font-size:19px;font-weight:700;color:#00DEDB}
   .tuya{margin-top:4px}
-  .falta{margin-top:10px;font-size:28px;font-weight:700;line-height:1.2}
+  .falta{margin-top:10px;font-size:28px;font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums;white-space:nowrap}
+  @media (max-width:380px){.falta{font-size:25px}}
   .jug{margin-top:18px}
   .apodo{font-size:28px;font-weight:700;overflow-wrap:anywhere}
   .user,.datos{overflow-wrap:anywhere}
@@ -62,13 +63,109 @@ function formato(t){
     .replace(/_(\([^\n]*?\))_/g, '<i>$1</i>');
 }
 
-// [V4 2026-12-29] Cuenta regresiva: se calcula con hora_utc contra el reloj del celular
+// [V5 2026-12-29] Lugar del renglón de hora local: sale de la zona horaria del celular, sin pedir ubicación.
+// Zona que no esté aquí = "En tu zona". Nunca se adivina el país.
+const LUGARES = {};
+[
+  ['🇲🇽', 'CDMX', 'America/Mexico_City Mexico/General'],
+  ['🇲🇽', 'Mérida', 'America/Merida'],
+  ['🇲🇽', 'Monterrey', 'America/Monterrey'],
+  ['🇲🇽', 'Chihuahua', 'America/Chihuahua'],
+  ['🇲🇽', 'Bahía de Banderas', 'America/Bahia_Banderas'],
+  ['🇲🇽', 'Matamoros', 'America/Matamoros'],
+  ['🇲🇽', 'Ojinaga', 'America/Ojinaga'],
+  ['🇲🇽', 'Tijuana', 'America/Tijuana America/Ensenada America/Santa_Isabel Mexico/BajaNorte'],
+  ['🇲🇽', 'Sonora', 'America/Hermosillo'],
+  ['🇲🇽', 'Pacífico', 'America/Mazatlan Mexico/BajaSur'],
+  ['🇲🇽', 'Cd. Juárez', 'America/Ciudad_Juarez'],
+  ['🇲🇽', 'Cancún', 'America/Cancun'],
+
+  ['🇬🇹', 'Guatemala', 'America/Guatemala'],
+  ['🇧🇿', 'Belice', 'America/Belize'],
+  ['🇸🇻', 'El Salvador', 'America/El_Salvador'],
+  ['🇭🇳', 'Honduras', 'America/Tegucigalpa'],
+  ['🇳🇮', 'Nicaragua', 'America/Managua'],
+  ['🇨🇷', 'Costa Rica', 'America/Costa_Rica'],
+  ['🇵🇦', 'Panamá', 'America/Panama'],
+
+  ['🇨🇴', 'Colombia', 'America/Bogota'],
+  ['🇵🇪', 'Perú', 'America/Lima'],
+  ['🇪🇨', 'Ecuador', 'America/Guayaquil'],
+  ['🇪🇨', 'Galápagos', 'Pacific/Galapagos'],
+  ['🇻🇪', 'Venezuela', 'America/Caracas'],
+  ['🇧🇴', 'Bolivia', 'America/La_Paz'],
+  ['🇨🇱', 'Chile', 'America/Santiago America/Punta_Arenas America/Coyhaique Chile/Continental'],
+  ['🇨🇱', 'Isla de Pascua', 'Pacific/Easter Chile/EasterIsland'],
+  ['🇵🇾', 'Paraguay', 'America/Asuncion'],
+  ['🇺🇾', 'Uruguay', 'America/Montevideo'],
+  ['🇦🇷', 'Argentina', 'America/Buenos_Aires America/Catamarca America/Cordoba America/Jujuy America/Mendoza America/Rosario '
+    + 'Buenos_Aires Catamarca ComodRivadavia Cordoba Jujuy La_Rioja Mendoza Rio_Gallegos Salta San_Juan San_Luis Tucuman Ushuaia'
+      .split(' ').map(z => 'America/Argentina/' + z).join(' ')],
+  ['🇧🇷', 'Brasil', 'America/Sao_Paulo America/Bahia America/Fortaleza America/Recife America/Belem America/Maceio America/Araguaina America/Santarem '
+    + 'America/Manaus America/Cuiaba America/Campo_Grande America/Porto_Velho America/Boa_Vista America/Rio_Branco America/Porto_Acre America/Eirunepe '
+    + 'America/Noronha Brazil/East Brazil/West Brazil/Acre Brazil/DeNoronha'],
+  ['🇬🇾', 'Guyana', 'America/Guyana'],
+  ['🇸🇷', 'Surinam', 'America/Paramaribo'],
+
+  ['🇩🇴', 'Rep. Dominicana', 'America/Santo_Domingo'],
+  ['🇵🇷', 'Puerto Rico', 'America/Puerto_Rico'],
+  ['🇨🇺', 'Cuba', 'America/Havana Cuba'],
+  ['🇭🇹', 'Haití', 'America/Port-au-Prince'],
+  ['🇯🇲', 'Jamaica', 'America/Jamaica Jamaica'],
+  ['🇧🇸', 'Bahamas', 'America/Nassau'],
+  ['🇹🇹', 'Trinidad y Tobago', 'America/Port_of_Spain'],
+  ['🇧🇧', 'Barbados', 'America/Barbados'],
+  ['🇨🇼', 'Curazao', 'America/Curacao'],
+  ['🇦🇼', 'Aruba', 'America/Aruba'],
+
+  ['🇺🇸', 'EE.UU. Este', 'America/New_York America/Detroit America/Louisville America/Kentucky/Louisville America/Kentucky/Monticello '
+    + 'America/Indianapolis America/Fort_Wayne America/Indiana/Indianapolis America/Indiana/Marengo America/Indiana/Petersburg '
+    + 'America/Indiana/Vevay America/Indiana/Vincennes America/Indiana/Winamac US/Eastern US/Michigan US/East-Indiana'],
+  ['🇺🇸', 'EE.UU. Centro', 'America/Chicago America/Menominee America/Indiana/Knox America/Knox_IN America/Indiana/Tell_City '
+    + 'America/North_Dakota/Beulah America/North_Dakota/Center America/North_Dakota/New_Salem US/Central US/Indiana-Starke'],
+  ['🇺🇸', 'EE.UU. Montaña', 'America/Denver America/Boise America/Shiprock Navajo US/Mountain'],
+  ['🇺🇸', 'Arizona', 'America/Phoenix US/Arizona'],
+  ['🇺🇸', 'EE.UU. Pacífico', 'America/Los_Angeles US/Pacific'],
+  ['🇺🇸', 'Alaska', 'America/Anchorage America/Juneau America/Sitka America/Metlakatla America/Nome America/Yakutat US/Alaska'],
+  ['🇺🇸', 'Hawái', 'Pacific/Honolulu Pacific/Johnston US/Hawaii'],
+  ['🇺🇸', 'Islas Aleutianas', 'America/Adak America/Atka US/Aleutian'],
+
+  ['🇨🇦', 'Canadá (Vancouver)', 'America/Vancouver America/Fort_Nelson America/Dawson_Creek America/Creston Canada/Pacific'],
+  ['🇨🇦', 'Canadá (Yukón)', 'America/Whitehorse America/Dawson Canada/Yukon'],
+  ['🇨🇦', 'Canadá (Alberta)', 'America/Edmonton Canada/Mountain'],
+  ['🇨🇦', 'Canadá (Noroeste)', 'America/Yellowknife America/Inuvik'],
+  ['🇨🇦', 'Canadá (Nunavut)', 'America/Iqaluit America/Pangnirtung America/Rankin_Inlet America/Resolute America/Cambridge_Bay'],
+  ['🇨🇦', 'Canadá (Saskatchewan)', 'America/Regina America/Swift_Current Canada/Saskatchewan'],
+  ['🇨🇦', 'Canadá (Manitoba)', 'America/Winnipeg Canada/Central'],
+  ['🇨🇦', 'Canadá Este', 'America/Toronto America/Montreal America/Nipigon America/Thunder_Bay America/Atikokan America/Coral_Harbour Canada/Eastern'],
+  ['🇨🇦', 'Canadá (Ontario)', 'America/Rainy_River'],
+  ['🇨🇦', 'Canadá Atlántico', 'America/Halifax America/Moncton America/Glace_Bay America/Goose_Bay America/Blanc-Sablon Canada/Atlantic'],
+  ['🇨🇦', 'Canadá (Terranova)', 'America/St_Johns Canada/Newfoundland'],
+
+  ['🇪🇸', 'España', 'Europe/Madrid Africa/Ceuta'],
+  ['🇪🇸', 'Canarias', 'Atlantic/Canary']
+].forEach(([bandera, nombre, zonas]) => zonas.split(' ').forEach(z => { LUGARES[z] = [bandera, nombre]; }));
+
+function miZona(){
+  try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { return ''; }
+}
+
+// Renglón "🇨🇴 Colombia: 9:00 PM". En México no sale si es la misma hora que CDMX
+function horaLocal(d){
+  const l = Object.prototype.hasOwnProperty.call(LUGARES, miZona()) ? LUGARES[miZona()] : null;
+  const otroDia = dia(d) !== dia(d, MX);
+  if (l && l[0] === '🇲🇽' && !otroDia && hora(d) === hora(d, MX)) return '';
+  return '<div class="tuya">' + (l ? l[0] + ' ' + l[1] : 'En tu zona') + ': <b>' + hora(d)
+    + (otroDia ? ' del ' + d.toLocaleDateString('es-MX', {weekday:'long', day:'numeric'}) : '') + '</b></div>';
+}
+
+// Cuenta regresiva: siempre hora_utc contra la hora actual del celular
 function estado(inicio, ahora){
   const ms = inicio - ahora;
   if (ms <= 0) return ms > -3600000 ? '🔴 Ya empezó' : 'Ya pasó';
-  const total = Math.ceil(ms / 60000), h = Math.floor(total / 60), m = total % 60;
-  return '⏳ ' + (total === 1 || (h === 1 && m === 0) ? 'Falta ' : 'Faltan ')
-    + [h ? h + ' h' : '', m ? m + ' min' : ''].filter(Boolean).join(' ');
+  const t = Math.ceil(ms / 1000), h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60);
+  const dd = n => String(n).padStart(2, '0');
+  return '⏳ Faltan ' + (h ? h + ':' + dd(m) + ':' + dd(t % 60) : m + ':' + dd(t % 60) + ' min');
 }
 
 // Cambia solo el texto del tiempo: no repinta tarjetas ni cierra horarios
@@ -95,12 +192,10 @@ function tarjeta(b, i){
   const d = new Date(b.hora_utc);
   const clave = b.hora_utc + '|' + b.usuario;
   const ab = abiertas.has(clave);
-  let otroDia = '';
-  if (dia(d) !== dia(d, MX)) otroDia = ' del ' + d.toLocaleDateString('es-MX', {weekday:'long', day:'numeric'});
   return '<section class="card">'
     + '<div class="hora">' + hora(d, MX) + '</div>'
     + '<div class="mx">Hora de México 🇲🇽</div>'
-    + '<div class="tuya">En tu país: <b>' + hora(d) + otroDia + '</b></div>'
+    + horaLocal(d)
     + '<div class="falta" aria-live="off" data-inicio="' + esc(b.hora_utc) + '">' + estado(d.getTime(), Date.now()) + '</div>'
     + jugador(b.apodo, b.usuario, b.pais, b.bandera, b.agente)
     + (b.rival_usuario ? '<div class="vs">VS</div>' + jugador(b.rival_apodo, b.rival_usuario, b.rival_pais, b.rival_bandera, b.rival_agente) : '')
@@ -151,7 +246,11 @@ async function cargar(){
 
 cargar();
 setInterval(() => { if (!document.hidden) cargar(); }, 60000);
-setInterval(pintarTiempos, 5000);
+// Cada segundo, justo al cambiar el segundo. No consulta la base
+(function reloj(){
+  if (!document.hidden) pintarTiempos();
+  setTimeout(reloj, 1000 - Date.now() % 1000 + 10);
+})();
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { pintarTiempos(); cargar(); } });
 </script>
 </body>
