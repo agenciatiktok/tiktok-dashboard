@@ -94,7 +94,7 @@
 
   const ROLES = {
     jugador: () => ({
-      titulo: 'Tu página de jugador', dudas: 'Escríbele a tu agente.', reglas: 'jugador', ofrece: true,
+      titulo: 'Tu página de jugador', dudas: 'Escríbele a tu agente.', reglas: 'jugador', estados: 'jugador', ofrece: true,
       pasos: [
         ['Entra con tu enlace', 'Ábrelo en tu celular. Una vez al mes sale un aviso: léelo y toca <b>Entendido</b>. <b>El enlace es solo tuyo: no lo compartas.</b>', ''],
         ['Mira cómo vas', `Cada quien tiene su propia meta. Tu avance sale en la tarjeta del mes. <b>¿Dudas de tu meta? Pregúntale a tu agente.</b>
@@ -115,7 +115,7 @@
       ]
     }),
     agente: () => ({
-      titulo: 'Tu página de agente', dudas: 'Escríbele a tu manager. Si no tienes, a la agencia.', reglas: 'equipo',
+      titulo: 'Tu página de agente', dudas: 'Escríbele a tu manager. Si no tienes, a la agencia.', reglas: 'equipo', estados: 'agente',
       pasos: [
         ['Entra con tu enlace', `Ábrelo en tu celular: queda guardado ahí. <b>El enlace es solo tuyo: no lo mandes a grupos ni a tus jugadores.</b> ${SALIR} Al entrar ves <b>¿Qué quieres hacer?</b>: toca un botón. Para regresar, toca <b>← Inicio</b>.`, INICIO(false)],
         ['Revisa a tus jugadores', `Toca <b>💵 Pagos de mis jugadores</b>. Ahí ves los días y las horas de cada uno. Arriba, en <b>Periodo</b>, eliges la fecha. Si el mes no ha cerrado, es un avance: puede cambiar.
@@ -128,7 +128,7 @@
       ]
     }),
     manager: () => ({
-      titulo: 'Tu página de manager', dudas: 'Escríbele a la agencia.', reglas: 'equipo',
+      titulo: 'Tu página de manager', dudas: 'Escríbele a la agencia.', reglas: 'equipo', estados: 'agente',
       pasos: [
         ['Entra con tu enlace', `Ábrelo en tu celular: queda guardado ahí. <b>El enlace es solo tuyo: no lo mandes a grupos, a tus agentes ni a tus jugadores.</b> ${SALIR} Al entrar ves <b>¿Qué quieres hacer?</b>: toca un botón. Para regresar, toca <b>← Inicio</b>.`, INICIO(true)],
         ['Mira a tu equipo', `Toca <b>🤝 Mi equipo</b>. Sale una tarjeta por agente: cuántos cumplen y cuántos faltan. Toca <b>Ver</b> para ver a cada jugador. Siempre es el mes en curso.
@@ -144,7 +144,7 @@
       ]
     }),
     operador: () => ({
-      titulo: 'Tu página de operador', dudas: 'Escríbele a la agencia.', reglas: '',
+      titulo: 'Tu página de operador', dudas: 'Escríbele a la agencia.', reglas: '', estados: 'operador',
       pasos: [
         ['Entra con tu token', `Queda guardado en este dispositivo. <b>Es solo tuyo: no lo compartas.</b> ${SALIR}`, ''],
         ['Empieza por “Por atender”', 'La página abre ahí y se actualiza sola. Primero salen las que ya tienen rival y falta confirmar. Para ver solo un grupo, toca <b>Falta rival</b> o <b>Falta confirmar</b>.', dib('filtros Por atender, Falta rival y Falta confirmar', `<span class="cu-fila">${bt('⚠️ Por atender 3', 'cu-ama')}${bt('🔎 Falta rival 2')}${bt('🟢 Falta confirmar 1')}</span>`)],
@@ -159,6 +159,34 @@
       ]
     })
   };
+
+  // ---------- qué significa cada estado de una batalla [2026-12-28] ----------
+  // Los nombres e íconos son los que ve cada rol en su página. Si cambian allá, se cambian aquí y en las guías de agentes.
+  const ESTADOS = {
+    jugador: [
+      ['⏳', 'Pendiente', 'Ya la pediste. Todavía falta algo: rival, hora o que la confirmen.'],
+      ['⚠️', 'Sin rival por ahora', 'Te estamos buscando rival.'],
+      ['✅', 'Confirmada', 'Ya hay rival y hora. Prepárate para ese día.'],
+      ['🏁', 'Hecha', 'Ya pasó y sí se hizo.'],
+      ['🚫', 'Cancelada', 'Ya no va.']],
+    agente: [
+      ['⏳', 'Pendiente', 'Todavía falta algo: rival, hora o confirmarla. La puedes cambiar o cancelar.'],
+      ['🔎', 'Buscando rival', 'Un operador le está buscando rival. Para cambios, avísale.'],
+      ['✅', 'Confirmada', 'Ya hay rival y hora. Ya no se cambia: solo la cancelas si tú la confirmaste.'],
+      ['🏁', 'Hecha', 'Ya pasó y sí se hizo.'],
+      ['✖', 'Cancelada', 'Ya no va.']],
+    operador: [
+      ['⏳', 'Pendiente', 'Todavía falta algo: rival, hora o que el rival acepte.'],
+      ['🔎', 'Sin rival', 'Se sigue buscando rival. No la uses si ya hay uno, aunque sea de fuera.'],
+      ['✅', 'Confirmada', 'Ya hay rival y hora. Sin hora no deja guardar.'],
+      ['🏁', 'Hecha', 'Ya pasó y sí se hizo.'],
+      ['✖', 'Cancelada', 'Ya no va.']]
+  };
+  function estadosHtml(cual) {
+    if (!cual) return '';
+    return `<section id="cuEstados"><h3>⚔️ Qué significa cada estado de una batalla</h3>
+      <ul class="cu-lista">${ESTADOS[cual].map(x => `<li><span aria-hidden="true">${x[0]}</span><span><b>${x[1]}.</b> ${x[2]}</span></li>`).join('')}</ul></section>`;
+  }
 
   function reglasHtml(tipo) {
     if (!tipo) return '';
@@ -218,6 +246,7 @@
     vista.querySelector('.cu-in').innerHTML = `<h2 id="cuTit">${r.titulo}</h2><p class="cu-sub">Lo que necesitas saber, en ${r.pasos.length} pasos.</p>
       ${r.ofrece ? '<div class="cu-ir"><button type="button" data-ir="cuOfrece">🤝 Qué te ofrecemos ↓</button><button type="button" data-ir="cuReglas">📋 Reglas ↓</button></div>' : ''}
       ${r.pasos.map((p, i) => `<section><h3><span class="cu-n">${i + 1}</span>${p[0]}</h3><div class="cu-tx">${p[1]}</div>${p[2]}</section>`).join('')}
+      ${estadosHtml(r.estados)}
       ${r.ofrece ? ofrecemosHtml() : ''}
       ${reglasHtml(r.reglas)}
       <div class="cu-dudas"><b>¿Dudas?</b>${r.dudas}${api.soporte ? ` También está el <a href="${WHATSAPP}" target="_blank" rel="noopener">WhatsApp General (+52 1 56 5984 2514)</a>.` : ''}</div>${r.pasos.some(p => p[2]) ? '<p class="cu-sub">Los dibujos son un ejemplo, no son datos reales.</p>' : ''}

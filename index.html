@@ -170,6 +170,7 @@
             <div class="tab" role="button" tabindex="0" onclick="filtrar('si',this)">Ya cumplen</div>
             <div class="tab" role="button" tabindex="0" onclick="filtrar('no',this)">Aún no</div>
         </div>
+        <p class="nota ver-cumple" id="leyenda-cumple" style="font-size:16px">✅ Ya cumple &nbsp;·&nbsp; ⏳ Aún no</p>
         <div class="cards-list" id="cards-container"></div>
         <div class="table-wrap"><div id="tabla-container"></div></div>
     </div>
@@ -224,8 +225,8 @@ function pintar() {
     if (filtro !== 'todos') js = js.filter(j => !!j.c === (filtro === 'si'));
     if (q) js = js.filter(j => j.u.toLowerCase().includes(q));
     if (!js.length) { $('cards-container').innerHTML = $('tabla-container').innerHTML = '<div class="center-msg"><b>Sin resultados</b>No hay jugadores aquí.</div>'; return; }
-    const c = j => j.c ? '✅ Ya cumple' : '⏳ Aún no', h = j => esc(j.h || '—');
-    $('cards-container').innerHTML = js.map(j => `<div class="player-card"><div class="card-top"><div class="card-user">${esc(j.u)}</div>${D.ver_cumple ? `<span style="font-size:16px;white-space:nowrap">${c(j)}</span>` : ''}</div>
+    const c = j => j.c ? '<span role="img" aria-label="Ya cumple">✅</span>' : '<span role="img" aria-label="Aún no">⏳</span>', h = j => esc(j.h || '—');
+    $('cards-container').innerHTML = js.map(j => `<div class="player-card"><div class="card-top"><div class="card-user">${esc(j.u)}</div>${D.ver_cumple ? `<span style="font-size:22px;white-space:nowrap">${c(j)}</span>` : ''}</div>
         <div class="card-grid" style="grid-template-columns:1fr 2fr"><div class="card-item"><div class="card-item-label">Días</div><div class="card-item-val">${Number(j.d)}</div></div>
         <div class="card-item"><div class="card-item-label">Horas</div><div class="card-item-val">${h(j)}</div></div></div></div>`).join('');
     $('tabla-container').innerHTML = `<table><thead><tr><th>Usuario</th><th>Días</th><th>Horas</th>${D.ver_cumple ? '<th>Cumple</th>' : ''}</tr></thead><tbody>${
