@@ -19,7 +19,7 @@
 <title>Batallas — Operador</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="comun.js?v=20261227c"></script>
-<script src="hora-ampm.js?v=20261223k"></script>
+<script src="hora-ampm.js?v=20261230a"></script>
 <script src="umbral-vista.js?v=20261227e"></script>
 <script src="atras.js?v=20261223m"></script>
 <script src="como-usar.js?v=20261227e"></script>
@@ -215,7 +215,7 @@ a.lnk{color:var(--cyan)}
   </div>
   <label class="f">Notas</label><textarea id="bNotas" rows="2"></textarea>
   <div class="g2" id="rEst"><div><label class="f">Estatus</label>
-    <select id="bEst"><option value="pendiente">Pendiente</option><option value="sin_rival">Sin rival</option><option value="confirmada">Confirmada</option><option value="hecha">Hecha</option><option value="cancelada">Cancelada</option></select></div></div>
+    <select id="bEst"><option value="pendiente">Pendiente</option><option value="confirmada">Confirmada</option><option value="hecha">Hecha</option><option value="cancelada">Cancelada</option></select></div></div>
   <div class="err" id="mBatErr"></div>
   <div style="display:flex;gap:8px;margin-top:10px"><button class="btn" id="mBatOk" style="flex:1">Guardar</button><button class="mini" id="mBatNo">Cancelar</button></div>
 </div></div>
@@ -486,13 +486,19 @@ $('bJugQ').addEventListener('keydown',e=>{
 });
 $('bJugRes').addEventListener('mousedown',e=>{const d=e.target.closest('div[data-i]');if(d){e.preventDefault();acElegir(acLista[Number(d.dataset.i)]);}});
 document.addEventListener('click',e=>{if(!e.target.closest('#rJug'))$('bJugRes').classList.remove('on');});
+/* [V66] "Sin rival" ya lo dice el campo Rival: en Estatus solo sale si la batalla ya lo trae (Muse o "Ya lo publiqué") */
+function estSinRival(si){
+  const s=$('bEst'),o=[...s.options].find(x=>x.value==='sin_rival');
+  if(si&&!o) s.add(new Option('Sin rival','sin_rival'),1); else if(!si&&o) o.remove();
+}
 function limpiarModal(){
+  estSinRival(false);
   $('bZona').value='';AUTO_Z='';AUTO_R='';
   ['bFecha','bHora','bRival','bRivalId','bRivNiv','bRetos','bNotas'].forEach(i=>$(i).value='');
   $('bRetoSi').value='';retoVer();
   $('bRivTipo').value='';pintarPaisesRival('');rivTipo();
   $('bPot').value='';$('bEst').value='pendiente';$('mBatErr').textContent='';
-  $('bTipo').value='oficial';
+  $('bTipo').value='agencia';   // [V66] 'agencia' = "Amistosa"
 }
 $('btnNueva').onclick=async()=>{
   try{await asegurarJugadores();await cargarRivales();}catch(e){return toast(msgErr(e),true);}
@@ -520,7 +526,7 @@ async function abrirEditar(id){
   pintarPaisesRival(b.pais_rival||'');
   $('bRetos').value=b.retos||'';$('bRetoSi').value=b.retos?'si':'';retoVer();
   $('bPot').value=b.potenciadores===true?'true':(b.potenciadores===false?'false':'');
-  $('bNotas').value=b.notas||'';$('bEst').value=b.estatus;
+  $('bNotas').value=b.notas||'';estSinRival(b.estatus==='sin_rival');$('bEst').value=b.estatus;
   nomBtns();$('mBat').classList.add('on');
 }
 const cancelarVentana=id=>{ if(!window.Atras||!Atras.cancelar||Atras.cancelar(id)) $(id).classList.remove('on'); }; // [2026-12-23] pregunta si hay algo sin guardar
