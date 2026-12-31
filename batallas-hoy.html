@@ -32,6 +32,7 @@
   .nota{margin-top:8px}
   .ver{background:#0A0A0A;color:#fff;border:2px solid #fff;margin-top:18px}
   .horarios{margin-top:12px;text-align:left;font-size:19px;line-height:1.6;white-space:pre-line}
+  .renglon{padding:8px 0;border-bottom:1px solid #555}
   .aviso{text-align:center;font-size:24px;font-weight:700;padding:36px 10px}
   a:focus-visible,button:focus-visible{outline:4px solid #FFB020;outline-offset:2px}
 </style>
@@ -61,7 +62,10 @@ const dia = (d, tz) => d.toLocaleDateString('en-CA', tz ? {timeZone:tz} : {});
 function formato(t){
   return esc(String(t || '').trim())
     .replace(/\*([^*\n]+)\*/g, '<b>$1</b>')
-    .replace(/_(\([^\n]*?\))_/g, '<i>$1</i>');
+    .replace(/_(\([^\n]*?\))_/g, '<i>$1</i>')
+    // [V65] la bandera no se separa de su nombre y cada hora va en su renglón con raya
+    .replace(/(\p{RI}\p{RI}) /gu, '$1\u00a0')
+    .split('\n').map(l => l.includes(' — ') ? '<div class="renglon">' + l + '</div>' : l + '\n').join('');
 }
 
 // [V5 2026-12-29] Lugar del renglón de hora local: sale de la zona horaria del celular, sin pedir ubicación.
@@ -213,7 +217,7 @@ function tarjeta(b, i){
     + (b.reto ? '<div class="extra">🎯 Reto: <b>' + esc(b.reto) + '</b></div>' : '')
     + (b.potenciadores === true ? '<div class="extra">⚡ Con potenciadores</div>' : b.potenciadores === false ? '<div class="extra">Sin potenciadores</div>' : '')
     + '<button type="button" class="ver" aria-expanded="' + ab + '" aria-controls="h' + i + '" data-clave="' + esc(clave) + '">'
-    + (ab ? 'Ocultar horarios ▲' : 'Ver todos los horarios ▼') + '</button>'
+    + (ab ? 'Ocultar horarios ▲' : 'Ver horario por país ▼') + '</button>'
     + '<div class="horarios" id="h' + i + '"' + (ab ? '' : ' hidden') + '>' + formato(b.horarios) + '</div>'
     + '</section>';
 }
@@ -225,7 +229,7 @@ document.getElementById('lista').addEventListener('click', e => {
   const abrir = caja.hidden;
   caja.hidden = !abrir;
   btn.setAttribute('aria-expanded', abrir);
-  btn.textContent = abrir ? 'Ocultar horarios ▲' : 'Ver todos los horarios ▼';
+  btn.textContent = abrir ? 'Ocultar horarios ▲' : 'Ver horario por país ▼';
   if (abrir) abiertas.add(btn.dataset.clave); else abiertas.delete(btn.dataset.clave);
 });
 
