@@ -8,6 +8,7 @@
     <script>window.CINTA_DIFERIDA = true; // [V19b 2026-12-14] el jugador no ve la cinta de corte aquí (no se sabe su lado)</script>
     <script src="comun.js?v=20261227c"></script>
     <script src="atras.js?v=20261223m"></script>
+    <script src="hora-ampm.js?v=20261230a"></script>
     <script src="marca-b.js?v=20261227d"></script>
     <style>
         :root {
@@ -111,7 +112,7 @@
             <select id="f-zona"></select>
             <label for="f-hora">Hora (opcional)</label>
             <input type="time" id="f-hora">
-            <div class="nota" style="margin-top:4px;">Si no sabes la hora, déjala vacía y tu contrato te la cuadra.</div>
+            <div class="nota" style="margin-top:4px;">Si no sabes la hora, déjala en — y tu contrato te la cuadra.</div>
             <label for="f-tipo">Tipo de batalla</label>
             <select id="f-tipo"></select>
             <label for="f-notas">Notas (opcional, máximo 300 letras)</label>
@@ -229,6 +230,7 @@ async function cargar(primera) {
 }
 
 function armarFormulario() {
+    if (window.HoraAMPM) HoraAMPM.montar('f-hora');   // [V68] igual que operador y agentes: — / 00 / PM
     const zonas = D.zonas || [];
     const dz = D.zona || null;
     let opts = '<option value="">Elige tu zona…</option>';
@@ -236,7 +238,7 @@ function armarFormulario() {
         z => dz && dz.pais === z.pais && (dz.estado || '') === (z.estado || ''));
     $('f-zona').innerHTML = opts;
     const tipos = D.tipos || [];
-    $('f-tipo').innerHTML = tipos.map(t => '<option value="' + esc(t.clave) + '"' + (t.clave === 'oficial' ? ' selected' : '') + '>' + esc(t.etiqueta) + '</option>').join('');
+    $('f-tipo').innerHTML = tipos.map(t => '<option value="' + esc(t.clave) + '"' + (t.clave === 'agencia' ? ' selected' : '') + '>' + esc(t.etiqueta) + '</option>').join('');
 }
 
 function pintarCupos() {
@@ -333,6 +335,7 @@ async function pedirBatalla() {
     if (zi === '') { mostrarAviso('error', 'Elige tu zona.'); return; }
     const z = (D.zonas || [])[Number(zi)];
     if (!z) { mostrarAviso('error', 'Elige tu zona.'); return; }
+    if (window.HoraAMPM && HoraAMPM.incompleta('f-hora')) { mostrarAviso('error', 'Completa la hora (hora, minutos y AM/PM) o déjala en —'); return; }
     const hora = $('f-hora').value || null;
     const notas = $('f-notas').value.trim();
     enviando = true;
