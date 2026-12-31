@@ -30,6 +30,9 @@
   .live,.ver{display:block;width:100%;margin-top:12px;padding:15px;border-radius:12px;font:700 21px 'Montserrat',system-ui,sans-serif;text-align:center;cursor:pointer}
   .live{background:#00DEDB;color:#0A0A0A;text-decoration:none;border:2px solid #00DEDB}
   .nota{margin-top:8px}
+  .saludo{display:block;width:100%;margin-top:14px;padding:13px;border-radius:12px;font:700 19px 'Montserrat',system-ui,sans-serif;text-align:center;text-decoration:none;cursor:pointer;background:#0A0A0A;color:#00DEDB;border:2px solid #00DEDB}
+  .saludo.listo{background:#00DEDB;color:#0A0A0A}
+  .mano{margin-top:10px;padding:12px;border:2px dashed #fff;border-radius:12px;user-select:all;-webkit-user-select:all;overflow-wrap:anywhere}
   .ver{background:#0A0A0A;color:#fff;border:2px solid #fff;margin-top:18px}
   .horarios{margin-top:12px;text-align:left;font-size:19px;line-height:1.6;white-space:pre-line}
   .renglon{padding:8px 0;border-bottom:1px solid #555}
@@ -193,6 +196,41 @@ function pintarTiempos(){
   if (fin && fin.hidden !== quedan > 0) fin.hidden = quedan > 0;
 }
 
+// [V68 2026-12-30] Saludo para hacerse presente en el live. Varía para que TikTok no lo tome como spam
+const SALUDOS = [
+  '🙌🏢 ¡AGENCIA PRESENTE! Aquí andamos 👏🔥',
+  '🔥 ¡Llegó la agencia! Vamos con todo 💪',
+  '👏 ¡Presentes! Aquí está tu agencia apoyando 🙌',
+  '💥 ¡La agencia está en la casa! Vamos 🏆',
+  '🙌 ¡Aquí estamos apoyándote! Tu agencia presente 🔥'
+];
+const PISTA = 'Hazte presente en su live 🙌<br><b>Pégalo y agrégale tu nombre o algo tuyo</b>';
+let ultimo = Math.floor(Math.random() * SALUDOS.length);
+async function copiar(t){
+  try { await navigator.clipboard.writeText(t); return true; } catch (e) { /* respaldo abajo */ }
+  const a = document.createElement('textarea');
+  a.value = t; a.readOnly = true; a.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+  document.body.appendChild(a); a.select(); a.setSelectionRange(0, t.length);
+  let ok = false; try { ok = document.execCommand('copy'); } catch (e) { /* se copia a mano */ }
+  a.remove(); return ok;
+}
+document.addEventListener('click', async e => {
+  const el = e.target.closest('.saludo'); if (!el) return;
+  const caja = el.closest('.apoyo');
+  if (el.tagName === 'A') { // ya va a su perfil: al volver puede copiar otro
+    setTimeout(() => { caja.innerHTML = '<button type="button" class="saludo">📋 Copiar otro saludo</button><div class="nota pista">' + PISTA + '</div>'; }, 1000);
+    return;
+  }
+  if (el.disabled) return;
+  el.disabled = true;
+  ultimo = (ultimo + 1 + Math.floor(Math.random() * (SALUDOS.length - 1))) % SALUDOS.length; // nunca el mismo dos veces seguidas
+  const t = SALUDOS[ultimo], ok = await copiar(t);
+  caja.innerHTML = '<a class="saludo listo" target="_blank" rel="noopener" href="https://www.tiktok.com/@' + encodeURIComponent(caja.dataset.u) + '">'
+    + (ok ? '✅ Copiado, ir a su perfil' : '▶ Ya lo copié, ir a su perfil') + '</a>'
+    + '<div class="nota pista" role="status">' + (ok ? '<b>Pégalo y agrégale tu nombre o algo tuyo</b>' : '<b>Mantén presionado el texto para copiarlo</b> y agrégale tu nombre o algo tuyo') + '</div>'
+    + (ok ? '' : '<div class="mano">' + esc(t) + '</div>');
+});
+
 function jugador(apodo, usuario, pais, bandera, agente){
   const u = String(usuario || '').replace(/^@+/, '');
   return '<div class="jug">'
@@ -202,6 +240,8 @@ function jugador(apodo, usuario, pais, bandera, agente){
     + (agente ? '<div class="datos">' + (/^agente(\s|$)/i.test(agente.trim()) ? '' : 'Agente: ') + esc(agente) + '</div>' : '')
     + '<a class="live" target="_blank" rel="noopener" href="https://www.tiktok.com/@' + encodeURIComponent(u) + '">▶ Ir a su perfil</a>'
     + '<div class="nota">Si está en vivo, toca su foto para entrar</div>'
+    + '<div class="apoyo" data-u="' + esc(u) + '"><button type="button" class="saludo">📋 Copiar saludo</button>'
+    + '<div class="nota pista">' + PISTA + '</div></div>'
     + '</div>';
 }
 
