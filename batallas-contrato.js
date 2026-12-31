@@ -97,7 +97,7 @@ body:has(#bcView:not(.hidden)) #btnMoneda{display:none} /* aquí no hay montos y
         <div id="bcJugRow" style="position:relative"><label>Jugador (escribe su usuario)</label>
           <input id="bcJugQ" autocomplete="off" placeholder="Empieza a escribir…"><input type="hidden" id="bcJug"><div id="bcAc"></div></div>
         <div class="g2"><div><label>Fecha</label><input type="date" id="bcFecha"></div>
-          <div><label>Hora del país del jugador (opcional)</label><input type="time" id="bcHora"></div></div>
+          <div><label>Hora del país del jugador</label><input type="time" id="bcHora"></div></div>
         <div class="g2"><div><label>País / estado del jugador</label><select id="bcZona"></select></div>
           <div><label>Tipo</label><select id="bcTipo"></select></div></div>
         <div class="g2"><div><label>Rival</label><select id="bcRivTipo">
@@ -299,7 +299,7 @@ body:has(#bcView:not(.hidden)) #btnMoneda{display:none} /* aquí no hay montos y
     $('bcErr').textContent='';
     if(!EDIT && !$('bcJug').value) return $('bcErr').textContent='Elige el jugador de la lista';
     if(!$('bcFecha').value) return $('bcErr').textContent='Falta la fecha';
-    if(window.HoraAMPM && HoraAMPM.incompleta('bcHora')) return $('bcErr').textContent='Completa la hora (hora, minutos y AM/PM) o déjala vacía';
+    if(!$('bcHora').value) return $('bcErr').textContent='Elige la hora';   // [V70 2026-12-31] obligatoria, también al cambiar una que no tenía
     if(!$('bcZona').value) return $('bcErr').textContent='Elige el país (y estado si aplica) del jugador';
     const [pais, estado] = $('bcZona').value.split('|');
     const rt=$('bcRivTipo').value, rid=$('bcRivalId').value, rtxt=$('bcRival').value.trim(), nivS=$('bcRivNiv').value.trim();
@@ -310,11 +310,10 @@ body:has(#bcView:not(.hidden)) #btnMoneda{display:none} /* aquí no hay montos y
     const reto = $('bcRetoSi').value==='si' ? $('bcRetos').value.trim() : '';
     if($('bcRetoSi').value==='si' && !reto) return $('bcErr').textContent='Escribe cuál es el reto (o elige Sin reto)';
     const conf = !!rt && $('bcConf').checked;
-    if(conf && !$('bcHora').value) return $('bcErr').textContent='Para confirmarla falta la hora';
     btn.disabled=true;
     try{
       if(!EDIT){
-        await rpc('batalla_crear', { p_id_tiktok:$('bcJug').value, p_fecha:$('bcFecha').value, p_hora:$('bcHora').value||null,
+        await rpc('batalla_crear', { p_id_tiktok:$('bcJug').value, p_fecha:$('bcFecha').value, p_hora:$('bcHora').value,
           p_pais:pais, p_estado:estado||null, p_tipo:$('bcTipo').value, p_notas:$('bcNotas').value||null,
           p_rival: rt==='ext' ? fuera : null, p_rival_id_tiktok: rt==='ag' ? rid : null,
           p_rival_nivel: rt==='ag' ? niv : null, p_pais_rival: pr || null, p_retos: reto || null,
