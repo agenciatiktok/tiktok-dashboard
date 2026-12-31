@@ -4,7 +4,8 @@
 // no deja cambiar AM/PM. Esto lo cambia por 3 listas: Hora (1-12) · Min · AM/PM.
 // El input original se queda (oculto) con el MISMO id y su .value sigue dando/recibiendo
 // "HH:MM" en 24 h, así que el resto del código no cambia.
-// .value = '' mientras falte hora, minuto o AM/PM (nada se adivina).
+// .value = '' mientras falte hora, minuto o AM/PM.
+// [V66 2026-12-30] Vacío = Hora "—" · 00 · PM. Con la hora en "—" no hay hora, aunque 00 y PM estén marcados.
 // =====================================================================
 (function(){
   const st = document.createElement('style');
@@ -20,7 +21,7 @@
     inp.type = 'hidden';
     const box = document.createElement('div'); box.className = 'hampm';
     const sh = document.createElement('select'), sm = document.createElement('select'), sa = document.createElement('select');
-    sh.innerHTML = '<option value="">Hora</option>' + Array.from({length:12},(_,i)=>'<option value="'+(i+1)+'">'+(i+1)+'</option>').join('');
+    sh.innerHTML = '<option value="">—</option>' + Array.from({length:12},(_,i)=>'<option value="'+(i+1)+'">'+(i+1)+'</option>').join('');
     sm.innerHTML = '<option value="">Min</option>' + Array.from({length:12},(_,i)=>'<option value="'+pad(i*5)+'">'+pad(i*5)+'</option>').join('');
     sa.innerHTML = '<option value="">AM/PM</option><option value="AM">AM</option><option value="PM">PM</option>';
     sh.setAttribute('aria-label','Hora'); sm.setAttribute('aria-label','Minutos'); sa.setAttribute('aria-label','AM o PM');
@@ -33,7 +34,7 @@
     }
     function poner(v){
       const m = /^(\d{1,2}):(\d{2})/.exec(String(v || ''));
-      if (!m) { sh.value = ''; sm.value = ''; sa.value = ''; return; }
+      if (!m) { sh.value = ''; sm.value = '00'; sa.value = 'PM'; return; }
       const h24 = Number(m[1]);
       sh.value = String(h24 % 12 === 0 ? 12 : h24 % 12);
       if (![...sm.options].some(o => o.value === m[2])) sm.add(new Option(m[2], m[2]));
@@ -43,7 +44,8 @@
     Object.defineProperty(inp, 'value', { configurable: true,
       get(){ return leer(); },
       set(v){ poner(v); proto.set.call(inp, leer()); } });
-    inp.hampmIncompleta = () => !!(sh.value || sm.value || sa.value) && !leer();
+    inp.hampmIncompleta = () => !!sh.value && !leer();
+    inp.value = proto.get.call(inp); // al abrir: — / 00 / PM, o la hora que ya traía
     [sh, sm, sa].forEach(s => s.addEventListener('change', () => { proto.set.call(inp, leer()); inp.dispatchEvent(new Event('change', {bubbles:true})); }));
   }
   // [2026-12-12] hora a medias: no se debe guardar como "sin hora"
