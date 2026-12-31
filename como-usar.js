@@ -102,7 +102,7 @@
         ['Encuentra lo demás', conMenu() ? 'Toca <b>☰</b> arriba a la izquierda. Ahí están <b>Mis batallas</b> y <b>Mis datos</b>.' : 'Los botones <b>Mis batallas</b> y <b>Mis datos</b> están arriba de tu página.', menu(['⚔️ Mis batallas', '📝 Mis datos'])],
         ['Llena tus datos', `${ir('Mis datos')}. Pon tu nombre para el póster, tu país y tu horario. Es opcional. Al terminar, toca <b>Guardar</b>.`,
           dib('nombre para el póster y país', campo('Nombre para tu póster', 'Jugador Ejemplo') + campo('País y estado', '🇲🇽 México - Yucatán'))],
-        ['Pide una batalla', `${ir('Mis batallas')}. Elige fecha, zona y hora, y toca <b>Pedir batalla</b>. Queda <b>pendiente</b> hasta que la atiendan.`,
+        ['Pide una batalla', `${ir('Mis batallas')}. Elige fecha, zona y hora (<b>la hora es obligatoria</b>) y toca <b>Pedir batalla</b>. Queda <b>pendiente</b> hasta que la atiendan.`,
           dib('fecha, zona y hora de la batalla', campo('Fecha', '28/12/2026') + campo('Tu zona', 'México - Yucatán') + campo('Hora', '8:00 PM') + bt('Pedir batalla', 'cu-lleno'))]
       ]
     }),
@@ -122,7 +122,7 @@
           <span class="cu-ojo">¿Ves <b>“No pagado”</b>? Márcalo solo si TÚ entregas el regalo y ya lo entregaste, en el mes cerrado. Si lo entrega alguien más, no lo toques.</span>`, TABLA],
         ['Mándale su enlace a cada quien', 'En esa misma pantalla, toca <b>📋 Copiar</b> en el jugador (en computadora está al final de su renglón). Pégalo en el <b>chat privado</b> de ese jugador, <b>nunca en un grupo</b>. <b>Antes de enviarlo, revisa que diga el usuario de ese jugador.</b> Ahí ve su avance, llena sus datos y pide batallas.<span class="cu-ojo">👥 <b>¿Quieres que vean cómo van todos?</b> En el Inicio, toca <b>Copiar enlace de mi grupo</b>. <b>Ese sí va en tu grupo.</b> Cambia con cada cierre de mes. Si alguien se va antes, toca <b>Cambiarlo ahora</b> (está en Pagos).</span>',
           dib('botón Copiar de un jugador', campo('jugador_uno', bt('📋 Copiar')))],
-        ['Pide una batalla', `Toca <b>⚔️ Batallas</b> → <b>+ Pedir batalla</b>. Pídela con tiempo: la página te dice el mínimo. <b>¿Ya tienes rival?</b> Ponlo y confírmala tú. Si no, un operador lo busca.`,
+        ['Pide una batalla', `Toca <b>⚔️ Batallas</b> → <b>+ Pedir batalla</b>. Pon la fecha y la hora: <b>las dos son obligatorias</b>. Pídela con tiempo: la página te dice el mínimo. <b>¿Ya tienes rival?</b> Ponlo y confírmala tú. Si no, un operador lo busca.`,
           dib('jugador y fecha de la batalla', campo('Jugador', '@jugador_uno') + campo('Fecha', '28/12/2026') + campo('Hora del país del jugador', '8:00 PM'))],
         ['Entiende tu pago', `En el Inicio, arriba, toca <b>Ver explicación de tu pago</b>: ahí dice de dónde sale.`, dib('botón Ver explicación de tu pago', bt('📄 Ver explicación de tu pago'))]
       ]
@@ -140,7 +140,7 @@
           dib('periodo cerrado y botones No pagado y Pagado', campo('Periodo', '30 nov 2026') + campo('Regalo pagado', bt('⬜ No pagado') + ' ' + bt('✅ Pagado', 'cu-cia')))],
         ['Si tú le pagas a tu agente', `La entrega te toca a ti. Cuando ya se la hiciste, ve a <b>Mi equipo</b> → <b>Abrir contrato</b>, <b>elige el mes cerrado que pagaste</b> y márcala arriba, en el Inicio de ese contrato. Tu agente lo ve en su página.
           <span class="cu-ojo">¿También entregas los regalos de sus jugadores? Márcalos ahí mismo, en <b>Pagos de sus jugadores</b>.</span>`, ''],
-        ['Enlaces y batallas', 'En <b>Pagos de mis jugadores</b>, el botón <b>📋 Copiar</b> da el enlace de cada jugador: mándalo a su <b>chat privado</b> y <b>revisa antes que diga su usuario</b>. En <b>⚔️ Batallas</b> puedes pedir una batalla.<span class="cu-ojo">👥 <b>¿Quieres que vean cómo van todos?</b> En el Inicio, toca <b>Copiar enlace de mi grupo</b>. <b>Ese sí va en tu grupo.</b> Cambia con cada cierre de mes. Si alguien se va antes, toca <b>Cambiarlo ahora</b> (está en Pagos).</span>', '']
+        ['Enlaces y batallas', 'En <b>Pagos de mis jugadores</b>, el botón <b>📋 Copiar</b> da el enlace de cada jugador: mándalo a su <b>chat privado</b> y <b>revisa antes que diga su usuario</b>. En <b>⚔️ Batallas</b> puedes pedir una batalla: la fecha y la hora son obligatorias.<span class="cu-ojo">👥 <b>¿Quieres que vean cómo van todos?</b> En el Inicio, toca <b>Copiar enlace de mi grupo</b>. <b>Ese sí va en tu grupo.</b> Cambia con cada cierre de mes. Si alguien se va antes, toca <b>Cambiarlo ahora</b> (está en Pagos).</span>', '']
       ]
     }),
     operador: () => ({
@@ -178,7 +178,7 @@
     operador: [
       ['⏳', 'Pendiente', 'Todavía falta algo: rival, hora o que el rival acepte.'],
       ['🔎', 'Sin rival', 'Se sigue buscando rival. No la uses si ya hay uno, aunque sea de fuera.'],
-      ['✅', 'Confirmada', 'Ya hay rival y hora. Sin hora no deja guardar.'],
+      ['✅', 'Confirmada', 'Ya hay rival y hora. En esta página ninguna se guarda sin hora.'],
       ['🏁', 'Hecha', 'Ya pasó y sí se hizo.'],
       ['✖', 'Cancelada', 'Ya no va.']]
   };

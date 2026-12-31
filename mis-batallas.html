@@ -110,9 +110,8 @@
             <input type="date" id="f-fecha">
             <label for="f-zona">Tu zona (la hora que pongas es de esta zona)</label>
             <select id="f-zona"></select>
-            <label for="f-hora">Hora (opcional)</label>
+            <label for="f-hora">Hora</label>
             <input type="time" id="f-hora">
-            <div class="nota" style="margin-top:4px;">Si no sabes la hora, déjala en — y tu contrato te la cuadra.</div>
             <label for="f-tipo">Tipo de batalla</label>
             <select id="f-tipo"></select>
             <label for="f-notas">Notas (opcional, máximo 300 letras)</label>
@@ -335,8 +334,8 @@ async function pedirBatalla() {
     if (zi === '') { mostrarAviso('error', 'Elige tu zona.'); return; }
     const z = (D.zonas || [])[Number(zi)];
     if (!z) { mostrarAviso('error', 'Elige tu zona.'); return; }
-    if (window.HoraAMPM && HoraAMPM.incompleta('f-hora')) { mostrarAviso('error', 'Completa la hora (hora, minutos y AM/PM) o déjala en —'); return; }
-    const hora = $('f-hora').value || null;
+    const hora = $('f-hora').value;
+    if (!hora) { mostrarAviso('error', 'Elige la hora.'); return; } // [V70 2026-12-31] obligatoria
     const notas = $('f-notas').value.trim();
     enviando = true;
     $('btn-pedir').disabled = true; $('btn-pedir').textContent = 'Enviando…';
