@@ -215,7 +215,8 @@ a.lnk{color:var(--cyan)}
   </div>
   <label class="f">Notas</label><textarea id="bNotas" rows="2"></textarea>
   <div class="g2" id="rEst"><div><label class="f">Estatus</label>
-    <select id="bEst"><option value="pendiente">Pendiente</option><option value="confirmada">Confirmada</option><option value="hecha">Hecha</option><option value="cancelada">Cancelada</option></select></div></div>
+    <select id="bEst"><option value="pendiente">Pendiente</option><option value="confirmada">Confirmada</option><option value="hecha">Hecha</option><option value="cancelada">Cancelada</option></select>
+    <div id="bEstAv" role="status" style="display:none;margin-top:6px;font-size:15px;font-weight:700;color:var(--warn)">⏰ Ponle hora para confirmarla</div></div></div>
   <div class="err" id="mBatErr"></div>
   <div style="display:flex;gap:8px;margin-top:10px"><button class="btn" id="mBatOk" style="flex:1">Guardar</button><button class="mini" id="mBatNo">Cancelar</button></div>
 </div></div>
@@ -486,18 +487,38 @@ $('bJugQ').addEventListener('keydown',e=>{
 });
 $('bJugRes').addEventListener('mousedown',e=>{const d=e.target.closest('div[data-i]');if(d){e.preventDefault();acElegir(acLista[Number(d.dataset.i)]);}});
 document.addEventListener('click',e=>{if(!e.target.closest('#rJug'))$('bJugRes').classList.remove('on');});
-/* [V66] "Sin rival" ya lo dice el campo Rival: en Estatus solo sale si la batalla ya lo trae (Muse o "Ya lo publiqué") */
-function estSinRival(si){
-  const s=$('bEst'),o=[...s.options].find(x=>x.value==='sin_rival');
-  if(si&&!o) s.add(new Option('Sin rival','sin_rival'),1); else if(!si&&o) o.remove();
+/* [V67 2026-12-30] Estatus automático según Rival y Hora.
+   Nueva: solo Pendiente y Confirmada. Al editar salen todas; "Sin rival" solo si la batalla ya lo trae (Muse o "Ya lo publiqué").
+   EST_MANO = lo eligió la persona: se respeta hasta que cambie el tipo de rival. */
+let EST_MANO=false, EST_HORA='';
+function estPreparar(b){   // al abrir: pone opciones y valor, nunca calcula
+  const ops=b?['pendiente','sin_rival','confirmada','hecha','cancelada'].filter(k=>k!=='sin_rival'||b.estatus===k):['pendiente','confirmada'];
+  $('bEst').innerHTML=ops.map(k=>'<option value="'+k+'">'+ETQ[k]+'</option>').join('');
+  $('bEst').value=b?b.estatus:'pendiente';
+  EST_HORA=$('bHora').value;
+  // guardada en Pendiente con rival y hora = alguien la dejó así (el rival no ha aceptado): mover la hora no la confirma
+  EST_MANO=!!b&&!!$('bRivTipo').value&&!!EST_HORA;
+  estAviso();
 }
+const estAplica=()=>(!EDIT||['pendiente','sin_rival'].includes(EDIT.estatus))&&!['hecha','cancelada'].includes($('bEst').value);
+function estAviso(){ $('bEstAv').style.display=estAplica()&&$('bRivTipo').value&&!$('bHora').value?'block':'none'; }
+function estCalcular(){
+  if(!estAplica()) return;
+  $('bEst').value=!$('bRivTipo').value?(EDIT&&EDIT.estatus==='sin_rival'?'sin_rival':'pendiente'):($('bHora').value?'confirmada':'pendiente');
+}
+$('bEst').addEventListener('change',()=>{EST_MANO=true;estAviso();});
+$('bHora').addEventListener('change',()=>{
+  const h=$('bHora').value, quito=EST_HORA&&!h; EST_HORA=h;
+  if(quito&&$('bEst').value==='confirmada'&&estAplica()) EST_MANO=false;   // confirmada sin hora no se puede
+  if(!EST_MANO) estCalcular();
+  estAviso();
+});
 function limpiarModal(){
-  estSinRival(false);
   $('bZona').value='';AUTO_Z='';AUTO_R='';
   ['bFecha','bHora','bRival','bRivalId','bRivNiv','bRetos','bNotas'].forEach(i=>$(i).value='');
   $('bRetoSi').value='';retoVer();
   $('bRivTipo').value='';pintarPaisesRival('');rivTipo();
-  $('bPot').value='';$('bEst').value='pendiente';$('mBatErr').textContent='';
+  $('bPot').value='';$('mBatErr').textContent='';estPreparar(null);
   $('bTipo').value='agencia';   // [V66] 'agencia' = "Amistosa"
 }
 $('btnNueva').onclick=async()=>{
@@ -526,7 +547,7 @@ async function abrirEditar(id){
   pintarPaisesRival(b.pais_rival||'');
   $('bRetos').value=b.retos||'';$('bRetoSi').value=b.retos?'si':'';retoVer();
   $('bPot').value=b.potenciadores===true?'true':(b.potenciadores===false?'false':'');
-  $('bNotas').value=b.notas||'';estSinRival(b.estatus==='sin_rival');$('bEst').value=b.estatus;
+  $('bNotas').value=b.notas||'';estPreparar(b);
   nomBtns();$('mBat').classList.add('on');
 }
 const cancelarVentana=id=>{ if(!window.Atras||!Atras.cancelar||Atras.cancelar(id)) $(id).classList.remove('on'); }; // [2026-12-23] pregunta si hay algo sin guardar
@@ -613,7 +634,8 @@ function rivTipo(){
 }
 $('bRivTipo').addEventListener('change',()=>{ const t=$('bRivTipo').value; $('bRival').value=t==='ext'?nomFuera(EDIT):'';$('bRivalId').value='';$('bRivSel').textContent='';
   const o=t==='ag'&&EDIT&&EDIT.rival_id_tiktok?EDIT:{};   // regresó a "de la agencia": lo que ya tenía
-  $('bRivNiv').value=o.rival_nivel!=null?o.rival_nivel:'';pintarPaisesRival(o.pais_rival||'');AUTO_R='';rivTipo();nomBtns(); });
+  $('bRivNiv').value=o.rival_nivel!=null?o.rival_nivel:'';pintarPaisesRival(o.pais_rival||'');AUTO_R='';rivTipo();nomBtns();
+  EST_MANO=false;estCalcular();estAviso(); });   // [V67]
 let rvIdx=-1, rvLista=[];
 function jugadorActual(){ return EDIT?EDIT.id_tiktok:$('bJug').value; }
 function rivDe(usuario){ const k=String(usuario||'').replace(/^@/,'').toLowerCase(); return RIVS.find(r=>String(r.usuario).replace(/^@/,'').toLowerCase()===k); }
