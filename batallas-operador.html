@@ -22,7 +22,7 @@
 <script src="hora-ampm.js?v=20261230a"></script>
 <script src="umbral-vista.js?v=20261227e"></script>
 <script src="atras.js?v=20261223m"></script>
-<script src="como-usar.js?v=20261227e"></script>
+<script src="como-usar.js?v=20261230a"></script>
 <style>
 :root{--bg:#0a0a0a;--surface:#141414;--surface2:#1e1e1e;--border:rgba(255,255,255,.16);--text:#fff;--muted:#b5b5b5;
 --cyan:#00DEDB;--pink:#F04438;--ok:#00DEDB;--bad:#ff7a70;--warn:#FFB020;--radius:10px;
@@ -157,6 +157,7 @@ a.lnk{color:var(--cyan)}
         <div class="nueva" style="min-width:0"><button class="btn" id="btnNueva">+ Nueva batalla</button></div>
       </div>
       <div class="chips" id="chips"></div>
+      <div style="margin:0 0 12px"><button type="button" class="mini p" id="btnFaltan" style="width:100%;font-size:16px;min-height:44px">📣 Copiar: faltan rivales</button></div>
       <div id="lista"></div>
     </section>
     <section id="s-jug" style="display:none">
@@ -234,7 +235,7 @@ a.lnk{color:var(--cyan)}
 
 <!-- Modal mensaje -->
 <div class="modal" id="mMsg"><div class="in">
-  <h2>Mensaje de WhatsApp</h2>
+  <h2 id="msgT">Mensaje de WhatsApp</h2>
   <textarea id="msgTxt" rows="12" readonly></textarea>
   <div style="display:flex;gap:8px;margin-top:10px"><button class="btn" id="msgCopy" style="flex:1">Copiar</button><button class="mini" id="msgCerrar">Cerrar</button></div>
 </div></div>
@@ -406,10 +407,41 @@ $('lista').addEventListener('click',async ev=>{
 });
 async function mostrarMensaje(id){
   const t=await rpc('batalla_mensaje',{p_id:id});
-  $('msgTxt').value=t||'';$('mMsg').classList.add('on');
-  try{await navigator.clipboard.writeText(t);toast('Mensaje copiado. Al publicarlo, toca “Ya lo publiqué”');}catch(e){}
+  await abrirMensaje('Mensaje de WhatsApp',t||'','Mensaje copiado. Al publicarlo, toca “Ya lo publiqué”');
 }
-$('msgCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('msgTxt').value);toast('Mensaje copiado. Al publicarlo, toca “Ya lo publiqué”');}catch(e){$('msgTxt').select();toast('Selecciona y copia a mano',true);}};
+let MSG_OK='';
+async function abrirMensaje(titulo,t,ok){
+  MSG_OK=ok;$('msgT').textContent=titulo;$('msgTxt').value=t;$('mMsg').classList.add('on');
+  try{await navigator.clipboard.writeText(t);toast(ok);}catch(e){}   // si el navegador no deja, queda el botón Copiar
+}
+/* [V68 2026-12-30] Mensaje para el grupo: batallas de hoy en adelante que no tienen rival. Todo en hora de México. Nunca códigos de contrato */
+function textoFaltan(bs,ahora){
+  const xs=bs.filter(b=>['pendiente','sin_rival'].includes(b.estatus)&&!b.rival&&!b.rival_id_tiktok&&(b.hora_utc?Date.parse(b.hora_utc)>ahora:b.fecha>=hoyMX()));
+  if(!xs.length) return '';
+  const diaMX=b=>b.hora_utc?new Intl.DateTimeFormat('en-CA',{timeZone:'America/Mexico_City'}).format(new Date(b.hora_utc)):b.fecha;
+  const orden=b=>diaMX(b)+(b.hora_utc?new Date(b.hora_utc).toISOString():'~');   // sin hora, al final de su día
+  xs.sort((a,b)=>orden(a)<orden(b)?-1:orden(a)>orden(b)?1:0);
+  const n=new Set(xs.map(b=>b.id_tiktok)).size;   // un jugador con dos batallas cuenta una vez
+  let t='📣 *¡Equipo, necesitamos su apoyo!*\n'+(n===1?'1 jugador busca rival:':n+' jugadores buscan rival:')+'\n',dia='';
+  for(const b of xs){
+    const d=diaMX(b);
+    if(d!==dia){dia=d;t+='\n📅 *'+diaLabel(d).replace(/ \d{4}$/,'').replace(/ de .+$/,m=>m.toLowerCase())+'*\n';}
+    const p=PAISES.find(x=>x.pais===b.pais_jugador), ag=String(b.contrato_nombre||'').trim();
+    t+='• '+(b.hora_mexico?b.hora_mexico.replace(/^0/,'')+' (hora de México)':'Hora por confirmar')+' — @'+String(b.usuario).replace(/^@/,'')+(p&&p.bandera?' '+p.bandera:'')+
+      (ag&&!/^[AB]\d{3}$/i.test(ag)?' ('+(/^(agente|agencia)(\s|$)/i.test(ag)?'':'Agente ')+ag+')':'')+'\n';
+  }
+  return t+'\n¿Tienen a alguien para '+(xs.length===1?'esta batalla':'alguna')+'? Avísenme y la cerramos 🤝\nLas batallas también les convienen a ustedes: motiven a sus jugadores a participar 🔥';
+}
+$('btnFaltan').onclick=async()=>{
+  const bt=$('btnFaltan');if(bt.disabled)return;bt.disabled=true;
+  try{   // consulta aparte: no depende de las fechas ni del filtro de la pantalla
+    const [y,m,d]=hoyMX().split('-').map(Number), ayer=new Date(Date.UTC(y,m-1,d-1)).toISOString().slice(0,10);
+    const t=textoFaltan(await rpc('batallas_listar',{p_desde:ayer,p_hasta:null,p_estatus:null})||[],Date.now());
+    if(t) await abrirMensaje('Faltan rivales',t,'Mensaje copiado. Pégalo en tu grupo'); else toast('Nadie busca rival 👌');
+  }catch(e){toast(msgErr(e),true);}
+  finally{bt.disabled=false;}
+};
+$('msgCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('msgTxt').value);toast(MSG_OK);}catch(e){$('msgTxt').select();toast('Selecciona y copia a mano',true);}};
 $('msgCerrar').onclick=()=>$('mMsg').classList.remove('on');
 
 /* ---------------- [2026-12-10] Filtros rapidos: lo que hay que atender primero ---------------- */
